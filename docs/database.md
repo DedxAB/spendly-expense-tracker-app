@@ -285,6 +285,8 @@ Migration 29 → 30 backfills `effectiveDate` from `createdAt` and reclassifies 
 
 Simple key-value store for one-off app flags (e.g. whether a hint has been shown).
 
+The update check stores its daily throttle and cached release in this table: `update_last_checked_at`, `update_latest_version`, `update_release_url`, and `update_skipped_version`.
+
 | Column | Type | Notes |
 |---|---|---|
 | key | TEXT | Primary key (e.g. `swipe_hint_seen`) |

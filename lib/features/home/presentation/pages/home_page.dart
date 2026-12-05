@@ -16,6 +16,7 @@ import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/empty_transaction_illustration.dart';
 import 'package:spendly/core/widgets/transaction_row.dart';
+import 'package:spendly/features/app_update/presentation/widgets/update_available_banner.dart';
 import 'package:spendly/features/categories/presentation/providers/categories_provider.dart';
 import 'package:spendly/features/home/presentation/providers/home_provider.dart';
 import 'package:spendly/features/home/presentation/widgets/home_surface_card.dart';
@@ -79,6 +80,7 @@ class HomePage extends ConsumerWidget {
           28,
         ),
         children: [
+          const UpdateAvailableBanner(),
           summary.when(
             data: (data) => SpendlyBlackCard(
               balance: data.availableToSpend,

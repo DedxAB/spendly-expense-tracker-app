@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **In-app update check for sideloaded builds**: Spendly now checks its public GitHub release feed once a day and shows a quiet, dismissible update strip on Home when a newer APK is available. The version footer in Settings gains **Check for updates** beside the version, separated by a pipe, and dismissing a release stops it from prompting again. If Google Drive backup is connected, starting an update refreshes the cloud backup first; a failure offers Retry / Update anyway / Cancel. The check uses no token, backend, account, or analytics, and fails silently when offline.
+
 ## [1.9.0] - 2026-12-05
 
 ### Added
