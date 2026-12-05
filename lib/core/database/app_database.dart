@@ -70,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 30;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -239,6 +239,24 @@ class AppDatabase extends _$AppDatabase {
       if (from < 29) {
         await m.addColumn(goalContributions, goalContributions.source);
       }
+      if (from < 30) {
+        await m.addColumn(goalContributions, goalContributions.effectiveDate);
+        await customStatement(
+          'UPDATE goal_contributions SET effective_date = created_at '
+          'WHERE effective_date = 0;',
+        );
+        // Rows written before the source split were marked `manual` even when
+        // they were opening balances or saved-amount corrections. Reclassify
+        // them so they stop reducing available-to-spend.
+        await customStatement(
+          "UPDATE goal_contributions SET source = 'opening' "
+          "WHERE note = 'Initial balance' AND source = 'manual';",
+        );
+        await customStatement(
+          "UPDATE goal_contributions SET source = 'adjustment' "
+          "WHERE note = 'Balance adjustment' AND source = 'manual';",
+        );
+      }
     },
     beforeOpen: (details) async {
       if (details.versionNow >= 12) {
@@ -270,6 +288,10 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_goal_contributions_goal '
         'ON goal_contributions (goal_id, is_deleted);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_goal_contributions_effective '
+        'ON goal_contributions (effective_date, is_deleted, source);',
       );
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_recurring_rules_active '
@@ -871,10 +893,11 @@ class AppDatabase extends _$AppDatabase {
     return query.watch();
   }
 
-  /// Sums only manual contributions for the allocation metric.
+  /// Sums only manual contributions whose effective date is in [month].
   ///
-  /// Interest and other machine-generated money inside a goal never comes from
-  /// the wallet, so it must not reduce "available to spend".
+  /// Interest, opening balances, and balance adjustments live inside a goal but
+  /// never came from the wallet, so they must not reduce "available to spend".
+  /// Negative manual rows are withdrawals and add money back to their month.
   Stream<double> watchMonthlyGoalAllocation(DateTime month) {
     final start = DateTime(month.year, month.month, 1).millisecondsSinceEpoch;
     final end = DateTime(
@@ -885,8 +908,8 @@ class AppDatabase extends _$AppDatabase {
     final query = select(goalContributions)
       ..where((tbl) => tbl.isDeleted.equals(false))
       ..where((tbl) => tbl.source.equals(GoalContributionSource.manual.value))
-      ..where((tbl) => tbl.createdAt.isBiggerOrEqualValue(start))
-      ..where((tbl) => tbl.createdAt.isSmallerThanValue(end));
+      ..where((tbl) => tbl.effectiveDate.isBiggerOrEqualValue(start))
+      ..where((tbl) => tbl.effectiveDate.isSmallerThanValue(end));
     return query.watch().map((rows) {
       return rows.fold<double>(0, (sum, row) {
         final amount = row.amountPaise > 0
@@ -901,7 +924,10 @@ class AppDatabase extends _$AppDatabase {
     final query = (select(goalContributions)
       ..where((tbl) => tbl.isDeleted.equals(false))
       ..where((tbl) => tbl.goalId.equals(goalId))
-      ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]));
+      ..orderBy([
+        (tbl) => OrderingTerm.desc(tbl.effectiveDate),
+        (tbl) => OrderingTerm.desc(tbl.createdAt),
+      ]));
     return query.watch();
   }
 
@@ -935,10 +961,12 @@ class AppDatabase extends _$AppDatabase {
     required double amount,
     String? note,
     GoalContributionSource source = GoalContributionSource.manual,
+    DateTime? effectiveDate,
   }) async {
     if (amount == 0) return false;
     final normalized = Money.normalize(amount);
     final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final effectiveMs = effectiveDate?.millisecondsSinceEpoch ?? nowMs;
     var applied = false;
     await transaction(() async {
       final goal = await (select(
@@ -956,6 +984,7 @@ class AppDatabase extends _$AppDatabase {
           amountPaise: Value(Money.toPaise(normalized)),
           note: Value(note),
           source: Value(source.value),
+          effectiveDate: Value(effectiveMs),
           createdAt: nowMs,
           isDeleted: const Value(false),
         ),

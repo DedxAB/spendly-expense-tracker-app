@@ -67,6 +67,7 @@ class GoalContributionItem {
     required this.amount,
     required this.note,
     required this.source,
+    required this.effectiveDate,
     required this.createdAt,
   });
 
@@ -75,6 +76,7 @@ class GoalContributionItem {
   final double amount;
   final String? note;
   final GoalContributionSource source;
+  final DateTime effectiveDate;
   final DateTime createdAt;
 }
 
@@ -133,6 +135,7 @@ extension on GoalContribution {
       amount: amount,
       note: note,
       source: GoalContributionSourceX.fromValue(source),
+      effectiveDate: DateTime.fromMillisecondsSinceEpoch(effectiveDate),
       createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt),
     );
   }
@@ -238,7 +241,8 @@ class GoalsActions {
       await db.addGoalContribution(
         goalId: goalId,
         amount: normalizedSaved,
-        note: 'Initial balance',
+        note: 'Opening balance',
+        source: GoalContributionSource.opening,
       );
     }
   }
@@ -289,6 +293,7 @@ class GoalsActions {
         goalId: goalId,
         amount: delta,
         note: 'Balance adjustment',
+        source: GoalContributionSource.adjustment,
       );
     }
   }
@@ -306,6 +311,7 @@ class GoalsActions {
     String fundId = 'emergency',
     String? note,
     GoalContributionSource source = GoalContributionSource.manual,
+    DateTime? effectiveDate,
   }) async {
     final normalized = Money.normalize(amount);
     if (normalized <= 0) return 0;
@@ -323,6 +329,7 @@ class GoalsActions {
           amount: clamped,
           note: note,
           source: source,
+          effectiveDate: effectiveDate,
         );
     return clamped;
   }
@@ -331,6 +338,7 @@ class GoalsActions {
     String fundId,
     double amount, {
     String? note,
+    DateTime? effectiveDate,
   }) async {
     final normalized = Money.normalize(amount);
     if (normalized <= 0) return false;
@@ -340,6 +348,7 @@ class GoalsActions {
           goalId: fundId,
           amount: -normalized,
           note: note,
+          effectiveDate: effectiveDate,
         );
     return ok;
   }
@@ -383,7 +392,8 @@ class GoalsActions {
       await db.addGoalContribution(
         goalId: goalId,
         amount: saved,
-        note: 'Initial balance',
+        note: 'Opening balance',
+        source: GoalContributionSource.opening,
       );
     }
   }
@@ -431,6 +441,7 @@ class GoalsActions {
         goalId: fundId,
         amount: delta,
         note: 'Balance adjustment',
+        source: GoalContributionSource.adjustment,
       );
     }
   }
@@ -440,6 +451,7 @@ class GoalsActions {
     double amount, {
     String? note,
     GoalContributionSource source = GoalContributionSource.manual,
+    DateTime? effectiveDate,
   }) async {
     final normalized = Money.normalize(amount);
     if (normalized <= 0) return 0;
@@ -457,6 +469,7 @@ class GoalsActions {
           amount: clamped,
           note: note,
           source: source,
+          effectiveDate: effectiveDate,
         );
     return clamped;
   }
@@ -465,6 +478,7 @@ class GoalsActions {
     String goalId,
     double amount, {
     String? note,
+    DateTime? effectiveDate,
   }) async {
     final normalized = Money.normalize(amount);
     if (normalized <= 0) return false;
@@ -474,6 +488,7 @@ class GoalsActions {
           goalId: goalId,
           amount: -normalized,
           note: note,
+          effectiveDate: effectiveDate,
         );
     return ok;
   }

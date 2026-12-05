@@ -7543,6 +7543,18 @@ class $GoalContributionsTable extends GoalContributions
     requiredDuringInsert: false,
     defaultValue: const Constant('manual'),
   );
+  static const VerificationMeta _effectiveDateMeta = const VerificationMeta(
+    'effectiveDate',
+  );
+  @override
+  late final GeneratedColumn<int> effectiveDate = GeneratedColumn<int>(
+    'effective_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -7577,6 +7589,7 @@ class $GoalContributionsTable extends GoalContributions
     amountPaise,
     note,
     source,
+    effectiveDate,
     createdAt,
     isDeleted,
   ];
@@ -7634,6 +7647,15 @@ class $GoalContributionsTable extends GoalContributions
         source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
       );
     }
+    if (data.containsKey('effective_date')) {
+      context.handle(
+        _effectiveDateMeta,
+        effectiveDate.isAcceptableOrUnknown(
+          data['effective_date']!,
+          _effectiveDateMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -7681,6 +7703,10 @@ class $GoalContributionsTable extends GoalContributions
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      effectiveDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}effective_date'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -7706,6 +7732,7 @@ class GoalContribution extends DataClass
   final int amountPaise;
   final String? note;
   final String source;
+  final int effectiveDate;
   final int createdAt;
   final bool isDeleted;
   const GoalContribution({
@@ -7715,6 +7742,7 @@ class GoalContribution extends DataClass
     required this.amountPaise,
     this.note,
     required this.source,
+    required this.effectiveDate,
     required this.createdAt,
     required this.isDeleted,
   });
@@ -7729,6 +7757,7 @@ class GoalContribution extends DataClass
       map['note'] = Variable<String>(note);
     }
     map['source'] = Variable<String>(source);
+    map['effective_date'] = Variable<int>(effectiveDate);
     map['created_at'] = Variable<int>(createdAt);
     map['is_deleted'] = Variable<bool>(isDeleted);
     return map;
@@ -7742,6 +7771,7 @@ class GoalContribution extends DataClass
       amountPaise: Value(amountPaise),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       source: Value(source),
+      effectiveDate: Value(effectiveDate),
       createdAt: Value(createdAt),
       isDeleted: Value(isDeleted),
     );
@@ -7759,6 +7789,7 @@ class GoalContribution extends DataClass
       amountPaise: serializer.fromJson<int>(json['amountPaise']),
       note: serializer.fromJson<String?>(json['note']),
       source: serializer.fromJson<String>(json['source']),
+      effectiveDate: serializer.fromJson<int>(json['effectiveDate']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       isDeleted: serializer.fromJson<bool>(json['isDeleted']),
     );
@@ -7773,6 +7804,7 @@ class GoalContribution extends DataClass
       'amountPaise': serializer.toJson<int>(amountPaise),
       'note': serializer.toJson<String?>(note),
       'source': serializer.toJson<String>(source),
+      'effectiveDate': serializer.toJson<int>(effectiveDate),
       'createdAt': serializer.toJson<int>(createdAt),
       'isDeleted': serializer.toJson<bool>(isDeleted),
     };
@@ -7785,6 +7817,7 @@ class GoalContribution extends DataClass
     int? amountPaise,
     Value<String?> note = const Value.absent(),
     String? source,
+    int? effectiveDate,
     int? createdAt,
     bool? isDeleted,
   }) => GoalContribution(
@@ -7794,6 +7827,7 @@ class GoalContribution extends DataClass
     amountPaise: amountPaise ?? this.amountPaise,
     note: note.present ? note.value : this.note,
     source: source ?? this.source,
+    effectiveDate: effectiveDate ?? this.effectiveDate,
     createdAt: createdAt ?? this.createdAt,
     isDeleted: isDeleted ?? this.isDeleted,
   );
@@ -7807,6 +7841,9 @@ class GoalContribution extends DataClass
           : this.amountPaise,
       note: data.note.present ? data.note.value : this.note,
       source: data.source.present ? data.source.value : this.source,
+      effectiveDate: data.effectiveDate.present
+          ? data.effectiveDate.value
+          : this.effectiveDate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
     );
@@ -7821,6 +7858,7 @@ class GoalContribution extends DataClass
           ..write('amountPaise: $amountPaise, ')
           ..write('note: $note, ')
           ..write('source: $source, ')
+          ..write('effectiveDate: $effectiveDate, ')
           ..write('createdAt: $createdAt, ')
           ..write('isDeleted: $isDeleted')
           ..write(')'))
@@ -7835,6 +7873,7 @@ class GoalContribution extends DataClass
     amountPaise,
     note,
     source,
+    effectiveDate,
     createdAt,
     isDeleted,
   );
@@ -7848,6 +7887,7 @@ class GoalContribution extends DataClass
           other.amountPaise == this.amountPaise &&
           other.note == this.note &&
           other.source == this.source &&
+          other.effectiveDate == this.effectiveDate &&
           other.createdAt == this.createdAt &&
           other.isDeleted == this.isDeleted);
 }
@@ -7859,6 +7899,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
   final Value<int> amountPaise;
   final Value<String?> note;
   final Value<String> source;
+  final Value<int> effectiveDate;
   final Value<int> createdAt;
   final Value<bool> isDeleted;
   final Value<int> rowid;
@@ -7869,6 +7910,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
     this.amountPaise = const Value.absent(),
     this.note = const Value.absent(),
     this.source = const Value.absent(),
+    this.effectiveDate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.isDeleted = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -7880,6 +7922,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
     this.amountPaise = const Value.absent(),
     this.note = const Value.absent(),
     this.source = const Value.absent(),
+    this.effectiveDate = const Value.absent(),
     required int createdAt,
     this.isDeleted = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -7894,6 +7937,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
     Expression<int>? amountPaise,
     Expression<String>? note,
     Expression<String>? source,
+    Expression<int>? effectiveDate,
     Expression<int>? createdAt,
     Expression<bool>? isDeleted,
     Expression<int>? rowid,
@@ -7905,6 +7949,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
       if (amountPaise != null) 'amount_paise': amountPaise,
       if (note != null) 'note': note,
       if (source != null) 'source': source,
+      if (effectiveDate != null) 'effective_date': effectiveDate,
       if (createdAt != null) 'created_at': createdAt,
       if (isDeleted != null) 'is_deleted': isDeleted,
       if (rowid != null) 'rowid': rowid,
@@ -7918,6 +7963,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
     Value<int>? amountPaise,
     Value<String?>? note,
     Value<String>? source,
+    Value<int>? effectiveDate,
     Value<int>? createdAt,
     Value<bool>? isDeleted,
     Value<int>? rowid,
@@ -7929,6 +7975,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
       amountPaise: amountPaise ?? this.amountPaise,
       note: note ?? this.note,
       source: source ?? this.source,
+      effectiveDate: effectiveDate ?? this.effectiveDate,
       createdAt: createdAt ?? this.createdAt,
       isDeleted: isDeleted ?? this.isDeleted,
       rowid: rowid ?? this.rowid,
@@ -7956,6 +8003,9 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (effectiveDate.present) {
+      map['effective_date'] = Variable<int>(effectiveDate.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -7977,6 +8027,7 @@ class GoalContributionsCompanion extends UpdateCompanion<GoalContribution> {
           ..write('amountPaise: $amountPaise, ')
           ..write('note: $note, ')
           ..write('source: $source, ')
+          ..write('effectiveDate: $effectiveDate, ')
           ..write('createdAt: $createdAt, ')
           ..write('isDeleted: $isDeleted, ')
           ..write('rowid: $rowid')
@@ -11965,6 +12016,7 @@ typedef $$GoalContributionsTableCreateCompanionBuilder =
       Value<int> amountPaise,
       Value<String?> note,
       Value<String> source,
+      Value<int> effectiveDate,
       required int createdAt,
       Value<bool> isDeleted,
       Value<int> rowid,
@@ -11977,6 +12029,7 @@ typedef $$GoalContributionsTableUpdateCompanionBuilder =
       Value<int> amountPaise,
       Value<String?> note,
       Value<String> source,
+      Value<int> effectiveDate,
       Value<int> createdAt,
       Value<bool> isDeleted,
       Value<int> rowid,
@@ -12018,6 +12071,11 @@ class $$GoalContributionsTableFilterComposer
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get effectiveDate => $composableBuilder(
+    column: $table.effectiveDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12071,6 +12129,11 @@ class $$GoalContributionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get effectiveDate => $composableBuilder(
+    column: $table.effectiveDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -12110,6 +12173,11 @@ class $$GoalContributionsTableAnnotationComposer
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<int> get effectiveDate => $composableBuilder(
+    column: $table.effectiveDate,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -12164,6 +12232,7 @@ class $$GoalContributionsTableTableManager
                 Value<int> amountPaise = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<int> effectiveDate = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<bool> isDeleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -12174,6 +12243,7 @@ class $$GoalContributionsTableTableManager
                 amountPaise: amountPaise,
                 note: note,
                 source: source,
+                effectiveDate: effectiveDate,
                 createdAt: createdAt,
                 isDeleted: isDeleted,
                 rowid: rowid,
@@ -12186,6 +12256,7 @@ class $$GoalContributionsTableTableManager
                 Value<int> amountPaise = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<int> effectiveDate = const Value.absent(),
                 required int createdAt,
                 Value<bool> isDeleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -12196,6 +12267,7 @@ class $$GoalContributionsTableTableManager
                 amountPaise: amountPaise,
                 note: note,
                 source: source,
+                effectiveDate: effectiveDate,
                 createdAt: createdAt,
                 isDeleted: isDeleted,
                 rowid: rowid,

@@ -139,12 +139,14 @@ class SettingsRepositoryImpl implements SettingsRepository {
   ) {
     final normalized = Map<String, dynamic>.from(json);
     _normalizeDateField(normalized, 'createdAt');
+    _normalizeDateField(normalized, 'effectiveDate');
     // Older exports have no `source`; fall back so legacy rows stay manual.
     final rawSource = (normalized['source'] as String?)?.toLowerCase();
     normalized['source'] =
-        rawSource == GoalContributionSource.interest.value
-        ? GoalContributionSource.interest.value
-        : GoalContributionSource.manual.value;
+        GoalContributionSourceX.fromValue(rawSource).value;
+    // Older exports have no `effectiveDate`; treat the record time as the
+    // effective month so historical rows keep working.
+    normalized['effectiveDate'] ??= normalized['createdAt'];
     return normalized;
   }
 
@@ -255,6 +257,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
                 'amount': e.amount,
                 'note': e.note,
                 'source': e.source,
+                'effectiveDate': e.effectiveDate,
                 'createdAt': e.createdAt,
               },
             )
@@ -468,6 +471,16 @@ class SettingsRepositoryImpl implements SettingsRepository {
             source: Value(
               normalized['source'] as String? ??
                   GoalContributionSource.manual.value,
+            ),
+            effectiveDate: Value(
+              (DateTime.tryParse(
+                        (normalized['effectiveDate'] ??
+                                normalized['createdAt'] ??
+                                '')
+                            .toString(),
+                      ) ??
+                      DateTime.now())
+                  .millisecondsSinceEpoch,
             ),
             createdAt:
                 (DateTime.tryParse(

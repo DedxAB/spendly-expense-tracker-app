@@ -257,6 +257,8 @@ class GoalContributions extends Table {
   TextColumn get source => text().named('source').withDefault(
     const Constant('manual'),
   )();
+  IntColumn get effectiveDate =>
+      integer().named('effective_date').withDefault(const Constant(0))();
   IntColumn get createdAt => integer().named('created_at')();
   BoolColumn get isDeleted =>
       boolean().named('is_deleted').withDefault(const Constant(false))();
