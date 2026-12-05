@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +21,8 @@ import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/features/activity/data/repositories/activity_repository_impl.dart';
+import 'package:spendly/features/app_update/presentation/app_update_actions.dart';
+import 'package:spendly/features/app_update/presentation/providers/app_update_provider.dart';
 import 'package:spendly/features/cloud_sync/domain/entities/drive_backup_info.dart';
 import 'package:spendly/features/cloud_sync/presentation/providers/cloud_sync_provider.dart';
 import 'package:spendly/features/settings/data/repositories/settings_repository_impl.dart';
@@ -755,19 +756,7 @@ class SettingsPage extends ConsumerWidget {
               ),
             ),
           ),
-          Center(
-            child: FutureBuilder<PackageInfo>(
-              future: PackageInfo.fromPlatform(),
-              builder: (context, snapshot) {
-                final info = snapshot.data;
-                if (info == null) return const SizedBox.shrink();
-                return Text(
-                  'Version ${info.version}',
-                  style: TextStyle(color: muted, fontSize: AppFontSizes.bodyLarge),
-                );
-              },
-            ),
-          ),
+          const _VersionFooter(),
         ],
       ),
     );
@@ -1643,6 +1632,89 @@ class _SectionLabel extends StatelessWidget {
         fontWeight: FontWeight.w600,
       ),
     );
+  }
+}
+
+class _VersionFooter extends ConsumerWidget {
+  const _VersionFooter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final package = ref.watch(packageInfoProvider).valueOrNull;
+    if (package == null) return const SizedBox.shrink();
+
+    final update = ref.watch(appUpdateProvider);
+    final info = update.valueOrNull;
+    final hasUpdate = info?.hasUpdate == true;
+    final labelColor = context.textPrimary;
+
+    return Center(
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        children: [
+          Text(
+            'Version ${package.version}',
+            style: TextStyle(
+              color: labelColor,
+              fontSize: AppFontSizes.bodyLarge,
+            ),
+          ),
+          Text(
+            '|',
+            style: TextStyle(
+              color: context.textSecondary.withValues(alpha: 0.45),
+              fontSize: AppFontSizes.bodyLarge,
+            ),
+          ),
+          TextButton(
+            onPressed: update.isLoading
+                ? null
+                : hasUpdate
+                ? () => openUpdateRelease(context, ref, info!.releaseUrl)
+                : () => _checkForUpdates(context, ref),
+            style: TextButton.styleFrom(
+              foregroundColor: labelColor,
+              disabledForegroundColor: labelColor.withValues(alpha: 0.6),
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              update.isLoading
+                  ? 'Checking…'
+                  : hasUpdate
+                  ? 'Update to ${info!.latestVersion}'
+                  : 'Check for updates',
+              style: const TextStyle(
+                fontSize: AppFontSizes.bodyLarge,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _checkForUpdates(BuildContext context, WidgetRef ref) async {
+    final result = await ref.read(appUpdateProvider.notifier).checkNow();
+    if (!context.mounted) return;
+
+    if (result == null || result.failed) {
+      showAppToast(
+        context,
+        'Could not check for updates',
+        style: AppToastStyle.error,
+      );
+      return;
+    }
+    if (result.hasUpdate) {
+      showAppToast(context, 'Spendly ${result.latestVersion} is available');
+      return;
+    }
+    showAppToast(context, 'You are on the latest version');
   }
 }
 

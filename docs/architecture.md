@@ -43,6 +43,7 @@ lib/
 │   └── widgets/        ← Shared UI components
 └── features/
     ├── activity/       ← Usage tracking & event log
+    ├── app_update/     ← GitHub release update check
     ├── categories/     ← Transaction categories (CRUD)
     ├── cloud_sync/     ← Google Drive backup & restore
     ├── goals/          ← Financial goals & contributions
@@ -293,7 +294,26 @@ Add person → Add lend/borrow entry → Apply settlements over time
 - Prevent screenshots toggle
 - Amount visibility toggle (hides all financial figures)
 - JSON export / import (used for cloud backup)
+- Check for updates (manual; also checked quietly once a day at launch)
 - Clear all data
+
+---
+
+### App Updates
+
+Spendly is sideloaded from GitHub Releases, so the app checks the public release feed directly instead of using a store or a backend.
+
+```text
+App launch (Home) → cached check is < 24h old? → use cached result
+                    └── otherwise → GET releases.atom → compare with PackageInfo.version
+```
+
+- Uses the public `releases.atom` feed for `DedxAB/spendly-expense-tracker-app`; no token, backend, account, or analytics.
+- The check is silent on failure and never blocks startup.
+- When a newer version exists, Home shows a one-line, dismissible update strip and Settings turns the version footer into an **Update available** action.
+- When Google Drive backup is connected, tapping the update action refreshes the cloud backup first; if it fails the user can retry, update anyway, or cancel. A normal APK update keeps local data, so the backup is a safety net rather than a requirement.
+- Dismissing a release stores its version in `AppFlags`, so the same release is not prompted again.
+- Downloading and installing stays with Android: the app opens the GitHub release page, and the user installs the APK normally.
 
 ---
 
@@ -328,4 +348,5 @@ Single user profile (id = 1). Stores name, email, phone, and `onboardingComplete
 | Single user, single settings row | Keeps schema simple; no multi-user complexity |
 | Goal contributions carry a `source` | Interest grows goals without being miscounted as wallet spend in the allocation metric |
 | Goal contributions carry an `effectiveDate` | A contribution dated to a past month adjusts that month, not the current one; `opening` / `adjustment` sources never reduce available-to-spend |
+| Update check uses GitHub Releases | Delivers sideloaded builds without adding a backend, store account, or analytics; failures stay silent |
 | JSON export for backup | Human-readable; easy to restore without a server |
