@@ -90,4 +90,71 @@ void main() {
       isTrue,
     );
   });
+
+  test('opening balances never count towards monthly allocation', () async {
+    final actions = container.read(goalsActionsProvider);
+    final now = DateTime.now();
+
+    await actions.addGoal(
+      title: 'Trip',
+      category: 'Travel',
+      targetAmount: 50000,
+      initialSaved: 5000,
+      targetDate: now.add(const Duration(days: 180)),
+      monthlyContribution: 7500,
+    );
+
+    expect(await db.watchMonthlyGoalAllocation(now).first, 0);
+
+    final goal = (await db.watchActiveGoals().first).single;
+    await actions.updateGoal(
+      goalId: goal.id,
+      title: goal.title,
+      category: goal.category,
+      targetAmount: goal.targetAmount,
+      savedAmount: 8000,
+      targetDate: now.add(const Duration(days: 180)),
+      monthlyContribution: goal.monthlyContribution,
+    );
+
+    // The edit becomes a non-deducting balance adjustment.
+    expect(await db.watchMonthlyGoalAllocation(now).first, 0);
+  });
+
+  test('manual contributions are allocated to their effective month', () async {
+    final actions = container.read(goalsActionsProvider);
+    final now = DateTime.now();
+    final thisMonth = DateTime(now.year, now.month, 15);
+    final lastMonth = DateTime(now.year, now.month - 1, 15);
+
+    await actions.addGoal(
+      title: 'Trip',
+      category: 'Travel',
+      targetAmount: 50000,
+      initialSaved: 0,
+      targetDate: now.add(const Duration(days: 180)),
+      monthlyContribution: 7500,
+    );
+    final goal = (await db.watchActiveGoals().first).single;
+
+    await actions.addToGoal(goal.id, 3000, effectiveDate: lastMonth);
+    expect(await db.watchMonthlyGoalAllocation(now).first, 0);
+    expect(
+      await db.watchMonthlyGoalAllocation(lastMonth).first,
+      closeTo(3000, 0.001),
+    );
+
+    await actions.addToGoal(goal.id, 2000, effectiveDate: thisMonth);
+    expect(
+      await db.watchMonthlyGoalAllocation(now).first,
+      closeTo(2000, 0.001),
+    );
+
+    // A withdrawal in the same month adds money back to available to spend.
+    await actions.removeFromGoal(goal.id, 1000, effectiveDate: thisMonth);
+    expect(
+      await db.watchMonthlyGoalAllocation(now).first,
+      closeTo(1000, 0.001),
+    );
+  });
 }

@@ -10,7 +10,7 @@ enum RecurringFrequency { daily, weekly, monthly, yearly }
 
 enum LendEntryType { lent, borrowed }
 
-enum GoalContributionSource { manual, interest }
+enum GoalContributionSource { manual, interest, opening, adjustment }
 
 extension GoalContributionSourceX on GoalContributionSource {
   String get value {
@@ -19,6 +19,10 @@ extension GoalContributionSourceX on GoalContributionSource {
         return 'manual';
       case GoalContributionSource.interest:
         return 'interest';
+      case GoalContributionSource.opening:
+        return 'opening';
+      case GoalContributionSource.adjustment:
+        return 'adjustment';
     }
   }
 
@@ -28,6 +32,10 @@ extension GoalContributionSourceX on GoalContributionSource {
         return 'Contribution';
       case GoalContributionSource.interest:
         return 'Interest';
+      case GoalContributionSource.opening:
+        return 'Opening balance';
+      case GoalContributionSource.adjustment:
+        return 'Balance adjustment';
     }
   }
 
@@ -35,6 +43,10 @@ extension GoalContributionSourceX on GoalContributionSource {
     switch (value?.toLowerCase()) {
       case 'interest':
         return GoalContributionSource.interest;
+      case 'opening':
+        return GoalContributionSource.opening;
+      case 'adjustment':
+        return GoalContributionSource.adjustment;
       case 'manual':
       default:
         return GoalContributionSource.manual;

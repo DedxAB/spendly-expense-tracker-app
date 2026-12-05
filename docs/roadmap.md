@@ -44,7 +44,8 @@ Everything listed here is fully implemented in the codebase.
 ### Goals
 
 - Financial goals with target amount and monthly contribution
-- Goals carry a contribution source — manual deposits vs bank-credited interest — so growth never counts as money spent from the wallet
+- Goals carry a contribution source — manual deposits, bank-credited interest, opening balances, and saved-amount adjustments — so only real wallet movements reduce available-to-spend
+- Add / Withdraw can be assigned to a month (this month, last month, or any past month), so a backdated correction adjusts that month instead of the current one
 - Emergency fund (dedicated goal type)
 - Contribution history per goal (with interest entries badged and an interest-earned total)
 - Progress tracking (% complete, months to reach target)

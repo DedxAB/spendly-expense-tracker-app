@@ -125,10 +125,18 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               group.key == 0
                   ? Row(
                       children: [
-                        Text(entry.key, style: AppTypography.sectionTitle(context)),
-                        const Spacer(),
+                        Expanded(
+                          child: Text(
+                            entry.key,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _groupHeaderStyle(context),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Text(
                           'Total Spend ${Formatters.currency(grandTotal)}',
+                          maxLines: 1,
                           style: TextStyle(
                             color: context.textSecondary,
                             fontSize: AppFontSizes.label,
@@ -144,7 +152,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                         ),
                       ],
                     )
-                  : Text(entry.key, style: AppTypography.sectionTitle(context)),
+                  : Text(
+                      entry.key,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _groupHeaderStyle(context),
+                    ),
               SizedBox(height: AppSpacing.smPlus),
               Divider(color: context.border),
               ...entry.value.asMap().entries.map((item) {
@@ -848,6 +861,15 @@ double? _parseAmountInput(String text) {
 
 String _dateLabel(TransactionEntity tx) =>
     Formatters.transactionDateLabel(tx);
+
+/// Date-group header on the History tab. One step smaller than the app's
+/// section title so the date + "Total Spend" row never feels crowded.
+TextStyle _groupHeaderStyle(BuildContext context) =>
+    AppTypography.sectionTitle(context).copyWith(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.1,
+    );
 
 Widget _buildFilterPanel({
   required BuildContext context,

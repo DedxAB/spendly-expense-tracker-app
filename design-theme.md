@@ -78,7 +78,7 @@ Audit status:
 - Prefer subtle contrast and spacing over heavy borders
 - Home metric pair is the reference for minimal cards: standard card surface + hairline border at 26px, uppercase 10px label with a fixed 30px label row, 26px Bricolage amount, one 11px support line, single top-right indicator
 - Home Lend & Borrow card follows the flat pair pattern: one surface at the investment card's 14px radius, header label + people count, two amounts split by a hairline divider, color-coded dots instead of tinted boxes
-- Home Recent Transactions list is grouped in one standard bordered card (24px) with hairline row dividers; the section header stays outside
+- Home Recent Transactions list is grouped in one standard bordered card (14px) with hairline row dividers and small internal row gaps; the section header stays outside
 - Status: Partial (home metric pair and Lend & Borrow card Pass; other cards still use bordered `HomeSurfaceCard`)
 
 ## Screen Audit Tracker

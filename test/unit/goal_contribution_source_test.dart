@@ -12,6 +12,14 @@ void main() {
     test('interest maps to "interest"', () {
       expect(GoalContributionSource.interest.value, 'interest');
     });
+
+    test('opening maps to "opening"', () {
+      expect(GoalContributionSource.opening.value, 'opening');
+    });
+
+    test('adjustment maps to "adjustment"', () {
+      expect(GoalContributionSource.adjustment.value, 'adjustment');
+    });
   });
 
   group('GoalContributionSourceX.label', () {
@@ -22,12 +30,22 @@ void main() {
     test('interest is labelled Interest', () {
       expect(GoalContributionSource.interest.label, 'Interest');
     });
+
+    test('opening is labelled Opening balance', () {
+      expect(GoalContributionSource.opening.label, 'Opening balance');
+    });
+
+    test('adjustment is labelled Balance adjustment', () {
+      expect(GoalContributionSource.adjustment.label, 'Balance adjustment');
+    });
   });
 
   group('GoalContributionSource parsing', () {
     test('parses known values', () {
       expect(parse('manual'), GoalContributionSource.manual);
       expect(parse('interest'), GoalContributionSource.interest);
+      expect(parse('opening'), GoalContributionSource.opening);
+      expect(parse('adjustment'), GoalContributionSource.adjustment);
     });
 
     test('is case-insensitive', () {

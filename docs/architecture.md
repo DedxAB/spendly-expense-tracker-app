@@ -327,4 +327,5 @@ Single user profile (id = 1). Stores name, email, phone, and `onboardingComplete
 | Recurring rules vs instances | Rules define the schedule; instances are real transactions |
 | Single user, single settings row | Keeps schema simple; no multi-user complexity |
 | Goal contributions carry a `source` | Interest grows goals without being miscounted as wallet spend in the allocation metric |
+| Goal contributions carry an `effectiveDate` | A contribution dated to a past month adjusts that month, not the current one; `opening` / `adjustment` sources never reduce available-to-spend |
 | JSON export for backup | Human-readable; easy to restore without a server |

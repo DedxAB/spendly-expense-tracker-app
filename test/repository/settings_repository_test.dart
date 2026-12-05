@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/database/app_database.dart';
 import 'package:spendly/core/database/database_providers.dart';
+import 'package:spendly/features/goals/presentation/providers/goals_provider.dart';
 import 'package:spendly/features/settings/data/repositories/settings_repository_impl.dart';
 
 void main() {
@@ -67,5 +69,45 @@ void main() {
     );
     expect(restoredUsage, hasLength(1));
     expect(restoredUsage.single.totalSeconds, 120);
+  });
+
+  test('export and import preserve contribution effective dates and sources', () async {
+    final actions = container.read(goalsActionsProvider);
+    final now = DateTime.now();
+
+    await actions.addGoal(
+      title: 'Trip',
+      category: 'Travel',
+      targetAmount: 50000,
+      initialSaved: 2000,
+      targetDate: now.add(const Duration(days: 180)),
+      monthlyContribution: 7500,
+    );
+    final goal = (await db.watchActiveGoals().first).single;
+    final backdated = DateTime(now.year - 1, 4, 10);
+    await actions.addToGoal(
+      goal.id,
+      1500,
+      note: 'Backdated',
+      effectiveDate: backdated,
+    );
+
+    final payload = await container.read(settingsRepositoryProvider).exportJson();
+    await db.clearAllAndReseed();
+    await container.read(settingsRepositoryProvider).importJson(payload);
+
+    final contributions = await db.getGoalContributions();
+    final backdatedRow = contributions.firstWhere(
+      (item) => item.note == 'Backdated',
+    );
+    expect(backdatedRow.amount, 1500);
+    expect(backdatedRow.effectiveDate, backdated.millisecondsSinceEpoch);
+    expect(backdatedRow.source, GoalContributionSource.manual.value);
+
+    final openingRow = contributions.firstWhere(
+      (item) => item.note == 'Opening balance',
+    );
+    expect(openingRow.amount, 2000);
+    expect(openingRow.source, GoalContributionSource.opening.value);
   });
 }

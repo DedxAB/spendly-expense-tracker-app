@@ -17,7 +17,7 @@ Spendly uses Drift ORM on top of SQLite. Every read and write goes through Drift
 
 ## Schema
 
-The database has 15 tables (schema version 29). All monetary amounts are stored in paise (1 ₹ = 100 paise) to avoid floating-point precision errors. All mutable entities support soft deletes via an `isDeleted` flag. Timestamps are stored as Unix epoch milliseconds (integers).
+The database has 15 tables (schema version 30). All monetary amounts are stored in paise (1 ₹ = 100 paise) to avoid floating-point precision errors. All mutable entities support soft deletes via an `isDeleted` flag. Timestamps are stored as Unix epoch milliseconds (integers).
 
 ---
 
@@ -270,11 +270,14 @@ Individual contributions made towards a goal.
 | amount | REAL | Contribution amount (display) |
 | amountPaise | INTEGER | Exact contribution in paise |
 | note | TEXT | Optional note |
-| source | TEXT | `manual` (money you put in) or `interest` (credited by the bank). Default `manual` |
+| source | TEXT | `manual` (money you put in), `interest` (credited by the bank), `opening` (already-saved balance at creation), or `adjustment` (edit to the saved amount). Default `manual` |
+| effectiveDate | INTEGER | Month/day the movement belongs to. Chosen by the user for Add / Withdraw; defaults to the record time for other sources |
 | createdAt | INTEGER | Row creation timestamp |
 | isDeleted | BOOLEAN | Soft delete flag |
 
-Monthly goal allocation (home "allocated to goals this month") sums only `source = manual` rows — interest lives inside the goal and never comes from the wallet, so it must not reduce available-to-spend.
+Monthly goal allocation (home "allocated to goals this month") sums only `source = manual` rows whose `effectiveDate` falls inside that month. Interest, opening balances, and adjustments live inside the goal and never come from the wallet, so they must not reduce available-to-spend. Withdrawals are stored as negative `manual` amounts, so they add money back to the month they are dated to.
+
+Migration 29 → 30 backfills `effectiveDate` from `createdAt` and reclassifies legacy `Initial balance` / `Balance adjustment` rows to `opening` / `adjustment`.
 
 ---
 

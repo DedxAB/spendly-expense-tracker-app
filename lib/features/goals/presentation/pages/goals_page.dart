@@ -465,6 +465,8 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final result = await _askAmountWithNote(
       context,
       title: 'Add funds to ${goal.title}',
+      showMonth: true,
+      monthEffect: 'Reduces your available to spend for',
     );
     if (result == null) return;
     if (!context.mounted) return;
@@ -472,12 +474,13 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       goal.id,
       result.amount,
       note: result.note,
+      effectiveDate: result.month,
     );
-if (!context.mounted) return;
+    if (!context.mounted) return;
     if (added < result.amount) {
       showAppToast(
         context,
-added > 0
+        added > 0
             ? "Target nearly reached! Added \u20B9${added.toInt()} only."
             : 'Goal target already reached.',
       );
@@ -494,6 +497,8 @@ added > 0
       context,
       title: 'Add to emergency fund',
       confirmText: 'Add',
+      showMonth: true,
+      monthEffect: 'Reduces your available to spend for',
     );
     if (result == null) return;
     if (!context.mounted) return;
@@ -501,7 +506,8 @@ added > 0
       result.amount,
       fundId: fund.id,
       note: result.note,
-);
+      effectiveDate: result.month,
+    );
     if (!context.mounted) return;
     if (added < result.amount) {
       showAppToast(
@@ -587,6 +593,8 @@ added > 0
       context,
       title: 'Withdraw from ${goal.title}',
       confirmText: 'Remove',
+      showMonth: true,
+      monthEffect: 'Adds back to your available to spend for',
     );
     if (result == null) return;
     if (!context.mounted) return;
@@ -594,6 +602,7 @@ added > 0
       goal.id,
       result.amount,
       note: result.note,
+      effectiveDate: result.month,
     );
     if (!context.mounted) return;
     if (!ok) {
@@ -612,6 +621,8 @@ added > 0
       context,
       title: 'Withdraw from emergency fund',
       confirmText: 'Remove',
+      showMonth: true,
+      monthEffect: 'Adds back to your available to spend for',
     );
     if (result == null) return;
     if (!context.mounted) return;
@@ -619,6 +630,7 @@ added > 0
       fund.id,
       result.amount,
       note: result.note,
+      effectiveDate: result.month,
     );
     if (!context.mounted) return;
     if (!ok) {
@@ -798,19 +810,24 @@ added > 0
     );
   }
 
-  static Future<({double amount, String? note})?> _askAmountWithNote(
+  static Future<({double amount, String? note, DateTime? month})?>
+  _askAmountWithNote(
     BuildContext context, {
     required String title,
     String confirmText = 'Add',
     String? hint,
+    bool showMonth = false,
+    String? monthEffect,
   }) async {
-    return showDialog<({double amount, String? note})>(
+    return showDialog<({double amount, String? note, DateTime? month})>(
       context: context,
       useRootNavigator: true,
       builder: (dialogContext) => _AmountWithNoteDialog(
         title: title,
         confirmText: confirmText,
         hint: hint,
+        showMonth: showMonth,
+        monthEffect: monthEffect,
       ),
     );
   }
@@ -911,7 +928,7 @@ added > 0
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              '${Formatters.currency(item.amount.abs())} - ${DateFormat('d MMM, HH:mm').format(item.createdAt)}',
+                                              '${Formatters.currency(item.amount.abs())} - ${DateFormat('MMM yyyy').format(item.effectiveDate)}',
                                               style: TextStyle(
                                                 color: context.textPrimary,
                                               ),
@@ -1193,6 +1210,14 @@ class _CreateGoalSheetState extends State<_CreateGoalSheet> {
               label: 'Already saved',
               numeric: true,
             ),
+            const SizedBox(height: 4),
+            Text(
+              "Opening balance — won't reduce your available to spend.",
+              style: TextStyle(
+                color: context.textSecondary,
+                fontSize: AppFontSizes.small,
+              ),
+            ),
             const SizedBox(height: 10),
             _GoalTextField(
               controller: _monthlyController,
@@ -1382,6 +1407,14 @@ class _CreateEmergencyFundSheetState extends State<_CreateEmergencyFundSheet> {
             controller: _savedController,
             label: 'Current saved',
             numeric: true,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "Opening balance — won't reduce your available to spend.",
+            style: TextStyle(
+              color: context.textSecondary,
+              fontSize: AppFontSizes.small,
+            ),
           ),
           const SizedBox(height: 10),
           _GoalTextField(
@@ -2836,16 +2869,59 @@ class _GoalTextField extends StatelessWidget {
    }
  }
 
+class _MonthChoice extends StatelessWidget {
+  const _MonthChoice({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? context.textPrimary : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          border: Border.all(
+            color: selected ? context.textPrimary : context.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? context.surface : context.textSecondary,
+            fontSize: AppFontSizes.label,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AmountWithNoteDialog extends StatefulWidget {
   const _AmountWithNoteDialog({
     required this.title,
     required this.confirmText,
     this.hint,
+    this.showMonth = false,
+    this.monthEffect,
   });
 
   final String title;
   final String confirmText;
   final String? hint;
+  final bool showMonth;
+  final String? monthEffect;
 
   @override
   State<_AmountWithNoteDialog> createState() => _AmountWithNoteDialogState();
@@ -2855,6 +2931,45 @@ class _AmountWithNoteDialogState extends State<_AmountWithNoteDialog> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   var _formAttempted = false;
+  late DateTime _month = _currentMonth;
+
+  DateTime get _currentMonth {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month);
+  }
+
+  DateTime get _previousMonth {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month - 1);
+  }
+
+  bool get _isCurrentMonth => _sameMonth(_month, _currentMonth);
+  bool get _isPreviousMonth => _sameMonth(_month, _previousMonth);
+  bool get _isCustomMonth => !_isCurrentMonth && !_isPreviousMonth;
+
+  static bool _sameMonth(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month;
+
+  static String _monthLabel(DateTime month) =>
+      DateFormat('MMMM yyyy').format(month);
+
+  void _selectMonth(DateTime month) {
+    setState(() => _month = DateTime(month.year, month.month));
+  }
+
+  Future<void> _pickMonth() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _month,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(now.year, now.month + 1, 0),
+      helpText: 'Select a month',
+    );
+    if (picked != null) {
+      _selectMonth(picked);
+    }
+  }
 
   @override
   void dispose() {
@@ -2909,6 +3024,53 @@ class _AmountWithNoteDialogState extends State<_AmountWithNoteDialog> {
                   style: TextStyle(color: Colors.red, fontSize: AppFontSizes.label),
                 ),
               ),
+            if (widget.showMonth) ...[
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'MONTH',
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _MonthChoice(
+                    label: 'This month',
+                    selected: _isCurrentMonth,
+                    onTap: () => _selectMonth(_currentMonth),
+                  ),
+                  _MonthChoice(
+                    label: 'Last month',
+                    selected: _isPreviousMonth,
+                    onTap: () => _selectMonth(_previousMonth),
+                  ),
+                  _MonthChoice(
+                    label: _isCustomMonth ? _monthLabel(_month) : 'Pick month',
+                    selected: _isCustomMonth,
+                    onTap: _pickMonth,
+                  ),
+                ],
+              ),
+              if (widget.monthEffect != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${widget.monthEffect} ${_monthLabel(_month)}.',
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: AppFontSizes.small,
+                  ),
+                ),
+              ],
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: _noteController,
@@ -2933,6 +3095,7 @@ class _AmountWithNoteDialogState extends State<_AmountWithNoteDialog> {
             Navigator.of(context, rootNavigator: true).pop((
               amount: amount,
               note: trimmed.isEmpty ? null : trimmed,
+              month: widget.showMonth ? _month : null,
             ));
           },
         ),

@@ -28,20 +28,10 @@ class SwipeActionsInfoButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       onPressed: () => _showSheet(context),
-      icon: Container(
-        width: 32,
-        height: 32,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: context.surface,
-          border: Border.all(color: context.border),
-          borderRadius: BorderRadius.circular(AppRadii.sm),
-        ),
-        child: Icon(
-          Icons.info_outline,
-          size: 18,
-          color: context.textSecondary,
-        ),
+      icon: Icon(
+        Icons.info_outline,
+        size: 18,
+        color: context.textSecondary,
       ),
     );
   }
