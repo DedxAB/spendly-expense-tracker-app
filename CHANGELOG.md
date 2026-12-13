@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0] - 2026-12-13
+
+### Fixed
+
+- **Date pickers use `dd/MM/yyyy`**: Numeric dates in every date picker now read day-first (`05/12/2026`) via one shared locale in the date-picker theme, instead of falling back to `MM/DD/YYYY`. Month-name labels such as `05 Dec 2026` are unchanged.
+- **Date pickers can reach any year**: Every date picker now starts at 1900 instead of 2000 (analytics was capped at 2020), so users can pick any year for backdated or imported activity. Analytics uses the standard picker in both monthly and yearly views, and previous-month navigation is clamped at the same floor.
+- **Goals summary monthly figure updates with contributions**: The `Total saved` card's `Monthly` chip now shows the current amount you still need to add each month — the same `Need ₹X/mo` shown per goal — instead of the original planned contribution. Adding or withdrawing funds lowers or raises the figure immediately.
+
 ## [1.10.0] - 2026-12-05
 
 ### Added

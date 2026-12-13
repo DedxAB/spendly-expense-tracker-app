@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
@@ -177,6 +178,10 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final emergencyFunds =
         emergencyFundsAsync.valueOrNull ?? const <EmergencyFund>[];
     final goals = goalsAsync.valueOrNull ?? const <GoalItem>[];
+    final monthlyRequired = goals.fold(
+      0.0,
+      (sum, goal) => sum + _requiredPerMonth(goal),
+    );
     final hasAnyGoalData = emergencyFunds.isNotEmpty || goals.isNotEmpty;
     if (emergency == null) {
       return Scaffold(
@@ -248,7 +253,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                           totalTarget: state.totalTarget,
                           progress: state.totalProgress,
                           fundCount: emergencyFunds.length + goals.length,
-                          monthlyCommitment: state.monthlyGoalCommitment,
+                          monthlyRequired: monthlyRequired,
                           onTrackCount: onTrackCount,
                         ),
                       ),
@@ -1768,7 +1773,7 @@ class _SummaryHeader extends StatelessWidget {
     required this.totalTarget,
     required this.progress,
     required this.fundCount,
-    required this.monthlyCommitment,
+    required this.monthlyRequired,
     required this.onTrackCount,
   });
 
@@ -1776,7 +1781,7 @@ class _SummaryHeader extends StatelessWidget {
   final double totalTarget;
   final double progress;
   final int fundCount;
-  final double monthlyCommitment;
+  final double monthlyRequired;
   final int onTrackCount;
 
   @override
@@ -1871,7 +1876,7 @@ class _SummaryHeader extends StatelessWidget {
                           const SizedBox(width: 8),
                           _SummaryMetric(
                             label: 'Monthly',
-                            value: Formatters.currency(monthlyCommitment),
+                            value: Formatters.currency(monthlyRequired),
                           ),
                         ],
                       ),
@@ -2962,7 +2967,7 @@ class _AmountWithNoteDialogState extends State<_AmountWithNoteDialog> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _month,
-      firstDate: DateTime(2000),
+      firstDate: DateTime(AppConstants.earliestYear),
       lastDate: DateTime(now.year, now.month + 1, 0),
       helpText: 'Select a month',
     );

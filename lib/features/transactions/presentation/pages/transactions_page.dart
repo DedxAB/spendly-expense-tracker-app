@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_date_picker_theme.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
@@ -455,7 +456,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       return showDatePicker(
         context: context,
         initialDate: initialDate,
-        firstDate: DateTime(2000),
+        firstDate: DateTime(AppConstants.earliestYear),
         lastDate: DateTime.now().add(const Duration(days: 3650)),
         builder: (context, child) {
           final base = Theme.of(context);

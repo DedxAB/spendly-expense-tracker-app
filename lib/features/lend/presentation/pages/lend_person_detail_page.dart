@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
@@ -115,7 +116,7 @@ class LendPersonDetailPage extends ConsumerWidget {
     return showDatePicker(
       context: context,
       initialDate: initialDate,
-      firstDate: DateTime(2000),
+      firstDate: DateTime(AppConstants.earliestYear),
       lastDate: DateTime.now().add(const Duration(days: 3650)),
       builder: (context, child) => child!,
     );
@@ -349,7 +350,7 @@ class LendPersonDetailPage extends ConsumerWidget {
                           final picked = await showDatePicker(
                             context: context,
                             initialDate: selectedDate,
-                            firstDate: DateTime(2000),
+                            firstDate: DateTime(AppConstants.earliestYear),
                             lastDate: DateTime.now().add(
                               const Duration(days: 3650),
                             ),
