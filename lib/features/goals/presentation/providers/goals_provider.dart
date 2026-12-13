@@ -96,9 +96,6 @@ class GoalsState {
 
   double get totalProgress =>
       totalTarget <= 0 ? 0 : (totalSaved / totalTarget).clamp(0, 1).toDouble();
-
-  double get monthlyGoalCommitment =>
-      goals.fold(0.0, (sum, goal) => sum + goal.monthlyContribution);
 }
 
 extension on GoalFund {

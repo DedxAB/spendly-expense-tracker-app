@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spendly/app/app_router.dart';
 import 'package:spendly/core/lock/privacy_lock_gate.dart';
@@ -64,6 +65,8 @@ class SpendlyApp extends ConsumerWidget {
           darkTheme: AppTheme.darkTheme(),
           themeMode: themeMode,
           routerConfig: router,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('en', 'US'), Locale('en', 'GB')],
           builder: (context, child) {
             final brightness = Theme.of(context).brightness;
             return AnnotatedRegion<SystemUiOverlayStyle>(

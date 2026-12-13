@@ -173,7 +173,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _date,
-      firstDate: DateTime(2000),
+      firstDate: DateTime(AppConstants.earliestYear),
       lastDate: DateTime.now().add(const Duration(days: 3650)),
       builder: (context, child) {
         final base = Theme.of(context);

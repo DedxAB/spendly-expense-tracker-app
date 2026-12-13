@@ -248,7 +248,7 @@ class RecurringPage extends ConsumerWidget {
                           final picked = await showDatePicker(
                             context: context,
                             initialDate: selectedStartDate,
-                            firstDate: DateTime(2000),
+                            firstDate: DateTime(AppConstants.earliestYear),
                             lastDate: DateTime.now().add(
                               const Duration(days: 3650),
                             ),

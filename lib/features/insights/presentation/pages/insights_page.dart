@@ -4,7 +4,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'dart:io';
 
@@ -297,13 +296,13 @@ class _PeriodNavigator extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     void previous() {
-      ref
-          .read(insightsSelectedMonthProvider.notifier)
-          .update(
-            (m) => isYearly
-                ? DateTime(m.year - 1, 1, 1)
-                : DateTime(m.year, m.month - 1, 1),
-          );
+      ref.read(insightsSelectedMonthProvider.notifier).update((m) {
+        final previous = isYearly
+            ? DateTime(m.year - 1, 1, 1)
+            : DateTime(m.year, m.month - 1, 1);
+        final earliest = DateTime(AppConstants.earliestYear, 1, 1);
+        return previous.isBefore(earliest) ? earliest : previous;
+      });
     }
 
     void next() {
@@ -329,34 +328,19 @@ class _PeriodNavigator extends ConsumerWidget {
 
     void pickPeriod() async {
       final now = DateTime.now();
-      if (isYearly) {
-        final year = await showDialog<int>(
-          context: context,
-          builder: (ctx) => _YearPickerDialog(selectedYear: month.year),
-        );
-        if (year != null) {
-          ref.read(insightsSelectedMonthProvider.notifier).state = DateTime(
-            year,
-            1,
-            1,
-          );
-        }
-      } else {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: month,
-          firstDate: DateTime(2020),
-          lastDate: now,
-          initialDatePickerMode: DatePickerMode.year,
-        );
-        if (picked != null) {
-          ref.read(insightsSelectedMonthProvider.notifier).state = DateTime(
-            picked.year,
-            picked.month,
-            1,
-          );
-        }
-      }
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: isYearly ? DateTime(month.year, 1, 1) : month,
+        firstDate: DateTime(AppConstants.earliestYear),
+        lastDate: now,
+        initialDatePickerMode: DatePickerMode.year,
+      );
+      if (picked == null) return;
+      ref.read(insightsSelectedMonthProvider.notifier).state = DateTime(
+        picked.year,
+        isYearly ? 1 : picked.month,
+        1,
+      );
     }
 
     return Column(
@@ -433,63 +417,6 @@ class _ViewModeChip extends StatelessWidget {
           color: isSelected ? context.surface : context.textSecondary,
           fontSize: AppFontSizes.label,
           fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _YearPickerDialog extends StatelessWidget {
-  const _YearPickerDialog({required this.selectedYear});
-  final int selectedYear;
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now().year;
-    final years = List.generate(now - 2019, (i) => now - i);
-    return Dialog(
-      backgroundColor: context.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
-      child: SizedBox(
-        height: 400,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                'Select Year',
-                style: AppTypography.sectionTitle(context),
-              ),
-            ),
-            Divider(color: context.border, height: 1),
-            Expanded(
-              child: ListView.separated(
-                itemCount: years.length,
-                separatorBuilder: (_, __) =>
-                    Divider(color: context.border, height: 1),
-                itemBuilder: (_, i) {
-                  final year = years[i];
-                  final sel = year == selectedYear;
-                  return ListTile(
-                    title: Text(
-                      year.toString(),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: sel
-                            ? context.textPrimary
-                            : context.textSecondary,
-                        fontWeight: sel ? FontWeight.w700 : FontWeight.w400,
-                      ),
-                    ),
-                    onTap: () => context.pop(year),
-                  );
-                },
-              ),
-            ),
-          ],
         ),
       ),
     );

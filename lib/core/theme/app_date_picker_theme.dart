@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 
 class AppDatePickerTheme {
@@ -9,6 +10,7 @@ class AppDatePickerTheme {
     const selected = Colors.white;
 
     return DatePickerThemeData(
+      locale: AppConstants.datePickerLocale,
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
@@ -72,6 +74,7 @@ class AppDatePickerTheme {
     const onSelected = Colors.white;
 
     return DatePickerThemeData(
+      locale: AppConstants.datePickerLocale,
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.lg)),
