@@ -26,6 +26,7 @@ class CalendarPage extends ConsumerStatefulWidget {
 class _CalendarPageState extends ConsumerState<CalendarPage> {
   late DateTime _displayMonth;
   late DateTime _selectedDate;
+  int _monthSlide = 0;
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     final next = DateTime(_displayMonth.year, _displayMonth.month + delta, 1);
     final now = DateTime.now();
     setState(() {
+      _monthSlide = delta > 0 ? 1 : -1;
       _displayMonth = next;
       _selectedDate = next.year == now.year && next.month == now.month
           ? DateTime(now.year, now.month, now.day)
@@ -48,8 +50,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 
   void _goToToday() {
     final now = DateTime.now();
+    final next = DateTime(now.year, now.month, 1);
     setState(() {
-      _displayMonth = DateTime(now.year, now.month, 1);
+      _monthSlide = next.isAfter(_displayMonth) ? 1 : -1;
+      _displayMonth = next;
       _selectedDate = DateTime(now.year, now.month, now.day);
     });
   }
@@ -58,7 +62,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
     setState(() {
       _selectedDate = day;
       if (day.year != _displayMonth.year || day.month != _displayMonth.month) {
-        _displayMonth = DateTime(day.year, day.month, 1);
+        final next = DateTime(day.year, day.month, 1);
+        _monthSlide = next.isAfter(_displayMonth) ? 1 : -1;
+        _displayMonth = next;
       }
     });
   }
@@ -181,7 +187,10 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
                 opacity: animation,
                 child: SlideTransition(
                   position: Tween<Offset>(
-                    begin: const Offset(0.04, 0),
+                    begin: Offset(
+                      _monthSlide == 0 ? 0.03 : 0.05 * _monthSlide,
+                      0,
+                    ),
                     end: Offset.zero,
                   ).animate(animation),
                   child: child,
@@ -310,15 +319,17 @@ class _MonthHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.26),
-            blurRadius: 28,
-            offset: const Offset(0, 14),
+            color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.13),
+            blurRadius: isDark ? 28 : 22,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -520,7 +531,7 @@ class _HeroMetric extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             color: _MonthHero._ink,
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.1,
           ),
@@ -657,7 +668,7 @@ class _MonthGrid extends StatelessWidget {
                       weekday,
                       style: TextStyle(
                         color: context.textSecondary,
-                        fontSize: 9,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.9,
                       ),
@@ -714,7 +725,7 @@ class _MonthGrid extends StatelessWidget {
                   ? context.textPrimary
                   : context.textPrimary.withValues(alpha: 0.26);
               final amountColor = isSelected
-                  ? context.surface.withValues(alpha: 0.7)
+                  ? context.surface.withValues(alpha: 0.75)
                   : hasSpend
                   ? context.textSecondary
                   : Colors.transparent;
@@ -773,7 +784,7 @@ class _MonthGrid extends StatelessWidget {
                                   _compactAmount(spend),
                                   style: TextStyle(
                                     color: amountColor,
-                                    fontSize: 8.5,
+                                    fontSize: 9,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: 0.1,
                                     height: 1.1,
