@@ -12,9 +12,20 @@ IconData _categoryIcon(String categoryName) {
   return AppIcons.getIconForCategory(categoryName);
 }
 
-Color _categoryIconColor(CategoryEntity? category, TransactionType type) {
+Color _categoryIconColor(
+  CategoryEntity? category,
+  TransactionType type,
+  Brightness brightness,
+) {
   if (category != null) {
-    return AppIcons.getColorForCategory(category.name, type);
+    return Formatters.parseHexColor(
+      category.color,
+      fallback: AppIcons.getColorForCategory(
+        category.name,
+        type,
+        brightness,
+      ),
+    );
   }
   return switch (type) {
     TransactionType.income => AppColors.income,
@@ -58,6 +69,7 @@ class TransactionRow extends StatelessWidget {
     required bool isLast,
     Key? key,
     bool compact = false,
+    Brightness brightness = Brightness.dark,
   }) {
     return TransactionRow(
       key: key,
@@ -68,7 +80,11 @@ class TransactionRow extends StatelessWidget {
       isLast: isLast,
       dateLabel: dateLabel,
       icon: _categoryIcon(categoryById[tx.categoryId]?.name ?? tx.categoryId),
-      iconColor: _categoryIconColor(categoryById[tx.categoryId], tx.type),
+      iconColor: _categoryIconColor(
+        categoryById[tx.categoryId],
+        tx.type,
+        brightness,
+      ),
       paymentMode: tx.paymentMode,
       cardType: tx.cardType,
       compact: compact,
@@ -88,161 +104,141 @@ class TransactionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: isLast
-              ? BorderSide.none
-              : BorderSide(color: context.border.withValues(alpha: 0.6)),
-        ),
-      ),
-      padding: EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: compact ? 8 : 12,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: compact ? 40 : 44,
-            height: compact ? 40 : 44,
-            decoration: BoxDecoration(
-              color: context.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: context.border.withValues(alpha: 0.6)),
-            ),
-            child: Icon(icon, size: compact ? 18 : 20, color: iconColor),
+    final paymentLabel = paymentMode == null
+        ? null
+        : transactionPaymentLabel(
+            type: type,
+            paymentMode: paymentMode!,
+            cardType: cardType,
+          );
+    final meta = paymentLabel == null ? subtitle : '$subtitle · $paymentLabel';
+    final isNonExpense = type != TransactionType.expense;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            14,
+            compact ? 8 : 11,
+            14,
+            compact ? 8 : 11,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.textPrimary,
-                    fontSize: AppFontSizes.bodyLarge,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                if (compact)
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.textSecondary,
-                      fontSize: AppFontSizes.label,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  )
-                else
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          subtitle,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: context.textSecondary,
-                            fontSize: AppFontSizes.label,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      _TagChip(
-                        label: typeLabel(type),
-                        tint: categoryTint(type),
-                      ),
-                      if (paymentMode != null) ...[
-                        const SizedBox(width: 4),
-                        _TagChip(
-                          label: transactionPaymentLabel(
-                            type: type,
-                            paymentMode: paymentMode!,
-                            cardType: cardType,
-                          ),
-                          tint: paymentModeTint(paymentMode!),
-                        ),
-                      ],
-                    ],
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Row(
             children: [
-              _AmountWithSign(
-                amount: amount,
-                type: type,
-                textColor: type == TransactionType.income
-                    ? context.homeAccentGreen
-                    : type == TransactionType.investment
-                    ? AppColors.homeAccentPurple
-                    : context.textPrimary,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: compact ? 38 : 42,
+                    height: compact ? 38 : 42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          iconColor.withValues(alpha: 0.24),
+                          iconColor.withValues(alpha: 0.06),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: iconColor.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Icon(icon, size: 19, color: iconColor),
+                  ),
+                  if (isNonExpense)
+                    Positioned(
+                      right: -1,
+                      bottom: -1,
+                      child: Container(
+                        width: 11,
+                        height: 11,
+                        decoration: BoxDecoration(
+                          color: type == TransactionType.income
+                              ? context.homeAccentGreen
+                              : AppColors.homeAccentPurple,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: context.surface, width: 2),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                dateLabel,
-                style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.small),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: context.textPrimary,
+                        fontSize: compact ? 13.5 : 14.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: context.textSecondary,
+                        fontSize: AppFontSizes.label,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _AmountWithSign(
+                    amount: amount,
+                    type: type,
+                    textColor: type == TransactionType.income
+                        ? context.homeAccentGreen
+                        : type == TransactionType.investment
+                        ? AppColors.homeAccentPurple
+                        : context.textPrimary,
+                  ),
+                  if (dateLabel.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      dateLabel,
+                      style: TextStyle(
+                        color: context.textSecondary,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TagChip extends StatelessWidget {
-  const _TagChip({required this.label, required this.tint});
-
-  final String label;
-  final Color tint;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: tint.withValues(alpha: 0.18)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: tint,
-          fontSize: AppFontSizes.caption,
-          fontWeight: FontWeight.w600,
         ),
-      ),
+        if (!isLast)
+          Padding(
+            padding: const EdgeInsets.only(left: 68, right: 14),
+            child: Container(
+              height: 1,
+              color: context.border.withValues(alpha: 0.45),
+            ),
+          ),
+      ],
     );
   }
-}
-
-String typeLabel(TransactionType type) {
-  return switch (type) {
-    TransactionType.income => 'Income',
-    TransactionType.investment => 'Asset',
-    TransactionType.expense => 'Expense',
-  };
-}
-
-Color categoryTint(TransactionType type) {
-  return switch (type) {
-    TransactionType.income => AppColors.homeAccentGreen,
-    TransactionType.investment => AppColors.homeAccentPurple,
-    TransactionType.expense => AppColors.homeAccentRed,
-  };
 }
 
 String amountWithSign(double amount, TransactionType type) {
@@ -296,10 +292,3 @@ class _AmountWithSign extends StatelessWidget {
   }
 }
 
-Color paymentModeTint(PaymentMode mode) {
-  return switch (mode) {
-    PaymentMode.cash => AppColors.homeAccentGreen,
-    PaymentMode.upi => const Color(0xFF4A7AD4),
-    PaymentMode.card => AppColors.homeAccentPurple,
-  };
-}

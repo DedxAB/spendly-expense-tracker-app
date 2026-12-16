@@ -58,11 +58,13 @@ class SwipeHintCoach extends ConsumerStatefulWidget {
 
 class _SwipeHintCoachState extends ConsumerState<SwipeHintCoach>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 3400),
-  )
-    ..addStatusListener(_onAnimationStatus);
+  AnimationController? _controllerInstance;
+
+  AnimationController get _controller =>
+      _controllerInstance ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 3400),
+      )..addStatusListener(_onAnimationStatus);
 
   late final Animation<double> _offset = _controller.drive(
     TweenSequence<double>([
@@ -126,7 +128,7 @@ class _SwipeHintCoachState extends ConsumerState<SwipeHintCoach>
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controllerInstance?.dispose();
     super.dispose();
   }
 
