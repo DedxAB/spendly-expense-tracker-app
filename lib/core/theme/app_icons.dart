@@ -70,6 +70,14 @@ class AppIcons {
   static const monitor = LucideIcons.monitor;
   static const moon = LucideIcons.moon;
   static const sun = LucideIcons.sun;
+  static const activity = LucideIcons.activity;
+  static const banknote = LucideIcons.banknote;
+  static const chartPie = LucideIcons.chartPie;
+  static const creditCard = LucideIcons.creditCard;
+  static const flame = LucideIcons.flame;
+  static const piggyBank = LucideIcons.piggyBank;
+  static const smartphone = LucideIcons.smartphone;
+  static const sparkles = LucideIcons.sparkles;
 
   static IconData getIconForCategory(
     String categoryName, [

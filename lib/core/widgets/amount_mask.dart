@@ -11,6 +11,7 @@ class AmountView extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.overflow,
+    this.formatter,
   });
 
   final double value;
@@ -20,11 +21,14 @@ class AmountView extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
 
+  /// Optional formatter for the visible value. Defaults to [Formatters.currency].
+  final String Function(num value)? formatter;
+
   @override
   Widget build(BuildContext context) {
     if (AmountVisibilityController.isVisible) {
       return Text(
-        Formatters.currency(value),
+        formatter?.call(value) ?? Formatters.currency(value),
         style: style,
         textAlign: textAlign,
         maxLines: maxLines,
