@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.1] - 2026-12-22
+
+### Improvements
+
+- **Home goals card clarity**: Home now shows a Goals card when there are goal contributions (including emergency-fund-only cases) with a clear `saved this month` label/chip, without exposing emergency-fund balances on Home.
+- **Home layout polish**: Spend Snapshot goal-allocation clutter removed, card amount sizing aligned across Today/Remaining/Goals/Invested, and compact spacing adjusted to prevent small overflows.
+- **Spend Snapshot chart bounds**: The green spending chart/dot now stays inside the card (safe padding + clipping), including end-of-month values.
+- **Activity & Screen Time revamp**: Updated the Activity screen with an editorial screen-time hero and cleaner recent-activity timeline styling.
+- **Budget layout fix**: Moved the Category limits summary card above the Categories section label for clearer hierarchy.
+- **Settings polish**: Styled the Google Drive Disconnect action consistently with other cloud actions and fixed the corrupted `Checking...` update label.
+
 ## [2.0.0] - 2026-12-21
 
 ### Improvements
