@@ -1,4 +1,4 @@
-import 'dart:math' show pi;
+﻿import 'dart:math' show pi;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +13,7 @@ import 'package:spendly/core/utils/amount_visibility.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/empty_transaction_illustration.dart';
 import 'package:spendly/core/widgets/transaction_row.dart';
@@ -20,6 +21,7 @@ import 'package:spendly/features/app_update/presentation/widgets/update_availabl
 import 'package:spendly/features/categories/presentation/providers/categories_provider.dart';
 import 'package:spendly/features/home/presentation/providers/home_provider.dart';
 import 'package:spendly/features/home/presentation/widgets/home_surface_card.dart';
+import 'package:spendly/features/goals/presentation/providers/goals_provider.dart';
 import 'package:spendly/features/recurring/presentation/providers/recurring_provider.dart';
 import 'package:spendly/features/home/presentation/widgets/spendly_black_card.dart';
 import 'package:spendly/features/lend/presentation/providers/lend_provider.dart';
@@ -46,6 +48,24 @@ class HomePage extends ConsumerWidget {
     final showAmounts = settings?.showAmountsEnabled ?? true;
     final categories = ref.watch(allCategoriesProvider).valueOrNull ?? const [];
     final categoryById = {for (final c in categories) c.id: c};
+    final goals =
+        ref.watch(goalsListProvider).valueOrNull ?? const <GoalItem>[];
+    final goalSaved = goals.fold<double>(
+      0,
+      (sum, goal) => sum + goal.savedAmount,
+    );
+    final goalTarget = goals.fold<double>(
+      0,
+      (sum, goal) => sum + goal.targetAmount,
+    );
+    final goalProgress = goalTarget <= 0
+        ? 0.0
+        : (goalSaved / goalTarget).clamp(0.0, 1.0);
+    final summaryData = summary.valueOrNull;
+    final investment = summaryData?.monthlyInvestment ?? 0;
+    final income = summaryData?.monthlyIncome ?? 0;
+    final hasGoals = goals.isNotEmpty;
+    final hasInvestment = investment > 0;
 
     return Scaffold(
       backgroundColor: context.background,
@@ -60,7 +80,7 @@ class HomePage extends ConsumerWidget {
             HapticFeedback.selectionClick();
             showAddExpenseSheet(context);
           },
-          tooltip: 'Add expense · long-press for type',
+          tooltip: 'Add expense Â· long-press for type',
           backgroundColor: Theme.of(context).brightness == Brightness.dark
               ? Colors.white
               : Colors.black,
@@ -77,7 +97,7 @@ class HomePage extends ConsumerWidget {
           AppSpacing.smPlus,
           AppSpacing.sm,
           AppSpacing.smPlus,
-          28,
+          112,
         ),
         children: [
           const UpdateAvailableBanner(),
@@ -112,12 +132,12 @@ class HomePage extends ConsumerWidget {
               child: Center(child: Text('Failed to load: $e')),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _MetricCard(
-                  title: "TODAY'S SPEND",
+                child: _TodayCard(
                   amount: todaySpent,
                   note: todayComparison.label,
                   noteColor: todayComparison.color,
@@ -125,41 +145,66 @@ class HomePage extends ConsumerWidget {
                   onTap: () => context.push('/transactions'),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               Expanded(
                 child: _RemainingCard(
-                  title: 'REMAINING',
-                  amount: summary.valueOrNull?.remainingBudget ?? 0,
-                  limit: (summary.valueOrNull?.remainingBudget ?? 0) +
-                      (summary.valueOrNull?.monthlyExpense ?? 0),
+                  amount: summaryData?.remainingBudget ?? 0,
+                  limit:
+                      (summaryData?.remainingBudget ?? 0) +
+                      (summaryData?.monthlyExpense ?? 0),
                   showValues: showAmounts,
                   onTap: () => context.push('/budget'),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          summary.when(
-            data: (data) {
-              if (data.monthlyInvestment <= 0) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _InvestmentCard(
-                  amount: data.monthlyInvestment,
-                  income: data.monthlyIncome,
-                  onTap: () => context.push('/goals'),
+          const SizedBox(height: 10),
+          if (hasGoals && hasInvestment)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _GoalsTile(
+                    saved: goalSaved,
+                    progress: goalProgress,
+                    count: goals.length,
+                    topGoalTitle: goals.first.title,
+                    onTap: () => context.push('/goals'),
+                  ),
                 ),
-              );
-            },
-            loading: () => const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
-          ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _InvestmentTile(
+                    amount: investment,
+                    income: income,
+                    onTap: () => context.push('/goals'),
+                  ),
+                ),
+              ],
+            )
+          else if (hasGoals)
+            _GoalsStrip(
+              saved: goalSaved,
+              progress: goalProgress,
+              count: goals.length,
+              topGoalTitle: goals.first.title,
+              onTap: () => context.push('/goals'),
+            )
+          else if (hasInvestment)
+            _InvestmentStrip(
+              amount: investment,
+              income: income,
+              onTap: () => context.push('/goals'),
+            ),
+          const SizedBox(height: 14),
           lendOverview.when(
             data: (lend) {
               final openPeople = lend.peopleBalances
                   .where((p) => p.activeEntryCount > 0)
                   .length;
-              if (lend.totalToReceive <= 0 && lend.totalToPay <= 0 && openPeople == 0) {
+              if (lend.totalToReceive <= 0 &&
+                  lend.totalToPay <= 0 &&
+                  openPeople == 0) {
                 return const SizedBox.shrink();
               }
               return _LendBorrowCard(
@@ -178,9 +223,12 @@ class HomePage extends ConsumerWidget {
               final active = rules.where((r) => r.isActive).toList();
               if (active.isEmpty) return const SizedBox.shrink();
               final total = active.fold<double>(
-                0, (sum, r) => sum + r.monthlyAmount);
+                0,
+                (sum, r) => sum + r.monthlyAmount,
+              );
               final nextRule = active.reduce(
-                (a, b) => a.nextDueDate.isBefore(b.nextDueDate) ? a : b);
+                (a, b) => a.nextDueDate.isBefore(b.nextDueDate) ? a : b,
+              );
               return Padding(
                 padding: const EdgeInsets.only(bottom: 18),
                 child: _RecurringBanner(
@@ -205,7 +253,9 @@ class HomePage extends ConsumerWidget {
               if (items.isEmpty) {
                 return const Padding(
                   padding: EdgeInsets.only(top: 20),
-                  child: EmptyTransactionIllustration(message: 'Your recent transactions will appear here'),
+                  child: EmptyTransactionIllustration(
+                    message: 'Your recent transactions will appear here',
+                  ),
                 );
               }
               return HomeSurfaceCard(
@@ -337,9 +387,8 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({
-    required this.title,
+class _TodayCard extends StatelessWidget {
+  const _TodayCard({
     required this.amount,
     required this.note,
     required this.noteColor,
@@ -347,7 +396,6 @@ class _MetricCard extends StatelessWidget {
     this.onTap,
   });
 
-  final String title;
   final double amount;
   final String note;
   final Color noteColor;
@@ -357,11 +405,10 @@ class _MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return HomeSurfaceCard(
-      borderRadius: 26,
-      padding: const EdgeInsets.all(16),
+      borderRadius: 20,
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
       child: SizedBox(
-        // 136px total card height, minus the 16px top/bottom padding.
         height: 104,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,22 +420,30 @@ class _MetricCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      title,
+                      'TODAY',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 1.3,
+                        letterSpacing: 1.2,
                       ),
                     ),
                   ),
-                  Icon(noteIcon, size: 15, color: noteColor),
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: noteColor.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(noteIcon, size: 14, color: noteColor),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 15),
+            const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -396,7 +451,7 @@ class _MetricCard extends StatelessWidget {
                 amount,
                 style: TextStyle(
                   color: context.textPrimary,
-                  fontSize: 26,
+                  fontSize: 24,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.6,
                   height: 1,
@@ -411,7 +466,7 @@ class _MetricCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: noteColor,
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -424,14 +479,12 @@ class _MetricCard extends StatelessWidget {
 
 class _RemainingCard extends StatelessWidget {
   const _RemainingCard({
-    required this.title,
     required this.amount,
     required this.limit,
     required this.showValues,
     this.onTap,
   });
 
-  final String title;
   final double amount;
   final double limit;
   final bool showValues;
@@ -448,30 +501,29 @@ class _RemainingCard extends StatelessWidget {
     final ringAccent = isOver
         ? context.homeAccentRed
         : isDark
-            ? const Color(0xFFB18CFF)
-            : AppColors.homeAccentPurple;
+        ? const Color(0xFFB18CFF)
+        : AppColors.homeAccentPurple;
 
     final noteText = Text(
       !hasBudget
-          ? 'Tap to set monthly budget'
+          ? 'Set monthly budget'
           : isOver
-              ? 'over by ${showValues ? Formatters.currency(amount.abs()) : '◆ ◆ ◆'}'
-              : 'of ${showValues ? Formatters.currency(limit) : '◆ ◆ ◆'} limit',
+          ? 'over by ${showValues ? Formatters.currency(amount.abs()) : 'â—† â—† â—†'}'
+          : 'of ${showValues ? Formatters.currency(limit) : 'â—† â—† â—†'} left',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
         color: isOver ? context.homeAccentRed : context.textSecondary,
-        fontSize: 11,
+        fontSize: 10.5,
         fontWeight: FontWeight.w500,
       ),
     );
 
     return HomeSurfaceCard(
-      borderRadius: 26,
-      padding: const EdgeInsets.all(16),
+      borderRadius: 20,
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
       child: SizedBox(
-        // 136px total card height, minus the 16px top/bottom padding.
         height: 104,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,14 +535,14 @@ class _RemainingCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      title,
+                      'REMAINING',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textSecondary,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: 1.3,
+                        letterSpacing: 1.2,
                       ),
                     ),
                   ),
@@ -503,7 +555,7 @@ class _RemainingCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 15),
+            const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -514,7 +566,7 @@ class _RemainingCard extends StatelessWidget {
                         color: isOver
                             ? context.homeAccentRed
                             : context.textPrimary,
-                        fontSize: 26,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.6,
                         height: 1,
@@ -527,7 +579,7 @@ class _RemainingCard extends StatelessWidget {
                       '\u2014',
                       style: TextStyle(
                         color: context.textSecondary,
-                        fontSize: 26,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.6,
                         height: 1,
@@ -793,14 +845,11 @@ class _SectionIconChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Icon(icon, color: tint, size: 20),
+    return AppIconBadge(
+      icon: icon,
+      color: tint,
+      size: 40,
+      iconSize: 20,
     );
   }
 }
@@ -887,19 +936,62 @@ class _RecurringBanner extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 8),
-          Icon(
-            AppIcons.chevronRight,
-            size: 16,
-            color: context.textSecondary,
-          ),
+          Icon(AppIcons.chevronRight, size: 16, color: context.textSecondary),
         ],
       ),
     );
   }
 }
 
-class _InvestmentCard extends StatelessWidget {
-  const _InvestmentCard({
+const _investmentAccent = Color(0xFF8B5CF6);
+const _goalsAccent = Color(0xFF3DD07B);
+
+class _TileIconChip extends StatelessWidget {
+  const _TileIconChip({
+    required this.icon,
+    required this.tint,
+    this.size = 24,
+    this.iconSize = 14,
+  });
+
+  final IconData icon;
+  final Color tint;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppIconBadge(
+      icon: icon,
+      color: tint,
+      size: size,
+      iconSize: iconSize,
+    );
+  }
+}
+
+class _TileProgress extends StatelessWidget {
+  const _TileProgress({required this.value, required this.tint});
+
+  final double value;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: LinearProgressIndicator(
+        value: value.clamp(0, 1).toDouble(),
+        backgroundColor: context.border.withValues(alpha: 0.35),
+        valueColor: AlwaysStoppedAnimation<Color>(tint),
+        minHeight: 5,
+      ),
+    );
+  }
+}
+
+class _InvestmentTile extends StatelessWidget {
+  const _InvestmentTile({
     required this.amount,
     required this.income,
     this.onTap,
@@ -911,87 +1003,482 @@ class _InvestmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pct = income > 0 ? (amount / income * 100) : 0.0;
-    final pctDisplay = '${pct.round()}% of income';
-    final overIncome = pct > 100;
+    final ratio = income > 0 ? amount / income : 0.0;
+    final pct = (ratio * 100).round();
 
     return HomeSurfaceCard(
       onTap: onTap,
-      borderRadius: AppRadii.lg,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+      borderRadius: 20,
+      padding: const EdgeInsets.all(13),
+      backgroundColor: Color.alphaBlend(
+        _investmentAccent.withValues(alpha: 0.05),
+        context.surface,
+      ),
+      borderColor: Color.alphaBlend(
+        _investmentAccent.withValues(alpha: 0.16),
+        context.border,
+      ),
+      child: SizedBox(
+        height: 114,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const _TileIconChip(
+                  icon: AppIcons.trendingUp,
+                  tint: _investmentAccent,
                 ),
-                child: const Icon(
-                  AppIcons.trendingUp,
-                  color: Color(0xFF8B5CF6),
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  'INVESTMENT',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.textPrimary,
-                    fontSize: AppFontSizes.body,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'INVESTED',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'THIS MONTH',
+              style: TextStyle(
+                color: context.textSecondary,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.1,
               ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
+            ),
+            const SizedBox(height: 2),
+            AmountView(
+              amount,
+              style: TextStyle(
+                color: context.textPrimary,
+                fontSize: 23,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.6,
+                height: 1,
+              ),
+              maskColor: context.textPrimary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const Spacer(),
+            _TileProgress(value: ratio, tint: _investmentAccent),
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'of income',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
-                child: Text(
-                  overIncome ? '>100% of income' : pctDisplay,
+                const SizedBox(width: 6),
+                Text(
+                  income > 0 ? '$pct%' : 'â€”',
                   style: const TextStyle(
-                    color: Color(0xFF8B5CF6),
-                    fontSize: AppFontSizes.small,
+                    color: _investmentAccent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoalsTile extends StatelessWidget {
+  const _GoalsTile({
+    required this.saved,
+    required this.progress,
+    required this.count,
+    required this.topGoalTitle,
+    this.onTap,
+  });
+
+  final double saved;
+  final double progress;
+  final int count;
+  final String topGoalTitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (progress * 100).round();
+
+    return HomeSurfaceCard(
+      onTap: onTap,
+      borderRadius: 20,
+      padding: const EdgeInsets.all(13),
+      backgroundColor: Color.alphaBlend(
+        _goalsAccent.withValues(alpha: 0.05),
+        context.surface,
+      ),
+      borderColor: Color.alphaBlend(
+        _goalsAccent.withValues(alpha: 0.16),
+        context.border,
+      ),
+      child: SizedBox(
+        height: 114,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const _TileIconChip(icon: AppIcons.goals, tint: _goalsAccent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'GOALS',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+                Text(
+                  '$count ${count == 1 ? 'goal' : 'goals'}',
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          AmountView(
-            amount,
-            style: TextStyle(
-              color: context.textPrimary,
-              fontSize: AppFontSizes.display,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.5,
+              ],
             ),
-            maskColor: context.textPrimary,
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: income > 0 ? (amount / income).clamp(0, 1) : 0,
-              backgroundColor: context.border.withValues(alpha: 0.3),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF8B5CF6),
+            const SizedBox(height: 8),
+            Text(
+              'SAVED',
+              style: TextStyle(
+                color: context.textSecondary,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.1,
               ),
-              minHeight: 4,
             ),
-          ),
-        ],
+            const SizedBox(height: 2),
+            AmountView(
+              saved,
+              style: TextStyle(
+                color: context.textPrimary,
+                fontSize: 23,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.6,
+                height: 1,
+              ),
+              maskColor: context.textPrimary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const Spacer(),
+            _TileProgress(value: progress, tint: _goalsAccent),
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    topGoalTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$pct%',
+                  style: const TextStyle(
+                    color: _goalsAccent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InvestmentStrip extends StatelessWidget {
+  const _InvestmentStrip({
+    required this.amount,
+    required this.income,
+    this.onTap,
+  });
+
+  final double amount;
+  final double income;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = income > 0 ? amount / income : 0.0;
+    final pct = (ratio * 100).round();
+
+    return HomeSurfaceCard(
+      onTap: onTap,
+      borderRadius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      backgroundColor: Color.alphaBlend(
+        _investmentAccent.withValues(alpha: 0.05),
+        context.surface,
+      ),
+      borderColor: Color.alphaBlend(
+        _investmentAccent.withValues(alpha: 0.16),
+        context.border,
+      ),
+      child: SizedBox(
+        height: 66,
+        child: Row(
+          children: [
+            const _TileIconChip(
+              icon: AppIcons.trendingUp,
+              tint: _investmentAccent,
+              size: 38,
+              iconSize: 19,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'INVESTED',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.textSecondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        income > 0 ? '$pct%' : '—',
+                        style: const TextStyle(
+                          color: _investmentAccent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'This month',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  _TileProgress(value: ratio, tint: _investmentAccent),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 104),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: AmountView(
+                      amount,
+                      style: TextStyle(
+                        color: context.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                      ),
+                      maskColor: context.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'of income',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoalsStrip extends StatelessWidget {
+  const _GoalsStrip({
+    required this.saved,
+    required this.progress,
+    required this.count,
+    required this.topGoalTitle,
+    this.onTap,
+  });
+
+  final double saved;
+  final double progress;
+  final int count;
+  final String topGoalTitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (progress * 100).round();
+    final countLabel = '$count ${count == 1 ? 'goal' : 'goals'}';
+
+    return HomeSurfaceCard(
+      onTap: onTap,
+      borderRadius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      backgroundColor: Color.alphaBlend(
+        _goalsAccent.withValues(alpha: 0.05),
+        context.surface,
+      ),
+      borderColor: Color.alphaBlend(
+        _goalsAccent.withValues(alpha: 0.16),
+        context.border,
+      ),
+      child: SizedBox(
+        height: 66,
+        child: Row(
+          children: [
+            const _TileIconChip(
+              icon: AppIcons.goals,
+              tint: _goalsAccent,
+              size: 38,
+              iconSize: 19,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'GOALS',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.textSecondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '$pct%',
+                        style: const TextStyle(
+                          color: _goalsAccent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    topGoalTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  _TileProgress(value: progress, tint: _goalsAccent),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 104),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: AmountView(
+                      saved,
+                      style: TextStyle(
+                        color: context.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                      ),
+                      maskColor: context.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'saved Â· $countLabel',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1051,10 +1538,7 @@ class _QuickAddSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            Text(
-              'Add Transaction',
-              style: AppTypography.sectionTitle(context),
-            ),
+            Text('Add Transaction', style: AppTypography.sectionTitle(context)),
             const SizedBox(height: 14),
             for (final option in options) ...[
               _QuickAddOption(
@@ -1115,11 +1599,7 @@ class _QuickAddOption extends StatelessWidget {
               ),
             ),
           ),
-          Icon(
-            AppIcons.chevronRight,
-            size: 18,
-            color: context.textSecondary,
-          ),
+          Icon(AppIcons.chevronRight, size: 18, color: context.textSecondary),
         ],
       ),
     );

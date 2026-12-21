@@ -8,12 +8,11 @@ import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_date_picker_theme.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
-import 'package:spendly/core/theme/app_typography.dart';
-import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/empty_transaction_illustration.dart';
 import 'package:spendly/core/widgets/transaction_row.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
@@ -111,157 +110,212 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       shown += entry.value.length;
     }
 
-    final grandTotal = entries.fold<double>(
-      0, (sum, e) => sum + e.value.fold<double>(0, (s, t) => s + (t.type == TransactionType.expense ? t.amount : 0)),
+    final totalSpent = entries.fold<double>(
+      0,
+      (sum, e) => sum + e.value.fold<double>(
+        0,
+        (s, t) => s + (t.type == TransactionType.expense ? t.amount : 0),
+      ),
     );
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       children: [
         ...visible.asMap().entries.map((group) {
           final entry = group.value;
+          final firstDate = entry.value.first.date;
+          final isToday = entry.key == 'Today';
+          final isYesterday = entry.key == 'Yesterday';
+          final badgeLabel = isToday
+              ? 'TODAY'
+              : isYesterday
+              ? 'YESTERDAY'
+              : DateFormat('d MMM yyyy').format(firstDate).toUpperCase();
+          final countLabel =
+              '${entry.value.length} '
+              '${entry.value.length == 1 ? 'entry' : 'entries'}';
           return Padding(
-          padding: EdgeInsets.only(top: AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              group.key == 0
-                  ? Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            entry.key,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _groupHeaderStyle(context),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Total Spend ${Formatters.currency(grandTotal)}',
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: context.textSecondary,
-                            fontSize: AppFontSizes.label,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
+            padding: const EdgeInsets.only(top: 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 2, right: 2),
+                  child: Row(
+                    children: [
+                      _DayBadge(label: badgeLabel, highlighted: isToday),
+                      const Spacer(),
+                      if (group.key == 0) ...[
+                        if (totalSpent > 0) _TotalSpend(amount: totalSpent),
+                        const SizedBox(width: 2),
                         const SwipeActionsInfoButton(
                           tooltip: 'Transaction swipe help',
                           title: 'Transaction actions',
                           message:
                               'Transactions can be swiped to edit or delete.',
                         ),
-                      ],
-                    )
-                  : Text(
-                      entry.key,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _groupHeaderStyle(context),
-                    ),
-              SizedBox(height: AppSpacing.smPlus),
-              Divider(color: context.border),
-              ...entry.value.asMap().entries.map((item) {
-                final tx = item.value;
-                final isLast = item.key == entry.value.length - 1;
-                final isFirstRow =
-                    group.key == 0 && item.key == 0;
-                return Dismissible(
-                  key: ValueKey(tx.id),
-                  confirmDismiss: (direction) async {
-                    if (direction == DismissDirection.startToEnd) {
-                      await showAddExpenseSheet(context, existing: tx);
-                      return false;
-                    }
-                    return showAppDeleteConfirmDialog(
-                      context,
-                      title: 'Delete transaction?',
-                      message: 'This transaction will be removed.',
-                    );
-                  },
-                  onDismissed: (_) {
-                    final transactionId = tx.id;
-                    ref
-                        .read(transactionActionsProvider)
-                        .softDelete(transactionId);
-                    showAppToast(
-                      context,
-                      'Transaction deleted',
-                      actionLabel: 'Undo',
-                      onAction: () => ref
-                          .read(transactionActionsProvider)
-                          .restore(transactionId),
-                    );
-                  },
-                  background: Container(
-                    alignment: Alignment.centerLeft,
-                    color: _greenTint(context),
-                    padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(AppIcons.edit, color: _green(context)),
-                        SizedBox(width: AppSpacing.xs),
-                        Text('EDIT', style: TextStyle(
-                          color: _green(context),
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.1,
-                        )),
-                      ],
-                    ),
-                  ),
-                  secondaryBackground: Container(
-                    alignment: Alignment.centerRight,
-                    color: _redTint(context),
-                    padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('DELETE', style: TextStyle(
-                          color: _red(context),
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.1,
-                        )),
-                        SizedBox(width: AppSpacing.xs),
-                        Icon(AppIcons.trash, color: _red(context)),
-                      ],
-                    ),
-                  ),
-                  child: SwipeHintCoach(
-                    enabled: isFirstRow,
-                    child: TransactionRow.fromEntity(
-                      tx: tx,
-                      categoryById: categoryById,
-                      dateLabel: _dateLabel(tx),
-                      isLast: isLast,
-                    ),
-                  ),
-
-                );
-              }),
-            ],
-          ),
-        );
-          }),
-        if (shown < totalCount)
-          Padding(
-            padding: EdgeInsets.only(top: AppSpacing.sm),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: _loadMore,
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: context.border),
-                  backgroundColor: context.surface,
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadii.lg),
+                      ] else
+                        Text(
+                          countLabel,
+                          style: TextStyle(
+                            color: context.textSecondary,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                child: Text(
-                  'Show more (${totalCount - shown} left)',
-                  style: TextStyle(color: context.textSecondary),
+                const SizedBox(height: 10),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.alphaBlend(
+                          Colors.white.withValues(alpha: isDark ? 0.035 : 0),
+                          context.surface,
+                        ),
+                        context.surface,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: context.border.withValues(
+                        alpha: isDark ? 0.8 : 0.65,
+                      ),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.28 : 0.035,
+                        ),
+                        blurRadius: isDark ? 26 : 22,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: entry.value.asMap().entries.map((item) {
+                      final tx = item.value;
+                      final isLast = item.key == entry.value.length - 1;
+                      final isFirstRow = group.key == 0 && item.key == 0;
+                      return Dismissible(
+                        key: ValueKey(tx.id),
+                        confirmDismiss: (direction) async {
+                          if (direction == DismissDirection.startToEnd) {
+                            await showAddExpenseSheet(context, existing: tx);
+                            return false;
+                          }
+                          return showAppDeleteConfirmDialog(
+                            context,
+                            title: 'Delete transaction?',
+                            message: 'This transaction will be removed.',
+                          );
+                        },
+                        onDismissed: (_) {
+                          final transactionId = tx.id;
+                          ref
+                              .read(transactionActionsProvider)
+                              .softDelete(transactionId);
+                          showAppToast(
+                            context,
+                            'Transaction deleted',
+                            actionLabel: 'Undo',
+                            onAction: () => ref
+                                .read(transactionActionsProvider)
+                                .restore(transactionId),
+                          );
+                        },
+                        background: Container(
+                          alignment: Alignment.centerLeft,
+                          color: _greenTint(context),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(AppIcons.edit, color: _green(context)),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                'EDIT',
+                                style: TextStyle(
+                                  color: _green(context),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        secondaryBackground: Container(
+                          alignment: Alignment.centerRight,
+                          color: _redTint(context),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'DELETE',
+                                style: TextStyle(
+                                  color: _red(context),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.1,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Icon(AppIcons.trash, color: _red(context)),
+                            ],
+                          ),
+                        ),
+                        child: SwipeHintCoach(
+                          enabled: isFirstRow,
+                          child: TransactionRow.fromEntity(
+                            tx: tx,
+                            categoryById: categoryById,
+                            dateLabel: _timeLabel(tx),
+                            isLast: isLast,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+        if (shown < totalCount)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _loadMore,
+                icon: Icon(
+                  AppIcons.chevronDown,
+                  size: 16,
+                  color: context.textSecondary,
+                ),
+                label: Text(
+                  'Show ${totalCount - shown} more',
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: context.border),
+                  backgroundColor: Colors.transparent,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: const StadiumBorder(),
                 ),
               ),
             ),
@@ -308,9 +362,54 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           transactions.when(
             data: (items) {
               if (items.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.only(top: 60),
-                  child: EmptyTransactionIllustration(),
+                final hasAdvancedFilters =
+                    filters.type != null ||
+                    filters.categoryId != null ||
+                    filters.paymentMode != null ||
+                    filters.minAmount != null ||
+                    filters.maxAmount != null;
+                final canWiden =
+                    hasAdvancedFilters ||
+                    filters.datePreset != TransactionDatePreset.allTime;
+                return Padding(
+                  padding: const EdgeInsets.only(top: 48),
+                  child: Column(
+                    children: [
+                      EmptyTransactionIllustration(
+                        message: hasAdvancedFilters
+                            ? 'Nothing matches these filters'
+                            : 'No transactions in this period',
+                      ),
+                      if (canWiden) ...[
+                        const SizedBox(height: 10),
+                        TextButton(
+                          onPressed: () {
+                            final controller = ref.read(
+                              transactionFilterProvider.notifier,
+                            );
+                            if (hasAdvancedFilters) {
+                              controller.setType(null);
+                              controller.setCategory(null);
+                              controller.applyAdvanced(
+                                datePreset: filters.datePreset,
+                                paymentMode: null,
+                                minAmount: null,
+                                maxAmount: null,
+                                sortOption: filters.sortOption,
+                              );
+                            } else {
+                              controller.clearAll();
+                            }
+                          },
+                          child: Text(
+                            hasAdvancedFilters
+                                ? 'Clear filters'
+                                : 'Show all time',
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 );
               }
 
@@ -352,30 +451,105 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     List<CategoryEntity> categories,
   ) {
     final categoryById = {for (final c in categories) c.id: c.name};
+    final categoryName = filters.categoryId != null
+        ? (categoryById[filters.categoryId] ?? 'Selected')
+        : null;
+    final hasAmountRange = filters.minAmount != null || filters.maxAmount != null;
+    final activeCount = [
+      filters.type != null,
+      filters.categoryId != null,
+      filters.paymentMode != null,
+      hasAmountRange,
+      filters.datePreset != TransactionDatePreset.thisMonth,
+    ].where((active) => active).length;
+
+    final controller = ref.read(transactionFilterProvider.notifier);
+
     return [
-      _buildChip('Filter', AppIcons.chevronDown, true, () => _openFilters(context, filters)),
-      _buildChip('Date', null, filters.datePreset != TransactionDatePreset.allTime, () => _openFilters(context, filters, _FilterTab.date),
-          subtitle: _datePresetLabel(filters.datePreset)),
-      _buildChip('Type', null, filters.type != null, () => _openFilters(context, filters, _FilterTab.type),
-          subtitle: filters.type != null ? _typeLabel(filters.type!) : 'All'),
-      _buildChip('Payment', null, filters.paymentMode != null, () => _openFilters(context, filters, _FilterTab.payment),
-          subtitle: filters.paymentMode?.label ?? 'All'),
-      _buildChip('Category', null, filters.categoryId != null, () => _openFilters(context, filters, _FilterTab.category),
-          subtitle: filters.categoryId != null
-              ? (categoryById[filters.categoryId] ?? 'Selected')
-              : 'All'),
-      _buildChip('Amount', null, filters.minAmount != null || filters.maxAmount != null,
-          () => _openFilters(context, filters, _FilterTab.amount),
-          subtitle: filters.minAmount != null || filters.maxAmount != null ? 'Set' : 'All'),
-      _buildChip('Sort', null, filters.sortOption != TransactionSortOption.newestFirst,
-          () => _openFilters(context, filters, _FilterTab.sort),
-          subtitle: _sortLabel(filters.sortOption)),
+      _buildChip(
+        label: 'Filters',
+        icon: AppIcons.filter,
+        active: activeCount > 0,
+        trailing: activeCount > 0
+            ? Text(
+                '$activeCount',
+                style: TextStyle(
+                  color: context.surface,
+                  fontSize: AppFontSizes.caption,
+                  fontWeight: FontWeight.w700,
+                ),
+              )
+            : null,
+        onTap: () => _openFilters(context, filters),
+      ),
+      _buildChip(
+        label: _datePresetLabel(filters.datePreset),
+        icon: AppIcons.calendar,
+        active: filters.datePreset != TransactionDatePreset.thisMonth,
+        onTap: () => _openFilters(context, filters, _FilterTab.date),
+      ),
+      if (filters.type != null)
+        _buildChip(
+          label: _typeLabel(filters.type!),
+          active: true,
+          onTap: () => _openFilters(context, filters, _FilterTab.type),
+          onClear: () => controller.setType(null),
+        ),
+      if (filters.paymentMode != null)
+        _buildChip(
+          label: filters.paymentMode!.label,
+          active: true,
+          onTap: () => _openFilters(context, filters, _FilterTab.payment),
+          onClear: () => controller.applyAdvanced(
+            paymentMode: null,
+            minAmount: filters.minAmount,
+            maxAmount: filters.maxAmount,
+            sortOption: filters.sortOption,
+          ),
+        ),
+      if (categoryName != null)
+        _buildChip(
+          label: categoryName,
+          active: true,
+          onTap: () => _openFilters(context, filters, _FilterTab.category),
+          onClear: () => controller.setCategory(null),
+        ),
+      if (hasAmountRange)
+        _buildChip(
+          label: _amountRangeLabel(filters.minAmount, filters.maxAmount),
+          active: true,
+          onTap: () => _openFilters(context, filters, _FilterTab.amount),
+          onClear: () => controller.applyAdvanced(
+            paymentMode: filters.paymentMode,
+            minAmount: null,
+            maxAmount: null,
+            sortOption: filters.sortOption,
+          ),
+        ),
+      if (filters.sortOption != TransactionSortOption.newestFirst)
+        _buildChip(
+          label: _sortLabel(filters.sortOption),
+          active: false,
+          onTap: () => _openFilters(context, filters, _FilterTab.sort),
+        ),
     ];
   }
 
-  Widget _buildChip(String label, IconData? icon, bool active, VoidCallback onTap, {String? subtitle}) {
+  Widget _buildChip({
+    required String label,
+    IconData? icon,
+    bool active = false,
+    Widget? trailing,
+    VoidCallback? onTap,
+    VoidCallback? onClear,
+  }) {
+    final foreground = active ? context.surface : context.textPrimary;
+    final iconColor = active
+        ? context.surface.withValues(alpha: 0.75)
+        : context.textSecondary;
+
     return Padding(
-      padding: EdgeInsets.only(right: AppSpacing.sm),
+      padding: const EdgeInsets.only(right: 8),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -383,37 +557,59 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           borderRadius: BorderRadius.circular(AppRadii.pill),
           child: Ink(
             height: 36,
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.smPlus),
+            padding: EdgeInsets.only(
+              left: 12,
+              right: onClear == null ? 12 : 6,
+            ),
             decoration: BoxDecoration(
               color: active ? context.textPrimary : context.surfaceAlt,
               borderRadius: BorderRadius.circular(AppRadii.pill),
-              border: Border.all(color: active ? context.textPrimary : context.border),
+              border: Border.all(
+                color: active ? context.textPrimary : context.border,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 15, color: iconColor),
+                  const SizedBox(width: 6),
+                ],
                 Text(
                   label,
                   style: TextStyle(
-                    color: active ? context.surface : context.textPrimary,
+                    color: foreground,
                     fontSize: AppFontSizes.body,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (subtitle != null) ...[
-                  SizedBox(width: 4),
-                  Text(
-                    ': $subtitle',
-                    style: TextStyle(
-                      color: active ? context.surface.withValues(alpha: 0.7) : context.textSecondary,
-                      fontSize: AppFontSizes.body,
-                      fontWeight: FontWeight.w400,
+                if (trailing != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    width: 16,
+                    height: 16,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: foreground.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
                     ),
+                    child: trailing,
                   ),
                 ],
-                if (icon != null) ...[
-                  SizedBox(width: 2),
-                  Icon(icon, size: 16, color: active ? context.surface : context.textPrimary),
+                if (onClear != null) ...[
+                  const SizedBox(width: 2),
+                  InkWell(
+                    onTap: onClear,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: Icon(
+                        AppIcons.close,
+                        size: 13,
+                        color: foreground.withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -807,6 +1003,19 @@ String _sortLabel(TransactionSortOption sortOption) {
   }
 }
 
+String _amountRangeLabel(double? min, double? max) {
+  if (min != null && max != null) {
+    return '${_compactAmount(min)}–${_compactAmount(max)}';
+  }
+  if (min != null) return '≥ ${_compactAmount(min)}';
+  return '≤ ${_compactAmount(max!)}';
+}
+
+String _compactAmount(double value) {
+  final formatted = NumberFormat('#,##0.##', 'en_IN').format(value);
+  return '${AppConstants.currencySymbol}$formatted';
+}
+
 class _DateRangeButton extends StatelessWidget {
   const _DateRangeButton({required this.label, required this.onTap, this.selected = false});
 
@@ -860,17 +1069,97 @@ double? _parseAmountInput(String text) {
   return double.tryParse(normalized);
 }
 
-String _dateLabel(TransactionEntity tx) =>
-    Formatters.transactionDateLabel(tx);
+String _timeLabel(TransactionEntity tx) {
+  final date = tx.date;
+  if (date.hour == 0 && date.minute == 0) return '';
+  return DateFormat('h:mm a').format(date);
+}
 
-/// Date-group header on the History tab. One step smaller than the app's
-/// section title so the date + "Total Spend" row never feels crowded.
-TextStyle _groupHeaderStyle(BuildContext context) =>
-    AppTypography.sectionTitle(context).copyWith(
-      fontSize: 15,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -0.1,
+class _DayBadge extends StatelessWidget {
+  const _DayBadge({required this.label, this.highlighted = false});
+
+  final String label;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = highlighted ? context.textPrimary : context.surfaceAlt;
+    final foreground = highlighted ? context.surface : context.textSecondary;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(
+          color: highlighted
+              ? context.textPrimary
+              : context.border.withValues(alpha: 0.7),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (highlighted) ...[
+            Container(
+              width: 5,
+              height: 5,
+              decoration: const BoxDecoration(
+                color: AppColors.homeAccentGreen,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.9,
+            ),
+          ),
+        ],
+      ),
     );
+  }
+}
+
+class _TotalSpend extends StatelessWidget {
+  const _TotalSpend({required this.amount});
+
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'TOTAL SPEND',
+          style: TextStyle(
+            color: context.textSecondary,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+          ),
+        ),
+        const SizedBox(width: 6),
+        AmountView(
+          amount,
+          style: TextStyle(
+            color: context.textPrimary,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.1,
+          ),
+          maskColor: context.textPrimary,
+        ),
+      ],
+    );
+  }
+}
 
 Widget _buildFilterPanel({
   required BuildContext context,

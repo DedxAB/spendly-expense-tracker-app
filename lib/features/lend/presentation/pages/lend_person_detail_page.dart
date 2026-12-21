@@ -14,6 +14,8 @@ import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
+import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
 import 'package:spendly/features/lend/domain/repositories/lend_repository.dart';
@@ -87,10 +89,16 @@ class LendPersonDetailPage extends ConsumerWidget {
         .toList(growable: false);
     final totalLent = active
         .where((e) => e.type == LendEntryType.lent)
-        .fold<double>(0, (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount));
+        .fold<double>(
+          0,
+          (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount),
+        );
     final totalBorrowed = active
         .where((e) => e.type == LendEntryType.borrowed)
-        .fold<double>(0, (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount));
+        .fold<double>(
+          0,
+          (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount),
+        );
     final net = totalLent - totalBorrowed;
 
     try {
@@ -137,99 +145,93 @@ class LendPersonDetailPage extends ConsumerWidget {
     final settleResult = await showDialog<_SettleDialogResult>(
       context: context,
       builder: (_) => StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
-            title: const Text('Settle Amount'),
-            content: SizedBox(
-              width: AppModalSizes.dialogContentWidth,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _ModalFieldLabel('Amount', required_: true),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: amountController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: '0.00',
-                      helperText:
-                          'Remaining ${Formatters.currency(remainingAmount)}',
-                    ),
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Settle Amount'),
+          content: SizedBox(
+            width: AppModalSizes.dialogContentWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _ModalFieldLabel('Amount', required_: true),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  if (formAttempted && amountController.text.trim().isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Amount is required',
-                        style: TextStyle(
-                          color: _red(context),
-                          fontSize: AppFontSizes.label,
-                        ),
+                  decoration: InputDecoration(
+                    hintText: '0.00',
+                    helperText:
+                        'Remaining ${Formatters.currency(remainingAmount)}',
+                  ),
+                ),
+                if (formAttempted && amountController.text.trim().isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Amount is required',
+                      style: TextStyle(
+                        color: _red(context),
+                        fontSize: AppFontSizes.label,
                       ),
                     ),
-                  if (formAttempted &&
-                      (Money.tryParse(amountController.text.trim()) ??
-                              0) >
-                          remainingAmount)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Amount cannot exceed the remaining '
-                        '${Formatters.currency(remainingAmount)}',
-                        style: TextStyle(
-                          color: _red(context),
-                          fontSize: AppFontSizes.label,
-                        ),
+                  ),
+                if (formAttempted &&
+                    (Money.tryParse(amountController.text.trim()) ?? 0) >
+                        remainingAmount)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Amount cannot exceed the remaining '
+                      '${Formatters.currency(remainingAmount)}',
+                      style: TextStyle(
+                        color: _red(context),
+                        fontSize: AppFontSizes.label,
                       ),
                     ),
-                  const SizedBox(height: AppSpacing.sm),
-                  const _ModalFieldLabel('Settlement Date'),
-                  const SizedBox(height: 4),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(Formatters.date(selectedDate)),
-                    trailing: const Icon(AppIcons.calendar),
-                    onTap: () async {
-                      final picked = await _pickSettlementDate(
-                        context,
-                        selectedDate,
-                      );
-                      if (picked != null) {
-                        setState(() => selectedDate = picked);
-                      }
-                    },
                   ),
-                ],
-              ),
+                const SizedBox(height: AppSpacing.sm),
+                const _ModalFieldLabel('Settlement Date'),
+                const SizedBox(height: 4),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(Formatters.date(selectedDate)),
+                  trailing: const Icon(AppIcons.calendar),
+                  onTap: () async {
+                    final picked = await _pickSettlementDate(
+                      context,
+                      selectedDate,
+                    );
+                    if (picked != null) {
+                      setState(() => selectedDate = picked);
+                    }
+                  },
+                ),
+              ],
             ),
-            actions: [
-              DialogActionsRow(
-                cancelText: 'Cancel',
-                confirmText: 'Settle',
-                onCancel: () => Navigator.pop(context),
-                onConfirm: () {
-                  final amount = Money.tryParse(amountController.text.trim());
-                  if (amount == null ||
-                      amount <= 0 ||
-                      amount > remainingAmount) {
-                    formAttempted = true;
-                    setState(() {});
-                    return;
-                  }
-                  Navigator.pop(
-                    context,
-                    _SettleDialogResult(
-                      amount: amount,
-                      date: selectedDate,
-                    ),
-                  );
-                },
-              ),
-            ],
           ),
+          actions: [
+            DialogActionsRow(
+              cancelText: 'Cancel',
+              confirmText: 'Settle',
+              onCancel: () => Navigator.pop(context),
+              onConfirm: () {
+                final amount = Money.tryParse(amountController.text.trim());
+                if (amount == null || amount <= 0 || amount > remainingAmount) {
+                  formAttempted = true;
+                  setState(() {});
+                  return;
+                }
+                Navigator.pop(
+                  context,
+                  _SettleDialogResult(amount: amount, date: selectedDate),
+                );
+              },
+            ),
+          ],
         ),
+      ),
     );
 
     if (settleResult != null) {
@@ -259,138 +261,140 @@ class LendPersonDetailPage extends ConsumerWidget {
       final result = await showDialog<_EntryDialogResult>(
         context: context,
         builder: (_) => StatefulBuilder(
-            builder: (context, setState) => AlertDialog(
-              title: Text(
-                isEditing ? 'Edit Entry' : 'Add Entry',
-                style: const TextStyle(
-                  fontSize: AppFontSizes.largeHeading,
-                  fontWeight: FontWeight.w700,
-                ),
+          builder: (context, setState) => AlertDialog(
+            title: Text(
+              isEditing ? 'Edit Entry' : 'Add Entry',
+              style: const TextStyle(
+                fontSize: AppFontSizes.largeHeading,
+                fontWeight: FontWeight.w700,
               ),
-              content: SizedBox(
-                width: AppModalSizes.dialogContentWidth,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const _ModalFieldLabel('Entry Type'),
-                      const SizedBox(height: 6),
-                      SizedBox(
-                        width: AppModalSizes.dialogContentWidth,
-                        child: SegmentedButton<LendEntryType>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(
-                              value: LendEntryType.lent,
-                              label: Text('Lent'),
-                            ),
-                            ButtonSegment(
-                              value: LendEntryType.borrowed,
-                              label: Text('Borrowed'),
-                            ),
-                          ],
-                          selected: {selectedType},
-                          onSelectionChanged: (value) {
-                            setState(() => selectedType = value.first);
-                          },
-                          style: SegmentedButton.styleFrom(
-                            foregroundColor: context.textSecondary,
-                            selectedForegroundColor:
-                                Theme.of(context).colorScheme.onPrimary,
-                            backgroundColor: context.surface,
-                            selectedBackgroundColor:
-                                Theme.of(context).colorScheme.primary,
-                            side: BorderSide(color: context.border),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(AppRadii.md),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Amount', required_: true),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: amountController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          prefixText: '\u20B9 ',
-                          hintText: '0.00',
-                        ),
-                      ),
-                      if (formAttempted && amountController.text.trim().isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            'Amount is required',
-                            style: TextStyle(
-                              color: _red(context),
-                              fontSize: AppFontSizes.label,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Note (optional)'),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: noteController,
-                        decoration: const InputDecoration(hintText: 'Add note'),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Date'),
-                      const SizedBox(height: 4),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(Formatters.date(selectedDate)),
-                        trailing: const Icon(AppIcons.calendar),
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: selectedDate,
-                            firstDate: DateTime(AppConstants.earliestYear),
-                            lastDate: DateTime.now().add(
-                              const Duration(days: 3650),
-                            ),
-                            builder: (context, child) => child!,
-                          );
-                          if (picked != null) {
-                            setState(() => selectedDate = picked);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                DialogActionsRow(
-                  cancelText: 'Cancel',
-                  confirmText: isEditing ? 'Save' : 'Add',
-                  onCancel: () => Navigator.pop(context),
-                  onConfirm: () {
-                    final amount = Money.tryParse(amountController.text.trim());
-                    if (amount == null || amount <= 0) {
-                      formAttempted = true;
-                      setState(() {});
-                      return;
-                    }
-                    Navigator.pop(
-                      context,
-                      _EntryDialogResult(
-                        amount: amount,
-                        note: noteController.text.trim(),
-                        date: selectedDate,
-                        type: selectedType,
-                      ),
-                    );
-                  },
-                ),
-              ],
             ),
+            content: SizedBox(
+              width: AppModalSizes.dialogContentWidth,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _ModalFieldLabel('Entry Type'),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: AppModalSizes.dialogContentWidth,
+                      child: SegmentedButton<LendEntryType>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(
+                            value: LendEntryType.lent,
+                            label: Text('Lent'),
+                          ),
+                          ButtonSegment(
+                            value: LendEntryType.borrowed,
+                            label: Text('Borrowed'),
+                          ),
+                        ],
+                        selected: {selectedType},
+                        onSelectionChanged: (value) {
+                          setState(() => selectedType = value.first);
+                        },
+                        style: SegmentedButton.styleFrom(
+                          foregroundColor: context.textSecondary,
+                          selectedForegroundColor: Theme.of(
+                            context,
+                          ).colorScheme.onPrimary,
+                          backgroundColor: context.surface,
+                          selectedBackgroundColor: Theme.of(
+                            context,
+                          ).colorScheme.primary,
+                          side: BorderSide(color: context.border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadii.md),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Amount', required_: true),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: amountController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        prefixText: '\u20B9 ',
+                        hintText: '0.00',
+                      ),
+                    ),
+                    if (formAttempted && amountController.text.trim().isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Amount is required',
+                          style: TextStyle(
+                            color: _red(context),
+                            fontSize: AppFontSizes.label,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Note (optional)'),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: noteController,
+                      decoration: const InputDecoration(hintText: 'Add note'),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Date'),
+                    const SizedBox(height: 4),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(Formatters.date(selectedDate)),
+                      trailing: const Icon(AppIcons.calendar),
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: selectedDate,
+                          firstDate: DateTime(AppConstants.earliestYear),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 3650),
+                          ),
+                          builder: (context, child) => child!,
+                        );
+                        if (picked != null) {
+                          setState(() => selectedDate = picked);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              DialogActionsRow(
+                cancelText: 'Cancel',
+                confirmText: isEditing ? 'Save' : 'Add',
+                onCancel: () => Navigator.pop(context),
+                onConfirm: () {
+                  final amount = Money.tryParse(amountController.text.trim());
+                  if (amount == null || amount <= 0) {
+                    formAttempted = true;
+                    setState(() {});
+                    return;
+                  }
+                  Navigator.pop(
+                    context,
+                    _EntryDialogResult(
+                      amount: amount,
+                      note: noteController.text.trim(),
+                      date: selectedDate,
+                      type: selectedType,
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
+        ),
       );
 
       if (result != null) {
@@ -443,8 +447,7 @@ class LendPersonDetailPage extends ConsumerWidget {
     final shouldUnsettle = await showAppDeleteConfirmDialog(
       context,
       title: 'Unsettle entry?',
-      message:
-          'Mark this entry as active again and remove its settlement?',
+      message: 'Mark this entry as active again and remove its settlement?',
       confirmText: 'Unsettle',
     );
     if (!shouldUnsettle) return false;
@@ -476,10 +479,16 @@ class LendPersonDetailPage extends ConsumerWidget {
     });
     final totalLent = activeEntries
         .where((e) => e.type == LendEntryType.lent)
-        .fold<double>(0, (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount));
+        .fold<double>(
+          0,
+          (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount),
+        );
     final totalBorrowed = activeEntries
         .where((e) => e.type == LendEntryType.borrowed)
-        .fold<double>(0, (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount));
+        .fold<double>(
+          0,
+          (sum, e) => sum + (e.amount - e.settledAmount).clamp(0, e.amount),
+        );
 
     return Scaffold(
       backgroundColor: context.background,
@@ -506,7 +515,13 @@ class LendPersonDetailPage extends ConsumerWidget {
               if (person != null) ...[
                 IconButton(
                   tooltip: 'Export PDF',
-                  onPressed: () => _exportPdf(context, ref, person.name, entriesAsync.valueOrNull ?? const [], settlementEvents),
+                  onPressed: () => _exportPdf(
+                    context,
+                    ref,
+                    person.name,
+                    entriesAsync.valueOrNull ?? const [],
+                    settlementEvents,
+                  ),
                   icon: const Icon(AppIcons.download),
                 ),
                 IconButton(
@@ -552,7 +567,8 @@ class LendPersonDetailPage extends ConsumerWidget {
               if (entries.isEmpty) {
                 return const _InlineEmpty(
                   icon: AppIcons.history,
-                  message: 'No entries yet. Tap + to add a lend or borrow entry.',
+                  message:
+                      'No entries yet. Tap + to add a lend or borrow entry.',
                 );
               }
               final active = entries
@@ -570,20 +586,23 @@ class LendPersonDetailPage extends ConsumerWidget {
                 children: [
                   if (active.isNotEmpty) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: _greenTint(context),
                         borderRadius: BorderRadius.circular(AppRadii.sm),
                       ),
-child: Text(
-                          'ACTIVE  \u00B7  ${active.length} pending',
-                          style: TextStyle(
-                            fontSize: AppFontSizes.caption,
-                            letterSpacing: 0.8,
-                            color: _green(context),
-                            fontWeight: FontWeight.w700,
-                          ),
+                      child: Text(
+                        'ACTIVE  \u00B7  ${active.length} pending',
+                        style: TextStyle(
+                          fontSize: AppFontSizes.caption,
+                          letterSpacing: 0.8,
+                          color: _green(context),
+                          fontWeight: FontWeight.w700,
                         ),
+                      ),
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -592,14 +611,14 @@ child: Text(
                     final entryData = entry.$2;
                     final isLent = entryData.type == LendEntryType.lent;
                     final color = isLent ? _green(context) : _red(context);
-                    final remaining = (entryData.amount - entryData.settledAmount)
-                        .clamp(0, entryData.amount)
-                        .toDouble();
+                    final remaining =
+                        (entryData.amount - entryData.settledAmount)
+                            .clamp(0, entryData.amount)
+                            .toDouble();
                     final entryEvents = settlementEvents
                         .where(
                           (event) =>
-                              event.entryId == entryData.id &&
-                              !event.isDeleted,
+                              event.entryId == entryData.id && !event.isDeleted,
                         )
                         .toList(growable: false);
                     return Padding(
@@ -669,52 +688,55 @@ child: Text(
                         child: SwipeHintCoach(
                           enabled: index == 0,
                           child: _EntryCard(
-                          title: isLent ? 'Lent' : 'Borrowed',
-                          amount: entryData.amount,
-                          amountColor: color,
-                          dateLabel: Formatters.date(entryData.date),
-                          note: entryData.note,
-                          eventChips: _buildEventChips(context, entryEvents),
-                          leadingIcon: isLent
-                              ? AppIcons.download
-                              : AppIcons.upload,
-                          leadingIconColor: color,
-                          remainingAmount: remaining,
-                          trailing: InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () {
-                              final repo = ref.read(lendRepositoryProvider);
-                              _showSettleDialog(
-                                context,
-                                repo,
-                                entryId: entryData.id,
-                                remainingAmount: remaining,
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(AppIcons.plus, size: 13, color: color),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    'Settle',
-                                    style: TextStyle(
-                                      color: color,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: AppFontSizes.label,
+                            title: isLent ? 'Lent' : 'Borrowed',
+                            amount: entryData.amount,
+                            amountColor: color,
+                            dateLabel: Formatters.date(entryData.date),
+                            note: entryData.note,
+                            eventChips: _buildEventChips(context, entryEvents),
+                            leadingIcon: isLent
+                                ? AppIcons.download
+                                : AppIcons.upload,
+                            leadingIconColor: color,
+                            remainingAmount: remaining,
+                            trailing: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: () {
+                                final repo = ref.read(lendRepositoryProvider);
+                                _showSettleDialog(
+                                  context,
+                                  repo,
+                                  entryId: entryData.id,
+                                  remainingAmount: remaining,
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(AppIcons.plus, size: 13, color: color),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      'Settle',
+                                      style: TextStyle(
+                                        color: color,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: AppFontSizes.label,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
                         ),
                       ),
                     );
@@ -826,14 +848,20 @@ child: Text(
                                 : 'Settled ${_settledDateFmt.format(entryData.settledAt!)}',
                             trailing: IconButton(
                               style: IconButton.styleFrom(
-                                backgroundColor: context.textPrimary.withValues(alpha: 0.06),
+                                backgroundColor: context.textPrimary.withValues(
+                                  alpha: 0.06,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 minimumSize: const Size(32, 32),
                                 padding: EdgeInsets.zero,
                               ),
-                              icon: Icon(AppIcons.undo, size: 15, color: context.textSecondary),
+                              icon: Icon(
+                                AppIcons.undo,
+                                size: 15,
+                                color: context.textSecondary,
+                              ),
                               onPressed: () {
                                 final repo = ref.read(lendRepositoryProvider);
                                 _unsettleEntry(
@@ -1023,12 +1051,18 @@ class _EntryCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Icon(AppIcons.calendar, size: 11, color: context.textSecondary.withValues(alpha: 0.6)),
+                          Icon(
+                            AppIcons.calendar,
+                            size: 11,
+                            color: context.textSecondary.withValues(alpha: 0.6),
+                          ),
                           const SizedBox(width: 4),
                           Text(
                             dateLabel,
                             style: TextStyle(
-                              color: context.textSecondary.withValues(alpha: 0.7),
+                              color: context.textSecondary.withValues(
+                                alpha: 0.7,
+                              ),
                               fontSize: AppFontSizes.small,
                             ),
                           ),
@@ -1067,7 +1101,11 @@ class _EntryCard extends StatelessWidget {
                 children: [
                   const SizedBox(width: 52),
                   Expanded(
-                    child: Wrap(spacing: 6, runSpacing: 4, children: eventChips),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: eventChips,
+                    ),
                   ),
                 ],
               ),
@@ -1106,7 +1144,10 @@ class _EntryCard extends StatelessWidget {
                 ],
                 if (isSettled && settledLabel != null) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: context.textPrimary.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(6),
@@ -1114,7 +1155,11 @@ class _EntryCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(AppIcons.checkCircle, size: 12, color: context.textSecondary),
+                        Icon(
+                          AppIcons.checkCircle,
+                          size: 12,
+                          color: context.textSecondary,
+                        ),
                         const SizedBox(width: 4),
                         Text(
                           settledLabel!,
@@ -1129,10 +1174,7 @@ class _EntryCard extends StatelessWidget {
                   ),
                   const Spacer(),
                 ],
-                SizedBox(
-                  height: 32,
-                  child: trailing,
-                ),
+                SizedBox(height: 32, child: trailing),
               ],
             ),
           ),
@@ -1155,106 +1197,117 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final green = _green(context);
-    final red = _red(context);
-    final netColor = net >= 0 ? green : red;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: context.surface,
-        border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
+    final netColor = net > 0
+        ? AppHeroColors.green
+        : net < 0
+        ? AppHeroColors.red
+        : AppHeroColors.inkSoft;
+    final netLabel = net > 0
+        ? 'YOU GET'
+        : net < 0
+        ? 'YOU OWE'
+        : 'SETTLED';
+    return AppEditorialHero(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      glows: const [
+        AppHeroGlow(
+          color: AppHeroColors.green,
+          alpha: 0.16,
+          size: 160,
+          top: -52,
+          right: -28,
+        ),
+        AppHeroGlow(
+          color: AppHeroColors.purple,
+          alpha: 0.12,
+          size: 170,
+          bottom: -64,
+          left: -40,
+        ),
+      ],
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              _MiniBadge(icon: AppIcons.download, color: green),
-              const SizedBox(width: 10),
-              Text('You Lent',
-                style: TextStyle(
-                  color: context.textSecondary,
-                  fontSize: AppFontSizes.small,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  Formatters.currency(totalLent),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: green,
-                    fontWeight: FontWeight.w700,
-                    fontSize: AppFontSizes.title,
+          AppHeroEyebrow(
+            label: 'BALANCE',
+            dotColor: netColor,
+            trailing: AppHeroPill(label: netLabel, color: netColor),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Net balance',
+            style: TextStyle(
+              color: AppHeroColors.inkSoft,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                if (net != 0)
+                  Text(
+                    net > 0 ? '+' : '-',
+                    style: TextStyle(
+                      color: netColor,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.8,
+                    ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _MiniBadge(icon: AppIcons.upload, color: red),
-              const SizedBox(width: 10),
-              Text('You Borrowed',
-                style: TextStyle(
-                  color: context.textSecondary,
-                  fontSize: AppFontSizes.small,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  Formatters.currency(totalBorrowed),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
+                AmountView(
+                  net.abs(),
+                  formatter: Formatters.currencyCompact,
                   style: TextStyle(
-                    color: red,
-                    fontWeight: FontWeight.w700,
-                    fontSize: AppFontSizes.title,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            height: 1,
-            color: context.border.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Text(
-                'Net Balance',
-                style: TextStyle(
-                  color: context.textSecondary,
-                  fontSize: AppFontSizes.label,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                net >= 0 ? AppIcons.trendingUp : AppIcons.trendingDown,
-                size: 16,
-                color: netColor,
-              ),
-              Expanded(
-                child: Text(
-                  Formatters.currency(net.abs()),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: netColor,
+                    color: net == 0 ? AppHeroColors.ink : netColor,
+                    fontSize: 32,
                     fontWeight: FontWeight.w800,
-                    fontSize: AppFontSizes.heading,
+                    letterSpacing: -0.9,
+                    height: 1.05,
+                  ),
+                  maskColor: net == 0 ? AppHeroColors.ink : netColor,
+                ),
+              ],
+            ),
+          ),
+          const AppHeroHairline(verticalMargin: 13),
+          Row(
+            children: [
+              Expanded(
+                child: AppHeroMetric.custom(
+                  label: 'YOU LENT',
+                  child: AmountView(
+                    totalLent,
+                    formatter: Formatters.compactCurrency,
+                    style: const TextStyle(
+                      color: AppHeroColors.green,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.1,
+                    ),
+                    maskColor: AppHeroColors.green,
+                  ),
+                ),
+              ),
+              const AppHeroDivider(),
+              Expanded(
+                child: AppHeroMetric.custom(
+                  label: 'YOU BORROWED',
+                  child: AmountView(
+                    totalBorrowed,
+                    formatter: Formatters.compactCurrency,
+                    style: const TextStyle(
+                      color: AppHeroColors.red,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.1,
+                    ),
+                    maskColor: AppHeroColors.red,
                   ),
                 ),
               ),
@@ -1273,15 +1326,7 @@ class _MiniBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, size: 18, color: color),
-    );
+    return AppIconBadge(icon: icon, color: color, size: 40, iconSize: 18);
   }
 }
 
@@ -1293,12 +1338,23 @@ class _InlineEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = _isDark(context);
+    final purple = _purple(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       decoration: BoxDecoration(
-        color: context.surface,
-        border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.card),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            purple.withValues(alpha: isDark ? 0.10 : 0.07),
+            context.surface,
+          ],
+        ),
+        border: Border.all(
+          color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         children: [
@@ -1309,12 +1365,12 @@ class _InlineEmpty extends StatelessWidget {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  _purple(context).withValues(alpha: 0.16),
-                  _purple(context).withValues(alpha: 0),
+                  purple.withValues(alpha: 0.18),
+                  purple.withValues(alpha: 0),
                 ],
               ),
             ),
-            child: Icon(icon, color: _purple(context), size: 26),
+            child: Icon(icon, color: purple, size: 26),
           ),
           const SizedBox(height: 12),
           Text(
@@ -1323,7 +1379,7 @@ class _InlineEmpty extends StatelessWidget {
             style: TextStyle(
               color: context.textSecondary,
               fontSize: AppFontSizes.body,
-              height: 1.4,
+              height: 1.45,
             ),
           ),
         ],

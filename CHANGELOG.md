@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0] - 2026-12-21
+
+### Improvements
+
+- **Premium editorial UI revamp**: Refreshed key screens with a consistent, darker editorial hero style and cleaner surface cards for a more premium, scanable feel.
+- **Budget page redesign**: New monthly budget hero (spent vs budget, status, safe-to-spend/day, daily average, days left), clearer category budget cards with progress/ring indicators, allocation summary, and a polished budget editor sheet.
+- **Goals page redesign**: New savings overview hero, refined goal/emergency-fund cards, clearer progress/status/deadline details, and improved empty/urgency states while keeping goal actions intact.
+- **Recurring page redesign**: New recurring summary hero (monthly commitment, active/due counts) and cleaner rule cards with clearer due/paused status and toggles.
+- **Lend & Borrow redesign**: New net-balance hero and premium people cards, plus a matching person-detail balance hero for consistency.
+- **Home Spend Snapshot**: Updated the top Spend Snapshot card to the same always-dark editorial hero treatment for a stronger home anchor.
+- **Consistent category icons**: Budget category icons/colors now use the same shared resolver/badge as Home, History, and Analytics (including stored category colors).
+- **Shared UI foundation**: Centralized reusable editorial hero components and compact currency formatting for consistent visuals across revamped screens.
+
 ## [1.11.0] - 2026-12-13
 
 ### Fixed

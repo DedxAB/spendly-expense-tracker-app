@@ -5,7 +5,7 @@ import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
-import 'package:spendly/features/home/presentation/widgets/home_surface_card.dart';
+import 'package:spendly/core/widgets/app_editorial_hero.dart';
 
 class SpendlyBlackCard extends StatelessWidget {
   const SpendlyBlackCard({
@@ -27,10 +27,26 @@ class SpendlyBlackCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HomeSurfaceCard(
+    final balanceColor = balance < 0 ? AppHeroColors.red : AppHeroColors.ink;
+    return AppEditorialHero(
       onTap: onTap,
-      borderRadius: 28,
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+      glows: const [
+        AppHeroGlow(
+          color: AppHeroColors.green,
+          alpha: 0.16,
+          size: 170,
+          top: -58,
+          right: 10,
+        ),
+        AppHeroGlow(
+          color: AppHeroColors.purple,
+          alpha: 0.14,
+          size: 160,
+          bottom: -60,
+          left: -30,
+        ),
+      ],
       child: SizedBox(
         height: 166,
         child: Stack(
@@ -48,9 +64,9 @@ class SpendlyBlackCard extends StatelessWidget {
                     height: constraints.maxHeight,
                     values: dailyExpense,
                     todayIndex: math.max(DateTime.now().day - 1, 0),
-                    lineColor: context.homeAccentGreen,
-                    fillColor: context.homeAccentGreen.withValues(alpha: 0.16),
-                    dashedColor: context.border.withValues(alpha: 0.6),
+                    lineColor: AppHeroColors.green,
+                    fillColor: AppHeroColors.green.withValues(alpha: 0.16),
+                    dashedColor: Colors.white.withValues(alpha: 0.10),
                   ),
                 ),
               ),
@@ -64,13 +80,13 @@ class SpendlyBlackCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
+                        const Text(
                           'SPEND SNAPSHOT',
                           style: TextStyle(
-                            color: context.textSecondary,
-                            fontSize: AppFontSizes.label,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.6,
+                            color: AppHeroColors.inkSoft,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.1,
                           ),
                         ),
                         const Spacer(),
@@ -88,7 +104,7 @@ class SpendlyBlackCard extends StatelessWidget {
                           icon: Icon(
                             showValues ? AppIcons.eye : AppIcons.eyeOff,
                             size: 16,
-                            color: context.textSecondary,
+                            color: AppHeroColors.inkSoft,
                           ),
                         ),
                       ],
@@ -101,10 +117,10 @@ class SpendlyBlackCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.start,
                           children: [
-                            Text(
+                            const Text(
                               'Available to spend',
                               style: TextStyle(
-                                color: context.textPrimary,
+                                color: AppHeroColors.ink,
                                 fontSize: AppFontSizes.heading,
                                 fontWeight: FontWeight.w500,
                                 letterSpacing: -0.2,
@@ -121,26 +137,22 @@ class SpendlyBlackCard extends StatelessWidget {
                                     child: AmountView(
                                       balance,
                                       style: TextStyle(
-                                        color: balance < 0
-                                            ? context.homeAccentRed
-                                            : context.textPrimary,
+                                        color: balanceColor,
                                         fontSize: AppFontSizes.largeHeading,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: -1.1,
                                         height: 1,
                                       ),
-                                      maskColor: balance < 0
-                                          ? context.homeAccentRed
-                                          : context.textPrimary,
+                                      maskColor: balanceColor,
                                     ),
                                   ),
                                 ),
-],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                     Row(
                       children: [
                         if (goalAllocation > 0) ...[
@@ -153,16 +165,16 @@ class SpendlyBlackCard extends StatelessWidget {
                         Text(
                           'Tap for transactions',
                           style: TextStyle(
-                            color: context.textPrimary,
+                            color: AppHeroColors.inkSoft.withValues(alpha: 0.9),
                             fontSize: AppFontSizes.label,
-                            fontWeight: FontWeight.w400,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Icon(
+                        const Icon(
                           AppIcons.chevronRight,
                           size: 19,
-                          color: context.textPrimary,
+                          color: AppHeroColors.inkSoft,
                         ),
                       ],
                     ),
@@ -284,9 +296,7 @@ class _SpendGraphPainter extends CustomPainter {
               lineColor.withValues(alpha: glowAlpha),
               lineColor.withValues(alpha: 0),
             ],
-          ).createShader(
-            Rect.fromCircle(center: pos, radius: glowRadius),
-          ),
+          ).createShader(Rect.fromCircle(center: pos, radius: glowRadius)),
       );
       canvas.drawCircle(
         pos,
@@ -304,7 +314,7 @@ class _SpendGraphPainter extends CustomPainter {
     }
 
     if (!values.any((v) => v > 0)) {
-      // No spend yet — anchor a quietly pulsing dot at today's column.
+      // No spend yet - anchor a quietly pulsing dot at today's column.
       final idx = todayIndex.clamp(0, n - 1);
       drawGlowDot(Offset(idx * seg + seg / 2, baseY));
       return;
@@ -432,8 +442,9 @@ class _GoalChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.gold.withValues(alpha: 0.10),
+        color: AppColors.gold.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -451,17 +462,17 @@ class _GoalChip extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: showValue ? Formatters.currency(amount) : '◆ ◆ ◆ ◆',
-                  style: TextStyle(
-                    color: context.textPrimary,
+                  text: showValue ? Formatters.currency(amount) : '••••',
+                  style: const TextStyle(
+                    color: AppHeroColors.ink,
                     fontSize: AppFontSizes.label,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                TextSpan(
+                const TextSpan(
                   text: ' to goals',
                   style: TextStyle(
-                    color: context.textSecondary,
+                    color: AppHeroColors.inkSoft,
                     fontSize: AppFontSizes.label,
                     fontWeight: FontWeight.w400,
                   ),

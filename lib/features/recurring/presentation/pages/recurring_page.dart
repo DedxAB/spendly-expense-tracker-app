@@ -5,7 +5,8 @@ import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
-import 'package:spendly/core/theme/app_typography.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
+import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
@@ -41,8 +42,7 @@ bool _isDark(BuildContext context) =>
 Color _green(BuildContext context) =>
     _isDark(context) ? _kRecGreen : _kRecGreenLight;
 
-Color _red(BuildContext context) =>
-    _isDark(context) ? _kRecRed : _kRecRedLight;
+Color _red(BuildContext context) => _isDark(context) ? _kRecRed : _kRecRedLight;
 
 Color _amber(BuildContext context) =>
     _isDark(context) ? _kRecAmber : _kRecAmberLight;
@@ -97,219 +97,209 @@ class RecurringPage extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: AppModalSizes.horizontalInset,
-                vertical: AppModalSizes.verticalInset,
-              ),
-              title: Text(
-                existing == null ? 'Add Recurring' : 'Edit Recurring',
-              ),
-              content: SizedBox(
-                width: AppModalSizes.dialogContentWidth,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const _ModalFieldLabel('Title', required: true),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: titleController,
-                        decoration: const InputDecoration(
-                          hintText: 'e.g. Netflix, Rent',
+        builder: (context, setState) {
+          return AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: AppModalSizes.horizontalInset,
+              vertical: AppModalSizes.verticalInset,
+            ),
+            title: Text(existing == null ? 'Add Recurring' : 'Edit Recurring'),
+            content: SizedBox(
+              width: AppModalSizes.dialogContentWidth,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _ModalFieldLabel('Title', required: true),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: titleController,
+                      decoration: const InputDecoration(
+                        hintText: 'e.g. Netflix, Rent',
+                      ),
+                    ),
+                    if (formAttempted && titleController.text.trim().isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Title is required',
+                          style: TextStyle(
+                            color: _red(context),
+                            fontSize: AppFontSizes.small,
+                          ),
                         ),
                       ),
-                      if (formAttempted && titleController.text.trim().isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            'Title is required',
-                            style: TextStyle(
-                              color: _red(context),
-                              fontSize: AppFontSizes.small,
-                            ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Amount', required: true),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: amountController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: const InputDecoration(
+                        prefixText: '${AppConstants.currencySymbol} ',
+                        hintText: '0.00',
+                      ),
+                    ),
+                    if (formAttempted &&
+                        (Money.tryParse(amountController.text.trim()) == null ||
+                            Money.tryParse(amountController.text.trim())! <= 0))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Amount is required',
+                          style: TextStyle(
+                            color: _red(context),
+                            fontSize: AppFontSizes.small,
                           ),
                         ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Amount', required: true),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: amountController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+                      ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Category'),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<CategoryEntity>(
+                      dropdownColor: context.surface,
+                      initialValue: selectedCategory,
+                      decoration: const InputDecoration(),
+                      items: categories
+                          .map(
+                            (c) =>
+                                DropdownMenuItem(value: c, child: Text(c.name)),
+                          )
+                          .toList(growable: false),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => selectedCategory = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Frequency'),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<RecurringFrequency>(
+                      dropdownColor: context.surface,
+                      initialValue: selectedFrequency,
+                      decoration: const InputDecoration(),
+                      items: const [
+                        DropdownMenuItem(
+                          value: RecurringFrequency.daily,
+                          child: Text('Daily'),
                         ),
-                        decoration: const InputDecoration(
-                          prefixText: '${AppConstants.currencySymbol} ',
-                          hintText: '0.00',
+                        DropdownMenuItem(
+                          value: RecurringFrequency.weekly,
+                          child: Text('Weekly'),
                         ),
-                      ),
-                      if (formAttempted &&
-                          (Money.tryParse(amountController.text.trim()) ==
-                                  null ||
-                              Money.tryParse(amountController.text.trim())! <=
-                                  0))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            'Amount is required',
-                            style: TextStyle(
-                              color: _red(context),
-                              fontSize: AppFontSizes.small,
-                            ),
-                          ),
+                        DropdownMenuItem(
+                          value: RecurringFrequency.monthly,
+                          child: Text('Monthly'),
                         ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Category'),
-                      const SizedBox(height: 6),
-                      DropdownButtonFormField<CategoryEntity>(
-                        dropdownColor: context.surface,
-                        initialValue: selectedCategory,
-                        decoration: const InputDecoration(),
-                        items: categories
-                            .map(
-                              (c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(c.name),
-                              ),
-                            )
-                            .toList(growable: false),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => selectedCategory = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Frequency'),
-                      const SizedBox(height: 6),
-                      DropdownButtonFormField<RecurringFrequency>(
-                        dropdownColor: context.surface,
-                        initialValue: selectedFrequency,
-                        decoration: const InputDecoration(),
-                        items: const [
-                          DropdownMenuItem(
-                            value: RecurringFrequency.daily,
-                            child: Text('Daily'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurringFrequency.weekly,
-                            child: Text('Weekly'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurringFrequency.monthly,
-                            child: Text('Monthly'),
-                          ),
-                          DropdownMenuItem(
-                            value: RecurringFrequency.yearly,
-                            child: Text('Yearly'),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => selectedFrequency = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Account'),
-                      const SizedBox(height: 6),
-                      _PaymentModeSegment(
-                        selected: selectedPaymentMode,
-                        onChanged: (value) {
-                          setState(() => selectedPaymentMode = value);
-                        },
-                      ),
-                      if (selectedPaymentMode == PaymentMode.card) ...[
-                        const SizedBox(height: 8),
-                        _CardTypeSegment(
-                          selected: selectedCardType,
-                          onChanged: (value) {
-                            setState(() => selectedCardType = value);
-                          },
+                        DropdownMenuItem(
+                          value: RecurringFrequency.yearly,
+                          child: Text('Yearly'),
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Note (optional)'),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: noteController,
-                        decoration: const InputDecoration(hintText: 'Add note'),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const _ModalFieldLabel('Start Date'),
-                      const SizedBox(height: 4),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(Formatters.date(selectedStartDate)),
-                        trailing: const Icon(AppIcons.calendar),
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: selectedStartDate,
-                            firstDate: DateTime(AppConstants.earliestYear),
-                            lastDate: DateTime.now().add(
-                              const Duration(days: 3650),
-                            ),
-                          );
-                          if (picked != null) {
-                            setState(() => selectedStartDate = picked);
-                          }
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => selectedFrequency = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Account'),
+                    const SizedBox(height: 6),
+                    _PaymentModeSegment(
+                      selected: selectedPaymentMode,
+                      onChanged: (value) {
+                        setState(() => selectedPaymentMode = value);
+                      },
+                    ),
+                    if (selectedPaymentMode == PaymentMode.card) ...[
+                      const SizedBox(height: 8),
+                      _CardTypeSegment(
+                        selected: selectedCardType,
+                        onChanged: (value) {
+                          setState(() => selectedCardType = value);
                         },
                       ),
                     ],
-                  ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Note (optional)'),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: noteController,
+                      decoration: const InputDecoration(hintText: 'Add note'),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const _ModalFieldLabel('Start Date'),
+                    const SizedBox(height: 4),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(Formatters.date(selectedStartDate)),
+                      trailing: const Icon(AppIcons.calendar),
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: selectedStartDate,
+                          firstDate: DateTime(AppConstants.earliestYear),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 3650),
+                          ),
+                        );
+                        if (picked != null) {
+                          setState(() => selectedStartDate = picked);
+                        }
+                      },
+                    ),
+                  ],
                 ),
               ),
-              actions: [
-                DialogActionsRow(
-                  cancelText: 'Cancel',
-                  confirmText: existing == null ? 'Save' : 'Update',
-                  onCancel: () => Navigator.pop(context),
-                  onConfirm: () async {
-                    formAttempted = true;
-                    setState(() {});
-                    final title = titleController.text.trim();
-                    final amount = Money.tryParse(amountController.text.trim());
-                    if (title.isEmpty || amount == null || amount <= 0) return;
+            ),
+            actions: [
+              DialogActionsRow(
+                cancelText: 'Cancel',
+                confirmText: existing == null ? 'Save' : 'Update',
+                onCancel: () => Navigator.pop(context),
+                onConfirm: () async {
+                  formAttempted = true;
+                  setState(() {});
+                  final title = titleController.text.trim();
+                  final amount = Money.tryParse(amountController.text.trim());
+                  if (title.isEmpty || amount == null || amount <= 0) return;
 
-                    final now = DateTime.now();
-                    final rule = RecurringRuleEntity(
-                      id: existing?.id ?? const Uuid().v4(),
-                      title: title,
-                      type: TransactionType.expense,
-                      amount: amount,
-                      categoryId: selectedCategory.id,
-                      paymentMode: selectedPaymentMode,
-                      cardType: selectedPaymentMode == PaymentMode.card
-                          ? selectedCardType
-                          : null,
-                      frequency: selectedFrequency,
-                      note: noteController.text.trim().isEmpty
-                          ? null
-                          : noteController.text.trim(),
-                      startDate: selectedStartDate,
-                      nextDueDate: existing?.nextDueDate ?? selectedStartDate,
-                      createdAt: existing?.createdAt ?? now,
-                      updatedAt: now,
-                      isActive: existing?.isActive ?? true,
-                      isDeleted: existing?.isDeleted ?? false,
-                    );
+                  final now = DateTime.now();
+                  final rule = RecurringRuleEntity(
+                    id: existing?.id ?? const Uuid().v4(),
+                    title: title,
+                    type: TransactionType.expense,
+                    amount: amount,
+                    categoryId: selectedCategory.id,
+                    paymentMode: selectedPaymentMode,
+                    cardType: selectedPaymentMode == PaymentMode.card
+                        ? selectedCardType
+                        : null,
+                    frequency: selectedFrequency,
+                    note: noteController.text.trim().isEmpty
+                        ? null
+                        : noteController.text.trim(),
+                    startDate: selectedStartDate,
+                    nextDueDate: existing?.nextDueDate ?? selectedStartDate,
+                    createdAt: existing?.createdAt ?? now,
+                    updatedAt: now,
+                    isActive: existing?.isActive ?? true,
+                    isDeleted: existing?.isDeleted ?? false,
+                  );
 
-                    await ref
-                        .read(recurringRepositoryProvider)
-                        .addOrUpdate(rule);
-                    await ref
-                        .read(recurringRepositoryProvider)
-                        .processDueRules();
-                    if (context.mounted) Navigator.pop(context);
-                  },
-                ),
-              ],
-            );
-          },
-        ),
+                  await ref.read(recurringRepositoryProvider).addOrUpdate(rule);
+                  await ref.read(recurringRepositoryProvider).processDueRules();
+                  if (context.mounted) Navigator.pop(context);
+                },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -336,148 +326,171 @@ class RecurringPage extends ConsumerWidget {
       ),
       body: rules.when(
         data: (items) {
-          return Column(
+          final active = items.where((r) => r.isActive).toList(growable: false);
+          final monthlyTotal = active.fold<double>(
+            0,
+            (sum, r) => sum + r.monthlyAmount,
+          );
+          final today = DateTime(
+            DateTime.now().year,
+            DateTime.now().month,
+            DateTime.now().day,
+          );
+          final dueCount = active.where((r) {
+            final due = DateTime(
+              r.nextDueDate.year,
+              r.nextDueDate.month,
+              r.nextDueDate.day,
+            );
+            return !due.isAfter(today);
+          }).length;
+
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.smPlus,
+              AppSpacing.xs,
+              AppSpacing.smPlus,
+              120 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.smPlus,
-                  AppSpacing.sm,
-                  AppSpacing.smPlus,
-                  AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      'All Rules',
-                      style: AppTypography.sectionTitle(context),
-                    ),
-                    const Spacer(),
-                    const SwipeActionsInfoButton(
-                      tooltip: 'Recurring swipe help',
-                      title: 'Recurring actions',
-                      message:
-                          'Recurring rules can be swiped to edit or delete.',
-                    ),
-                  ],
-                ),
+              _RecurringHero(
+                monthlyTotal: monthlyTotal,
+                activeCount: active.length,
+                totalCount: items.length,
+                dueCount: dueCount,
               ),
-              Expanded(
-                child: items.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.only(top: AppSpacing.xs),
-                        child: _InlineEmpty(
-                          icon: AppIcons.repeat,
-                          message:
-                              'No recurring expenses yet. Tap + to add your first rule.',
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.smPlus,
-                          0,
-                          AppSpacing.smPlus,
-                          AppSpacing.md,
-                        ),
-                        itemCount: items.length,
-                        itemBuilder: (context, index) {
-                          final item = items[index];
-                          return Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: AppSpacing.sm,
-                            ),
-                            child: Dismissible(
-                              key: ValueKey(item.id),
-                              direction: DismissDirection.horizontal,
-                              confirmDismiss: (direction) async {
-                                if (direction == DismissDirection.startToEnd) {
-                                  await _openAddDialog(
-                                    context,
-                                    ref,
-                                    existing: item,
-                                  );
-                                  return false;
-                                }
-                                final shouldDelete =
-                                    await showAppDeleteConfirmDialog(
-                                      context,
-                                      title: 'Delete recurring rule?',
-                                      message: 'Delete "${item.title}"?',
-                                    );
-                                return shouldDelete;
-                              },
-                              onDismissed: (_) async {
-                                await ref
-                                    .read(recurringRepositoryProvider)
-                                    .softDelete(item.id);
-                              },
-                              background: Container(
-                                alignment: Alignment.centerLeft,
-                                color: _greenTint(context),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      AppIcons.edit,
-                                      color: _green(context),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'EDIT',
-                                      style: TextStyle(
-                                        color: _green(context),
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.1,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              secondaryBackground: Container(
-                                alignment: Alignment.centerRight,
-                                color: _redTint(context),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'DELETE',
-                                      style: TextStyle(
-                                        color: _red(context),
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.1,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Icon(
-                                      AppIcons.trash,
-                                      color: _red(context),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              child: SwipeHintCoach(
-                                enabled: index == 0,
-                                child: _RecurringRuleCard(
-                                  rule: item,
-                                  category: categoryById[item.categoryId],
-                                  onToggleActive: (value) {
-                                    ref
-                                        .read(recurringRepositoryProvider)
-                                        .setActive(item.id, value);
-                                  },
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Text(
+                    'Rules',
+                    style: TextStyle(
+                      color: context.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (items.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
                       ),
+                      decoration: BoxDecoration(
+                        color: context.surfaceAlt,
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                        border: Border.all(
+                          color: context.border.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Text(
+                        '${items.length}',
+                        style: TextStyle(
+                          color: context.textSecondary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  const SwipeActionsInfoButton(
+                    tooltip: 'Recurring swipe help',
+                    title: 'Recurring actions',
+                    message: 'Recurring rules can be swiped to edit or delete.',
+                  ),
+                ],
               ),
+              const SizedBox(height: 12),
+              if (items.isEmpty)
+                const _InlineEmpty(
+                  icon: AppIcons.repeat,
+                  message:
+                      'No recurring expenses yet. Tap + to add your first rule.',
+                )
+              else
+                ...items.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final item = entry.value;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Dismissible(
+                      key: ValueKey(item.id),
+                      direction: DismissDirection.horizontal,
+                      confirmDismiss: (direction) async {
+                        if (direction == DismissDirection.startToEnd) {
+                          await _openAddDialog(context, ref, existing: item);
+                          return false;
+                        }
+                        final shouldDelete = await showAppDeleteConfirmDialog(
+                          context,
+                          title: 'Delete recurring rule?',
+                          message: 'Delete "${item.title}"?',
+                        );
+                        return shouldDelete;
+                      },
+                      onDismissed: (_) async {
+                        await ref
+                            .read(recurringRepositoryProvider)
+                            .softDelete(item.id);
+                      },
+                      background: Container(
+                        alignment: Alignment.centerLeft,
+                        color: _greenTint(context),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(AppIcons.edit, color: _green(context)),
+                            const SizedBox(width: 8),
+                            Text(
+                              'EDIT',
+                              style: TextStyle(
+                                color: _green(context),
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      secondaryBackground: Container(
+                        alignment: Alignment.centerRight,
+                        color: _redTint(context),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'DELETE',
+                              style: TextStyle(
+                                color: _red(context),
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(AppIcons.trash, color: _red(context)),
+                          ],
+                        ),
+                      ),
+                      child: SwipeHintCoach(
+                        enabled: index == 0,
+                        child: _RecurringRuleCard(
+                          rule: item,
+                          category: categoryById[item.categoryId],
+                          onToggleActive: (value) {
+                            ref
+                                .read(recurringRepositoryProvider)
+                                .setActive(item.id, value);
+                          },
+                        ),
+                      ),
+                    ),
+                  );
+                }),
             ],
           );
         },
@@ -587,6 +600,127 @@ class _ModalFieldLabel extends StatelessWidget {
   }
 }
 
+class _RecurringHero extends StatelessWidget {
+  const _RecurringHero({
+    required this.monthlyTotal,
+    required this.activeCount,
+    required this.totalCount,
+    required this.dueCount,
+  });
+
+  final double monthlyTotal;
+  final int activeCount;
+  final int totalCount;
+  final int dueCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final dueColor = dueCount > 0 ? AppHeroColors.amber : AppHeroColors.green;
+    return AppEditorialHero(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      glows: const [
+        AppHeroGlow(
+          color: AppHeroColors.purple,
+          alpha: 0.18,
+          size: 168,
+          top: -56,
+          right: -30,
+        ),
+        AppHeroGlow(
+          color: AppHeroColors.green,
+          alpha: 0.12,
+          size: 180,
+          bottom: -68,
+          left: -44,
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppHeroEyebrow(
+            label: 'RECURRING EXPENSES',
+            dotColor: dueColor,
+            trailing: AppHeroPill(
+              label: dueCount > 0 ? '$dueCount DUE' : 'ALL CLEAR',
+              color: dueColor,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Monthly commitment',
+            style: TextStyle(
+              color: AppHeroColors.inkSoft,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AmountView(
+              monthlyTotal,
+              formatter: Formatters.currencyCompact,
+              style: const TextStyle(
+                color: AppHeroColors.ink,
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.9,
+                height: 1.05,
+              ),
+              maskColor: AppHeroColors.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Estimated from your active rules',
+            style: TextStyle(
+              color: AppHeroColors.inkSoft.withValues(alpha: 0.8),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const AppHeroHairline(verticalMargin: 13),
+          Row(
+            children: [
+              Expanded(
+                child: AppHeroMetric(
+                  label: 'ACTIVE',
+                  value: '$activeCount / $totalCount',
+                ),
+              ),
+              const AppHeroDivider(),
+              Expanded(
+                child: AppHeroMetric(
+                  label: 'DUE NOW',
+                  value: dueCount == 0 ? 'None' : '$dueCount',
+                ),
+              ),
+              const AppHeroDivider(),
+              Expanded(
+                child: AppHeroMetric.custom(
+                  label: 'PER MONTH',
+                  child: AmountView(
+                    monthlyTotal,
+                    formatter: Formatters.compactCurrency,
+                    style: const TextStyle(
+                      color: AppHeroColors.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                    maskColor: AppHeroColors.ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _RecurringRuleCard extends StatelessWidget {
   const _RecurringRuleCard({
     required this.rule,
@@ -615,7 +749,7 @@ class _RecurringRuleCard extends StatelessWidget {
     final isDue = isOverdue || nextDue == today;
 
     final baseIcon = category != null
-        ? AppIcons.getIconForCategory(category!.name, rule.type)
+        ? CategoryIconResolver.iconFor(category!)
         : AppIcons.repeat;
 
     final Color iconColor;
@@ -624,12 +758,16 @@ class _RecurringRuleCard extends StatelessWidget {
       iconColor = context.textSecondary;
       amountColor = context.textSecondary;
     } else {
-      iconColor = AppIcons.getColorForIcon(
-        baseIcon,
-        label: category?.name,
-        type: rule.type,
-        brightness: isDark ? Brightness.dark : Brightness.light,
-      );
+      iconColor = category != null
+          ? CategoryIconResolver.colorFor(
+              category!,
+              brightness: isDark ? Brightness.dark : Brightness.light,
+            )
+          : AppIcons.getColorForIcon(
+              baseIcon,
+              type: rule.type,
+              brightness: isDark ? Brightness.dark : Brightness.light,
+            );
       amountColor = context.textPrimary;
     }
 
@@ -638,50 +776,61 @@ class _RecurringRuleCard extends StatelessWidget {
     final statusColor = !rule.isActive
         ? context.textSecondary
         : isOverdue
-            ? dangerColor
-            : isDue
-                ? warnColor
-                : context.textSecondary;
+        ? dangerColor
+        : isDue
+        ? warnColor
+        : context.textSecondary;
 
     final statusLabel = !rule.isActive
         ? 'Paused'
         : isOverdue
-            ? 'Overdue \u00B7 ${Formatters.date(rule.nextDueDate)}'
-            : isDue
-                ? 'Due today'
-                : 'Next: ${Formatters.date(rule.nextDueDate)}';
+        ? 'Overdue · ${Formatters.date(rule.nextDueDate)}'
+        : isDue
+        ? 'Due today'
+        : 'Next ${Formatters.date(rule.nextDueDate)}';
+
+    final meta = rule.note?.isNotEmpty == true
+        ? '${rule.frequency.label} · ${transactionPaymentLabel(type: rule.type, paymentMode: rule.paymentMode, cardType: rule.cardType)} · ${rule.note!.trim()}'
+        : '${rule.frequency.label} · ${transactionPaymentLabel(type: rule.type, paymentMode: rule.paymentMode, cardType: rule.cardType)}';
 
     return Container(
       decoration: BoxDecoration(
-        color: context.surface,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.alphaBlend(
+              Colors.white.withValues(alpha: isDark ? 0.035 : 0),
+              context.surface,
+            ),
+            context.surface,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isDue && rule.isActive
-              ? statusColor.withValues(alpha: 0.45)
-              : context.border,
+              ? statusColor.withValues(alpha: isDark ? 0.45 : 0.35)
+              : context.border.withValues(alpha: isDark ? 0.8 : 0.65),
         ),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: isDue && rule.isActive ? 3 : 0,
-            color: statusColor,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-            child: Row(
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 13, 10, 10),
+        child: Column(
+          children: [
+            Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(baseIcon, size: 20, color: iconColor),
+                CategoryIconBadge(
+                  icon: baseIcon,
+                  color: iconColor,
+                  size: 42,
+                  iconSize: 19,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -695,64 +844,91 @@ class _RecurringRuleCard extends StatelessWidget {
                         style: TextStyle(
                           color: amountColor,
                           fontWeight: FontWeight.w700,
-                          fontSize: AppFontSizes.title,
+                          fontSize: 14.5,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        rule.note?.isNotEmpty == true
-                            ? '${rule.frequency.label} \u00B7 ${transactionPaymentLabel(type: rule.type, paymentMode: rule.paymentMode, cardType: rule.cardType)} \u00B7 ${rule.note!.trim()}'
-                            : '${rule.frequency.label} \u00B7 ${transactionPaymentLabel(type: rule.type, paymentMode: rule.paymentMode, cardType: rule.cardType)}',
+                        meta,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: AppFontSizes.label,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 AmountView(
                   rule.amount,
+                  formatter: Formatters.currencyCompact,
                   style: TextStyle(
                     color: amountColor,
-                    fontSize: AppFontSizes.heading,
+                    fontSize: 15,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
                   ),
+                  maskColor: amountColor,
                 ),
               ],
             ),
-          ),
-          Divider(height: 1, color: context.border.withValues(alpha: 0.5)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 2, 6, 2),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    statusLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
+              decoration: BoxDecoration(
+                color: context.surfaceAlt.withValues(alpha: isDark ? 0.5 : 0.7),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
                       color: statusColor,
-                      fontSize: AppFontSizes.label,
-                      fontWeight: isDue && rule.isActive
-                          ? FontWeight.w700
-                          : FontWeight.w500,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ),
-                Switch(
-                  value: rule.isActive,
-                  onChanged: onToggleActive,
-                ),
-              ],
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      statusLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 10.5,
+                        fontWeight: isDue && rule.isActive
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    rule.isActive ? 'Active' : 'Paused',
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(
+                    height: 30,
+                    child: Switch(
+                      value: rule.isActive,
+                      onChanged: onToggleActive,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -766,12 +942,23 @@ class _InlineEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = _isDark(context);
+    final purple = _purple(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       decoration: BoxDecoration(
-        color: context.surface,
-        border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.card),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            purple.withValues(alpha: isDark ? 0.10 : 0.07),
+            context.surface,
+          ],
+        ),
+        border: Border.all(
+          color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
+        ),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         children: [
@@ -782,12 +969,12 @@ class _InlineEmpty extends StatelessWidget {
               shape: BoxShape.circle,
               gradient: RadialGradient(
                 colors: [
-                  _purple(context).withValues(alpha: 0.16),
-                  _purple(context).withValues(alpha: 0),
+                  purple.withValues(alpha: 0.18),
+                  purple.withValues(alpha: 0),
                 ],
               ),
             ),
-            child: Icon(icon, color: _purple(context), size: 26),
+            child: Icon(icon, color: purple, size: 26),
           ),
           const SizedBox(height: 12),
           Text(
@@ -796,7 +983,7 @@ class _InlineEmpty extends StatelessWidget {
             style: TextStyle(
               color: context.textSecondary,
               fontSize: AppFontSizes.body,
-              height: 1.4,
+              height: 1.45,
             ),
           ),
         ],
