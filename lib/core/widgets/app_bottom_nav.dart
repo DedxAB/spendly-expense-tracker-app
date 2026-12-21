@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 
-/// Destination shown in the floating [AppBottomNav] dock.
+/// Destination shown in the [AppBottomNav] bar.
 class AppBottomNavItem {
   const AppBottomNavItem({
     required this.icon,
@@ -19,10 +19,10 @@ class AppBottomNavItem {
   final Color? activeColor;
 }
 
-/// Floating bottom navigation dock shared across the app shell.
+/// Full-width bottom navigation bar shared across the app shell.
 ///
-/// Renders a rounded floating surface with a soft hairline border and a
-/// tinted active pill per destination.
+/// Refined take on the classic bar: edge-to-edge surface, hairline top border,
+/// a small rounded top indicator, and a tinted active icon/label.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
@@ -37,51 +37,34 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-      child: Container(
-        height: 64,
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          gradient: isDark
-              ? const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF17181B), Color(0xFF0C0D0F)],
-                )
-              : null,
-          color: isDark ? null : Colors.white,
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.07)
-                : const Color(0xFFE7E7EA),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.08),
-              blurRadius: isDark ? 28 : 24,
-              offset: const Offset(0, 10),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.surface,
+        border: Border(top: BorderSide(color: context.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 62,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _NavTile(
+                      item: items[i],
+                      selected: i == currentIndex,
+                      onTap: () {
+                        if (i == currentIndex) return;
+                        HapticFeedback.selectionClick();
+                        onTap(i);
+                      },
+                    ),
+                  ),
+              ],
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: _NavTile(
-                  item: items[i],
-                  selected: i == currentIndex,
-                  onTap: () {
-                    if (i == currentIndex) return;
-                    HapticFeedback.selectionClick();
-                    onTap(i);
-                  },
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -101,74 +84,65 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeColor = item.activeColor ?? context.textPrimary;
     final inactiveColor = context.textSecondary;
-    final radius = BorderRadius.circular(20);
 
     return Semantics(
       button: true,
       selected: selected,
       label: item.label,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          decoration: BoxDecoration(
-            color: selected
-                ? activeColor.withValues(alpha: isDark ? 0.16 : 0.11)
-                : Colors.transparent,
-            borderRadius: radius,
-            border: Border.all(
-              color: selected
-                  ? activeColor.withValues(alpha: isDark ? 0.28 : 0.2)
-                  : Colors.transparent,
-            ),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              customBorder: RoundedRectangleBorder(borderRadius: radius),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedScale(
-                    scale: selected ? 1.06 : 1.0,
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    child: Icon(
-                      item.icon,
-                      size: 20,
-                      color: selected
-                          ? activeColor
-                          : inactiveColor.withValues(
-                              alpha: isDark ? 0.9 : 0.95,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    style: TextStyle(
-                      fontFamily: AppTypography.bodyFamily,
-                      fontSize: 9.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      letterSpacing: 0.1,
-                      color: selected ? context.textPrimary : inactiveColor,
-                    ),
-                    child: Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsets.only(top: 5),
+              width: selected ? 20 : 8,
+              height: 3,
+              decoration: BoxDecoration(
+                color: selected ? activeColor : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
-          ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedScale(
+                  scale: selected ? 1.04 : 1.0,
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    item.icon,
+                    size: 20,
+                    color: selected
+                        ? activeColor
+                        : inactiveColor.withValues(alpha: 0.82),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  style: TextStyle(
+                    fontFamily: AppTypography.bodyFamily,
+                    fontSize: 10,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    letterSpacing: 0,
+                    color: selected ? context.textPrimary : inactiveColor,
+                  ),
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -1,4 +1,4 @@
-import 'dart:math' show pi;
+﻿import 'dart:math' show pi;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -79,7 +79,7 @@ class HomePage extends ConsumerWidget {
             HapticFeedback.selectionClick();
             showAddExpenseSheet(context);
           },
-          tooltip: 'Add expense · long-press for type',
+          tooltip: 'Add expense Â· long-press for type',
           backgroundColor: Theme.of(context).brightness == Brightness.dark
               ? Colors.white
               : Colors.black,
@@ -136,73 +136,65 @@ class HomePage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  children: [
-                    _TodayCard(
-                      amount: todaySpent,
-                      note: todayComparison.label,
-                      noteColor: todayComparison.color,
-                      noteIcon: todayComparison.icon,
-                      onTap: () => context.push('/transactions'),
-                    ),
-                    if (hasInvestment) ...[
-                      const SizedBox(height: 10),
-                      if (hasGoals)
-                        _GoalsTile(
-                          saved: goalSaved,
-                          progress: goalProgress,
-                          count: goals.length,
-                          topGoalTitle: goals.first.title,
-                          onTap: () => context.push('/goals'),
-                        )
-                      else
-                        _GoalsEmptyTile(
-                          onTap: () => context.push('/goals'),
-                        ),
-                    ],
-                  ],
+                child: _TodayCard(
+                  amount: todaySpent,
+                  note: todayComparison.label,
+                  noteColor: todayComparison.color,
+                  noteIcon: todayComparison.icon,
+                  onTap: () => context.push('/transactions'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  children: [
-                    _RemainingCard(
-                      amount: summaryData?.remainingBudget ?? 0,
-                      limit:
-                          (summaryData?.remainingBudget ?? 0) +
-                          (summaryData?.monthlyExpense ?? 0),
-                      showValues: showAmounts,
-                      onTap: () => context.push('/budget'),
-                    ),
-                    if (hasInvestment) ...[
-                      const SizedBox(height: 10),
-                      _InvestmentTile(
-                        amount: investment,
-                        income: income,
-                        onTap: () => context.push('/goals'),
-                      ),
-                    ],
-                  ],
+                child: _RemainingCard(
+                  amount: summaryData?.remainingBudget ?? 0,
+                  limit:
+                      (summaryData?.remainingBudget ?? 0) +
+                      (summaryData?.monthlyExpense ?? 0),
+                  showValues: showAmounts,
+                  onTap: () => context.push('/budget'),
                 ),
               ),
             ],
           ),
-          if (!hasInvestment) ...[
-            const SizedBox(height: 10),
-            if (hasGoals)
-              _BentoStrip(
-                icon: AppIcons.goals,
-                tint: _goalsAccent,
-                label: 'GOALS',
-                amount: goalSaved,
-                progress: goalProgress,
-                progressLabel: '${(goalProgress * 100).round()}%',
-                onTap: () => context.push('/goals'),
-              )
-            else
-              _GoalsEmptyStrip(onTap: () => context.push('/goals')),
-          ],
+          const SizedBox(height: 10),
+          if (hasGoals && hasInvestment)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _GoalsTile(
+                    saved: goalSaved,
+                    progress: goalProgress,
+                    count: goals.length,
+                    topGoalTitle: goals.first.title,
+                    onTap: () => context.push('/goals'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _InvestmentTile(
+                    amount: investment,
+                    income: income,
+                    onTap: () => context.push('/goals'),
+                  ),
+                ),
+              ],
+            )
+          else if (hasGoals)
+            _GoalsStrip(
+              saved: goalSaved,
+              progress: goalProgress,
+              count: goals.length,
+              topGoalTitle: goals.first.title,
+              onTap: () => context.push('/goals'),
+            )
+          else if (hasInvestment)
+            _InvestmentStrip(
+              amount: investment,
+              income: income,
+              onTap: () => context.push('/goals'),
+            ),
           const SizedBox(height: 14),
           lendOverview.when(
             data: (lend) {
@@ -413,40 +405,44 @@ class _TodayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return HomeSurfaceCard(
       borderRadius: 20,
-      padding: const EdgeInsets.all(13),
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
       child: SizedBox(
-        height: 74,
+        height: 104,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'TODAY',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.textSecondary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
+            SizedBox(
+              height: 30,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'TODAY',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: context.textSecondary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.2,
+                      ),
                     ),
                   ),
-                ),
-                Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: noteColor.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: noteColor.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(noteIcon, size: 14, color: noteColor),
                   ),
-                  child: Icon(noteIcon, size: 13, color: noteColor),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -454,7 +450,7 @@ class _TodayCard extends StatelessWidget {
                 amount,
                 style: TextStyle(
                   color: context.textPrimary,
-                  fontSize: 23,
+                  fontSize: 24,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.6,
                   height: 1,
@@ -511,8 +507,8 @@ class _RemainingCard extends StatelessWidget {
       !hasBudget
           ? 'Set monthly budget'
           : isOver
-          ? 'over by ${showValues ? Formatters.currency(amount.abs()) : '◆ ◆ ◆'}'
-          : 'of ${showValues ? Formatters.currency(limit) : '◆ ◆ ◆'} left',
+          ? 'over by ${showValues ? Formatters.currency(amount.abs()) : 'â—† â—† â—†'}'
+          : 'of ${showValues ? Formatters.currency(limit) : 'â—† â—† â—†'} left',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
@@ -1028,7 +1024,7 @@ class _InvestmentTile extends StatelessWidget {
         context.border,
       ),
       child: SizedBox(
-        height: 82,
+        height: 114,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1052,22 +1048,24 @@ class _InvestmentTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  income > 0 ? '$pct%' : '—',
-                  style: const TextStyle(
-                    color: _investmentAccent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
               ],
             ),
-            const Spacer(),
+            const SizedBox(height: 8),
+            Text(
+              'THIS MONTH',
+              style: TextStyle(
+                color: context.textSecondary,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.1,
+              ),
+            ),
+            const SizedBox(height: 2),
             AmountView(
               amount,
               style: TextStyle(
                 color: context.textPrimary,
-                fontSize: 22,
+                fontSize: 23,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.6,
                 height: 1,
@@ -1076,8 +1074,34 @@ class _InvestmentTile extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 8),
+            const Spacer(),
             _TileProgress(value: ratio, tint: _investmentAccent),
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'of income',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  income > 0 ? '$pct%' : 'â€”',
+                  style: const TextStyle(
+                    color: _investmentAccent,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -1207,225 +1231,45 @@ class _GoalsTile extends StatelessWidget {
   }
 }
 
-class _GoalsEmptyTile extends StatelessWidget {
-  const _GoalsEmptyTile({this.onTap});
-
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return HomeSurfaceCard(
-      onTap: onTap,
-      borderRadius: 20,
-      padding: const EdgeInsets.all(13),
-      backgroundColor: Color.alphaBlend(
-        _goalsAccent.withValues(alpha: 0.05),
-        context.surface,
-      ),
-      borderColor: Color.alphaBlend(
-        _goalsAccent.withValues(alpha: 0.16),
-        context.border,
-      ),
-      child: SizedBox(
-        height: 114,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const _TileIconChip(icon: AppIcons.goals, tint: _goalsAccent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'GOALS',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.textSecondary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Start a goal',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: context.textPrimary,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              'Save toward what matters to you.',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: context.textSecondary,
-                fontSize: 10.5,
-                height: 1.35,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const Spacer(),
-            const Row(
-              children: [
-                Text(
-                  'Create one',
-                  style: TextStyle(
-                    color: _goalsAccent,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(width: 2),
-                Icon(
-                  AppIcons.chevronRight,
-                  size: 13,
-                  color: _goalsAccent,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GoalsEmptyStrip extends StatelessWidget {
-  const _GoalsEmptyStrip({this.onTap});
-
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return HomeSurfaceCard(
-      onTap: onTap,
-      borderRadius: 20,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      backgroundColor: Color.alphaBlend(
-        _goalsAccent.withValues(alpha: 0.05),
-        context.surface,
-      ),
-      borderColor: Color.alphaBlend(
-        _goalsAccent.withValues(alpha: 0.16),
-        context.border,
-      ),
-      child: SizedBox(
-        height: 52,
-        child: Row(
-          children: [
-            const _TileIconChip(
-              icon: AppIcons.goals,
-              tint: _goalsAccent,
-              size: 34,
-              iconSize: 17,
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Start a goal',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.textPrimary,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Save toward what matters',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.textSecondary,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'CREATE',
-                  style: TextStyle(
-                    color: _goalsAccent,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                SizedBox(width: 2),
-                Icon(
-                  AppIcons.chevronRight,
-                  size: 14,
-                  color: _goalsAccent,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BentoStrip extends StatelessWidget {
-  const _BentoStrip({
-    required this.icon,
-    required this.tint,
-    required this.label,
+class _InvestmentStrip extends StatelessWidget {
+  const _InvestmentStrip({
     required this.amount,
-    required this.progress,
-    required this.progressLabel,
+    required this.income,
     this.onTap,
   });
 
-  final IconData icon;
-  final Color tint;
-  final String label;
   final double amount;
-  final double progress;
-  final String progressLabel;
+  final double income;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final ratio = income > 0 ? amount / income : 0.0;
+    final pct = (ratio * 100).round();
+
     return HomeSurfaceCard(
       onTap: onTap,
       borderRadius: 20,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       backgroundColor: Color.alphaBlend(
-        tint.withValues(alpha: 0.05),
+        _investmentAccent.withValues(alpha: 0.05),
         context.surface,
       ),
       borderColor: Color.alphaBlend(
-        tint.withValues(alpha: 0.16),
+        _investmentAccent.withValues(alpha: 0.16),
         context.border,
       ),
       child: SizedBox(
-        height: 52,
+        height: 66,
         child: Row(
           children: [
-            _TileIconChip(icon: icon, tint: tint, size: 34, iconSize: 17),
-            const SizedBox(width: 11),
+            const _TileIconChip(
+              icon: AppIcons.trendingUp,
+              tint: _investmentAccent,
+              size: 38,
+              iconSize: 19,
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1435,7 +1279,7 @@ class _BentoStrip extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          label,
+                          'INVESTED',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1447,37 +1291,196 @@ class _BentoStrip extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        progressLabel,
-                        style: TextStyle(
-                          color: tint,
+                        income > 0 ? '$pct%' : '—',
+                        style: const TextStyle(
+                          color: _investmentAccent,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  _TileProgress(value: progress, tint: tint),
+                  const SizedBox(height: 4),
+                  Text(
+                    'This month',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  _TileProgress(value: ratio, tint: _investmentAccent),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 112),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: AmountView(
-                  amount,
-                  style: TextStyle(
-                    color: context.textPrimary,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.5,
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 104),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: AmountView(
+                      amount,
+                      style: TextStyle(
+                        color: context.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                      ),
+                      maskColor: context.textPrimary,
+                    ),
                   ),
-                  maskColor: context.textPrimary,
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  'of income',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoalsStrip extends StatelessWidget {
+  const _GoalsStrip({
+    required this.saved,
+    required this.progress,
+    required this.count,
+    required this.topGoalTitle,
+    this.onTap,
+  });
+
+  final double saved;
+  final double progress;
+  final int count;
+  final String topGoalTitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (progress * 100).round();
+    final countLabel = '$count ${count == 1 ? 'goal' : 'goals'}';
+
+    return HomeSurfaceCard(
+      onTap: onTap,
+      borderRadius: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      backgroundColor: Color.alphaBlend(
+        _goalsAccent.withValues(alpha: 0.05),
+        context.surface,
+      ),
+      borderColor: Color.alphaBlend(
+        _goalsAccent.withValues(alpha: 0.16),
+        context.border,
+      ),
+      child: SizedBox(
+        height: 66,
+        child: Row(
+          children: [
+            const _TileIconChip(
+              icon: AppIcons.goals,
+              tint: _goalsAccent,
+              size: 38,
+              iconSize: 19,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'GOALS',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.textSecondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '$pct%',
+                        style: const TextStyle(
+                          color: _goalsAccent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    topGoalTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  _TileProgress(value: progress, tint: _goalsAccent),
+                ],
               ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 104),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: AmountView(
+                      saved,
+                      style: TextStyle(
+                        color: context.textPrimary,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                      ),
+                      maskColor: context.textPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'saved Â· $countLabel',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
