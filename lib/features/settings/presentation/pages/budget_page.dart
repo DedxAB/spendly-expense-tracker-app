@@ -145,19 +145,19 @@ class BudgetPage extends ConsumerWidget {
               onSet: () => _openBudgetEditor(context, ref, budget),
             ),
           const SizedBox(height: 20),
-          _CategoriesHeader(
-            count: categoryCards.length,
-            onEdit: () => _openBudgetEditor(context, ref, budget),
-          ),
-          const SizedBox(height: 12),
           if (budget > 0 && allocatedTotal > 0) ...[
             _AllocationCard(
               allocated: allocatedTotal,
               budget: budget,
               categoryCount: cappedCount,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 16),
           ],
+          _CategoriesHeader(
+            count: categoryCards.length,
+            onEdit: () => _openBudgetEditor(context, ref, budget),
+          ),
+          const SizedBox(height: 12),
           if (categoryCards.isEmpty)
             _EmptySpendingCard(hasBudget: budget > 0)
           else

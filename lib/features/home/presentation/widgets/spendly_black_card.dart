@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
@@ -11,17 +11,17 @@ class SpendlyBlackCard extends StatelessWidget {
   const SpendlyBlackCard({
     super.key,
     required this.balance,
-    required this.goalAllocation,
     required this.showValues,
     required this.onToggleValues,
+    this.goalAllocation = 0,
     this.onTap,
     this.dailyExpense = const [],
   });
 
   final double balance;
-  final double goalAllocation;
   final bool showValues;
   final VoidCallback onToggleValues;
+  final double goalAllocation;
   final VoidCallback? onTap;
   final List<double> dailyExpense;
 
@@ -53,7 +53,7 @@ class SpendlyBlackCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             Positioned(
-              right: -8,
+              right: 0,
               top: 34,
               bottom: 32,
               left: 168,
@@ -155,26 +155,33 @@ class SpendlyBlackCard extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        if (goalAllocation > 0) ...[
-                          _GoalChip(
-                            amount: goalAllocation,
-                            showValue: showValues,
-                          ),
-                          const Spacer(),
-                        ],
-                        Text(
-                          'Tap for transactions',
-                          style: TextStyle(
-                            color: AppHeroColors.inkSoft.withValues(alpha: 0.9),
-                            fontSize: AppFontSizes.label,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        Expanded(
+                          child: goalAllocation > 0
+                              ? AmountView(
+                                  goalAllocation,
+                                  formatter: (v) =>
+                                      '${Formatters.currencyCompact(v)} allocated to goals',
+                                  style: TextStyle(
+                                    color: AppColors.gold.withValues(alpha: 0.92),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maskColor: AppColors.gold.withValues(alpha: 0.92),
+                                )
+                              : Text(
+                                  'Tap for transactions',
+                                  style: TextStyle(
+                                    color: AppHeroColors.inkSoft.withValues(alpha: 0.82),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                         ),
-                        const SizedBox(width: 10),
-                        const Icon(
+                        const SizedBox(width: 8),
+                        Icon(
                           AppIcons.chevronRight,
-                          size: 19,
-                          color: AppHeroColors.inkSoft,
+                          size: 16,
+                          color: AppHeroColors.inkSoft.withValues(alpha: 0.82),
                         ),
                       ],
                     ),
@@ -275,20 +282,27 @@ class _SpendGraphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final width = size.width;
     final height = size.height;
-    final baseY = height - 4;
     final n = values.length;
 
     if (n == 0) return;
+    canvas.clipRect(Offset.zero & size);
 
-    final seg = width / n;
-    final top = 8.0;
-    final chartH = baseY - top;
+    // Keep glow dots/bars safely inside the card bounds.
+    const padX = 14.0;
+    const padTop = 10.0;
+    const padBottom = 10.0;
+    final drawW = math.max(width - padX * 2, 1.0);
+    final baseY = height - padBottom;
+    final top = padTop;
+    final chartH = math.max(baseY - top, 1.0);
+    final seg = drawW / n;
     final glowRadius = 8.0 + pulse * 9;
     final glowAlpha = 0.16 + pulse * 0.26;
 
     void drawGlowDot(Offset pos) {
+      final p = Offset(pos.dx.clamp(padX, width - padX), pos.dy.clamp(top, baseY));
       canvas.drawCircle(
-        pos,
+        p,
         glowRadius,
         Paint()
           ..shader = RadialGradient(
@@ -296,10 +310,10 @@ class _SpendGraphPainter extends CustomPainter {
               lineColor.withValues(alpha: glowAlpha),
               lineColor.withValues(alpha: 0),
             ],
-          ).createShader(Rect.fromCircle(center: pos, radius: glowRadius)),
+          ).createShader(Rect.fromCircle(center: p, radius: glowRadius)),
       );
       canvas.drawCircle(
-        pos,
+        p,
         7 - pulse * 1.5,
         Paint()
           ..color = lineColor.withValues(alpha: 0.18)
@@ -307,7 +321,7 @@ class _SpendGraphPainter extends CustomPainter {
           ..strokeWidth = 3,
       );
       canvas.drawCircle(
-        pos,
+        p,
         4.5,
         Paint()..color = lineColor,
       );
@@ -316,7 +330,7 @@ class _SpendGraphPainter extends CustomPainter {
     if (!values.any((v) => v > 0)) {
       // No spend yet - anchor a quietly pulsing dot at today's column.
       final idx = todayIndex.clamp(0, n - 1);
-      drawGlowDot(Offset(idx * seg + seg / 2, baseY));
+      drawGlowDot(Offset(padX + idx * seg + seg / 2, baseY));
       return;
     }
 
@@ -329,7 +343,7 @@ class _SpendGraphPainter extends CustomPainter {
       final v = values[i];
       if (v <= 0) continue;
       final h = math.max((v / maxV) * chartH, 3.0);
-      final x = i * seg + (seg - barW) / 2;
+      final x = padX + i * seg + (seg - barW) / 2;
       final y = baseY - h;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -346,7 +360,7 @@ class _SpendGraphPainter extends CustomPainter {
             ],
           ).createShader(Rect.fromLTWH(x, y, barW, h)),
       );
-      pts.add(Offset(i * seg + seg / 2, y));
+      pts.add(Offset(padX + i * seg + seg / 2, y));
     }
 
     final linePath = _smoothPath(pts, minY: top, maxY: baseY);
@@ -431,57 +445,3 @@ class _SpendGraphPainter extends CustomPainter {
   }
 }
 
-class _GoalChip extends StatelessWidget {
-  const _GoalChip({required this.amount, required this.showValue});
-
-  final double amount;
-  final bool showValue;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.gold.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: const BoxDecoration(
-              color: AppColors.gold,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: showValue ? Formatters.currency(amount) : '••••',
-                  style: const TextStyle(
-                    color: AppHeroColors.ink,
-                    fontSize: AppFontSizes.label,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const TextSpan(
-                  text: ' to goals',
-                  style: TextStyle(
-                    color: AppHeroColors.inkSoft,
-                    fontSize: AppFontSizes.label,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

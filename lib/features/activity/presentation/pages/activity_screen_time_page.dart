@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
-import 'package:spendly/core/theme/app_typography.dart';
+import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/features/activity/data/repositories/activity_repository_impl.dart';
 
@@ -15,88 +15,70 @@ class ActivityScreenTimePage extends ConsumerWidget {
     final events = ref.watch(recentActivityEventsProvider);
 
     return Scaffold(
+      backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
-        title: 'Screen Time',
+        title: 'Activity',
         onLeadingTap: () => Navigator.of(context).maybePop(),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.smPlus,
-          AppSpacing.md,
-          AppSpacing.smPlus,
-          AppSpacing.md,
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          Text(
-            'Activity & Screen Time',
-            style: AppTypography.screenTitle(context),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Audit logs and app usage for your recent Spendly activity.',
-            style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.bodyLarge),
-          ),
-          const SizedBox(height: AppSpacing.md),
           usage.when(
-            data: (items) => _ScreenTimeCard(days: items),
-            loading: () => const SizedBox(
-              height: 160,
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (_, __) => const Text('Screen time unavailable'),
+            data: (items) => _ScreenTimeHero(days: items),
+            loading: () => const _LoadingCard(height: 180),
+            error: (_, __) => const _StateCard(message: 'Screen time unavailable'),
           ),
-          const SizedBox(height: AppSpacing.mdPlus),
+          const SizedBox(height: 22),
           Row(
             children: [
-              Flexible(
+              Expanded(
                 child: Text(
-                  'Diagnostic Audit Trail',
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.sectionTitle(context),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: context.surfaceAlt,
-                  borderRadius: BorderRadius.circular(AppRadii.sm),
-                ),
-                child: Text(
-                  '3 days',
+                  'RECENT ACTIVITY',
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: AppFontSizes.small,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
                   ),
                 ),
               ),
+              const _WindowBadge(),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 10),
           events.when(
             data: (items) {
               if (items.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.only(top: 24),
-                  child: Text(
-                    'No recent activity yet',
-                    style: TextStyle(color: context.textSecondary),
-                  ),
+                return const _StateCard(
+                  message: 'No recent activity yet',
+                  subtitle: 'Your actions in Spendly will show up here.',
                 );
               }
-              return Column(
-                children: [
-                  for (final event in items) _ActivityEventRow(event: event),
-                ],
+              return Container(
+                decoration: BoxDecoration(
+                  color: context.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.card),
+                  border: Border.all(color: context.border.withValues(alpha: 0.8)),
+                ),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      _ActivityEventRow(event: items[i]),
+                      if (i != items.length - 1)
+                        Divider(height: 1, color: context.border.withValues(alpha: 0.7)),
+                    ],
+                  ],
+                ),
               );
             },
-            loading: () => const Padding(
-              padding: EdgeInsets.only(top: 24),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (_, __) => const Text('Activity trail unavailable'),
+            loading: () => const _LoadingCard(height: 120),
+            error: (_, __) => const _StateCard(message: 'Activity trail unavailable'),
           ),
         ],
       ),
@@ -104,8 +86,8 @@ class ActivityScreenTimePage extends ConsumerWidget {
   }
 }
 
-class _ScreenTimeCard extends StatelessWidget {
-  const _ScreenTimeCard({required this.days});
+class _ScreenTimeHero extends StatelessWidget {
+  const _ScreenTimeHero({required this.days});
 
   final List<AppUsageDayEntry> days;
 
@@ -117,67 +99,118 @@ class _ScreenTimeCard extends StatelessWidget {
       (sum, day) => day.dateKey == todayKey ? day.totalSeconds : sum,
     );
     final lifetime = days.fold<int>(0, (sum, day) => sum + day.totalSeconds);
+    final activeDays = days.where((d) => d.totalSeconds > 0).length;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: context.surface,
-        border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
+    return AppEditorialHero(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      glows: const [
+        AppHeroGlow(
+          color: AppHeroColors.green,
+          alpha: 0.16,
+          size: 160,
+          top: -50,
+          right: -20,
+        ),
+        AppHeroGlow(
+          color: AppHeroColors.amber,
+          alpha: 0.12,
+          size: 130,
+          bottom: -40,
+          left: -10,
+        ),
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(
-                'Screen Time Log',
-                style: AppTypography.sectionTitle(context),
+              const Expanded(
+                child: AppHeroEyebrow(label: 'SCREEN TIME'),
               ),
-              const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xFF0E2B1B)
-                      : const Color(0xFFE6F7EE),
-                  border: Border.all(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF166E3C)
-                        : const Color(0xFF3DD07B),
-                  ),
+                  color: AppHeroColors.green.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-                child: Text(
-                  'LIVE',
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF3DD07B)
-                        : const Color(0xFF166E3C),
-                    fontSize: AppFontSizes.caption,
-                    fontWeight: FontWeight.w800,
+                  border: Border.all(
+                    color: AppHeroColors.green.withValues(alpha: 0.28),
                   ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppHeroColors.green,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: AppHeroColors.green,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 14),
+          Text(
+            _formatDuration(today),
+            style: const TextStyle(
+              color: AppHeroColors.ink,
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -1.2,
+              height: 1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Used in Spendly today',
+            style: TextStyle(
+              color: AppHeroColors.inkSoft.withValues(alpha: 0.9),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const AppHeroDivider(),
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
-                child: _ScreenTimeMetricCard(
-                  label: 'TODAY',
-                  value: _formatDuration(today),
-                  caption: 'Usage recorded today',
+                child: AppHeroMetric.custom(
+                  label: 'All time',
+                  child: Text(
+                    _formatDuration(lifetime),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppHeroColors.amber,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.smPlus),
+              const AppHeroDivider(height: 42),
               Expanded(
-                child: _ScreenTimeMetricCard(
-                  label: 'ALL TIME',
-                  value: _formatDuration(lifetime),
-                  caption: 'All-time app usage',
-                  valueColor: const Color(0xFF8EA0FF),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 14),
+                  child: AppHeroMetric(
+                    label: 'Active days',
+                    value: '$activeDays',
+                  ),
                 ),
               ),
             ],
@@ -202,59 +235,25 @@ class _ScreenTimeCard extends StatelessWidget {
   }
 }
 
-class _ScreenTimeMetricCard extends StatelessWidget {
-  const _ScreenTimeMetricCard({
-    required this.label,
-    required this.value,
-    required this.caption,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final String caption;
-  final Color? valueColor;
+class _WindowBadge extends StatelessWidget {
+  const _WindowBadge();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 118,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: context.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
         border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.premiumCard),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: context.textSecondary,
-              fontSize: AppFontSizes.small,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            value,
-            softWrap: false,
-            style: TextStyle(
-              color: valueColor ?? context.textPrimary,
-              fontSize: AppFontSizes.heading,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            caption.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.caption),
-          ),
-        ],
+      child: Text(
+        'Last 3 days',
+        style: TextStyle(
+          color: context.textSecondary,
+          fontSize: AppFontSizes.caption,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -267,60 +266,62 @@ class _ActivityEventRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.border)),
-      ),
+    final time = _timeLabel(event.occurredAt);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 24,
-            alignment: Alignment.topCenter,
-            child: Container(
-              margin: const EdgeInsets.only(top: 4),
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: context.textPrimary,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-                border: Border.all(color: context.border),
-              ),
+            margin: const EdgeInsets.only(top: 3),
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: AppHeroColors.green.withValues(alpha: 0.9),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppHeroColors.green.withValues(alpha: 0.25),
+                  blurRadius: 6,
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  event.title.toUpperCase(),
+                  event.title,
                   style: TextStyle(
                     color: context.textPrimary,
-                    fontSize: AppFontSizes.bodyLarge,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.1,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   event.description,
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: AppFontSizes.label,
+                    fontSize: 12,
+                    height: 1.35,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Text(
-            _timeLabel(event.occurredAt),
+            time,
             textAlign: TextAlign.right,
             style: TextStyle(
               color: context.textSecondary,
-              fontSize: AppFontSizes.caption,
-              fontWeight: FontWeight.w700,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              height: 1.35,
             ),
           ),
         ],
@@ -333,10 +334,71 @@ class _ActivityEventRow extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final eventDay = DateTime(at.year, at.month, at.day);
     final prefix = eventDay == today
-        ? 'TODAY'
+        ? 'Today'
         : eventDay == today.subtract(const Duration(days: 1))
-        ? 'YDAY'
-        : DateFormat('MMM d').format(at).toUpperCase();
+            ? 'Yesterday'
+            : DateFormat('MMM d').format(at);
     return '$prefix\n${DateFormat('h:mm a').format(at)}';
+  }
+}
+
+class _StateCard extends StatelessWidget {
+  const _StateCard({required this.message, this.subtitle});
+
+  final String message;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: context.border.withValues(alpha: 0.8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            message,
+            style: TextStyle(
+              color: context.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              style: TextStyle(color: context.textSecondary, fontSize: 12),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LoadingCard extends StatelessWidget {
+  const _LoadingCard({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.surface,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: context.border.withValues(alpha: 0.8)),
+      ),
+      child: SizedBox(
+        height: height,
+        child: const Center(child: CircularProgressIndicator()),
+      ),
+    );
   }
 }

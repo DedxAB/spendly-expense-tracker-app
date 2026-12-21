@@ -1701,16 +1701,12 @@ class _CloudSyncCard extends StatelessWidget {
                   style: _outlineButton(context),
                   child: const Text('Restore'),
                 ),
-                TextButton(
+                OutlinedButton(
                   onPressed: busy ? null : onDisconnect,
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.textSecondary,
-                    minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    textStyle: const TextStyle(
-                      fontFamily: AppTypography.bodyFamily,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                  style: _outlineButton(context).copyWith(
+                    foregroundColor: WidgetStatePropertyAll(context.homeAccentRed),
+                    side: WidgetStatePropertyAll(
+                      BorderSide(color: context.homeAccentRed.withValues(alpha: 0.35)),
                     ),
                   ),
                   child: const Text('Disconnect'),
@@ -1846,7 +1842,7 @@ class _VersionFooter extends ConsumerWidget {
           const _FooterDot(),
           _FooterLink(
             label: update.isLoading
-                ? 'Checkingâ€¦'
+                ? 'Checking...'
                 : hasUpdate
                 ? 'Update to ${info!.latestVersion}'
                 : 'Check for updates',

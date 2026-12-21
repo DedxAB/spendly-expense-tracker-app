@@ -36,7 +36,7 @@ class AmountView extends StatelessWidget {
       );
     }
     return Text(
-      '◆ ◆ ◆',
+      '✦ ✦ ✦',
       style: (style?.copyWith(color: maskColor)) ?? TextStyle(color: maskColor),
       textAlign: textAlign,
     );
