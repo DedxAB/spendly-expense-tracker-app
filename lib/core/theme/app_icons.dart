@@ -64,6 +64,12 @@ class AppIcons {
   static const arrowUpRight = LucideIcons.arrowUpRight;
   static const check = LucideIcons.check;
   static const chevronDown = LucideIcons.chevronDown;
+  static const cloud = LucideIcons.cloud;
+  static const lock = LucideIcons.lock;
+  static const logout = LucideIcons.logOut;
+  static const monitor = LucideIcons.monitor;
+  static const moon = LucideIcons.moon;
+  static const sun = LucideIcons.sun;
 
   static IconData getIconForCategory(
     String categoryName, [

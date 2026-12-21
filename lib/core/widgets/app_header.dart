@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
+import 'package:spendly/core/widgets/app_avatar.dart';
 import 'package:spendly/features/user/presentation/providers/user_profile_provider.dart';
 
 enum AppHeaderMode {
@@ -118,23 +119,13 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
 
     return InkWell(
       onTap: () => context.push('/settings'),
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: context.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: context.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: imageUrl == null
-            ? const _AvatarFallback()
-            : Image.network(
-                imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const _AvatarFallback(),
-              ),
+      customBorder: const RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+      ),
+      child: AppAvatar(
+        imageUrl: imageUrl,
+        size: 48,
+        borderColor: context.border,
       ),
     );
   }
@@ -200,24 +191,6 @@ class _IconCard extends StatelessWidget {
         ),
         child: Icon(icon, size: 22, color: context.textPrimary),
       ),
-    );
-  }
-}
-
-class _AvatarFallback extends StatelessWidget {
-  const _AvatarFallback();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF8B5CF6), Color(0xFFF59E0B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Icon(AppIcons.user, size: 24, color: context.background),
     );
   }
 }
