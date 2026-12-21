@@ -5,6 +5,7 @@ import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/utils/money.dart';
@@ -615,7 +616,7 @@ class _RecurringRuleCard extends StatelessWidget {
     final isDue = isOverdue || nextDue == today;
 
     final baseIcon = category != null
-        ? AppIcons.getIconForCategory(category!.name, rule.type)
+        ? CategoryIconResolver.iconFor(category!)
         : AppIcons.repeat;
 
     final Color iconColor;
@@ -624,12 +625,16 @@ class _RecurringRuleCard extends StatelessWidget {
       iconColor = context.textSecondary;
       amountColor = context.textSecondary;
     } else {
-      iconColor = AppIcons.getColorForIcon(
-        baseIcon,
-        label: category?.name,
-        type: rule.type,
-        brightness: isDark ? Brightness.dark : Brightness.light,
-      );
+      iconColor = category != null
+          ? CategoryIconResolver.colorFor(
+              category!,
+              brightness: isDark ? Brightness.dark : Brightness.light,
+            )
+          : AppIcons.getColorForIcon(
+              baseIcon,
+              type: rule.type,
+              brightness: isDark ? Brightness.dark : Brightness.light,
+            );
       amountColor = context.textPrimary;
     }
 
@@ -673,15 +678,11 @@ class _RecurringRuleCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(baseIcon, size: 20, color: iconColor),
+                CategoryIconBadge(
+                  icon: baseIcon,
+                  color: iconColor,
+                  size: 44,
+                  iconSize: 20,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

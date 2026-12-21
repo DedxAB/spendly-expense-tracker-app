@@ -19,6 +19,7 @@ import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/features/categories/domain/entities/category_entity.dart';
 import 'package:spendly/features/categories/presentation/providers/categories_provider.dart';
@@ -169,11 +170,23 @@ class BudgetPage extends ConsumerWidget {
               final allocated = (budgetByCategory[entry.key] ?? 0.0).toDouble();
               final ratio = allocated <= 0 ? 0.0 : spend / allocated;
               final over = ratio > 1;
+              final icon = CategoryIconResolver.iconForName(name);
+              final iconColor = category != null
+                  ? CategoryIconResolver.colorFor(
+                      category,
+                      brightness: Theme.of(context).brightness,
+                    )
+                  : CategoryIconResolver.colorForName(
+                      name,
+                      type: TransactionType.expense,
+                      brightness: Theme.of(context).brightness,
+                    );
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: _BudgetCategoryCard(
                   name: name,
-                  icon: AppIcons.getIconForCategory(name),
+                  icon: icon,
+                  iconColor: iconColor,
                   spend: spend,
                   allocated: allocated,
                   ratio: ratio,
@@ -929,6 +942,7 @@ class _BudgetCategoryCard extends StatelessWidget {
   const _BudgetCategoryCard({
     required this.name,
     required this.icon,
+    required this.iconColor,
     required this.spend,
     required this.allocated,
     required this.ratio,
@@ -938,6 +952,7 @@ class _BudgetCategoryCard extends StatelessWidget {
 
   final String name;
   final IconData icon;
+  final Color iconColor;
   final double spend;
   final double allocated;
   final double ratio;
@@ -949,7 +964,6 @@ class _BudgetCategoryCard extends StatelessWidget {
     final isDark = _isDark(context);
     final hasLimit = allocated > 0;
     final remaining = allocated - spend;
-    final iconColor = AppIcons.getColorForIcon(icon, label: name);
     final isNear = hasLimit && !overBudget && ratio >= 0.8;
     final statusColor = !hasLimit
         ? context.textSecondary
@@ -998,14 +1012,11 @@ class _BudgetCategoryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(icon, color: iconColor, size: 19),
+              CategoryIconBadge(
+                icon: icon,
+                color: iconColor,
+                size: 40,
+                iconSize: 19,
               ),
               const SizedBox(width: 11),
               Expanded(
@@ -1091,7 +1102,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    'NO CAP',
+                    'NO LIMIT',
                     style: TextStyle(
                       color: context.textSecondary,
                       fontSize: 8.5,
@@ -1162,16 +1173,6 @@ class _BudgetCategoryCard extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ] else ...[
-            const SizedBox(height: 9),
-            Text(
-              'No limit set · tracking spend only',
-              style: TextStyle(
-                color: context.textSecondary,
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-              ),
             ),
           ],
         ],
@@ -1509,20 +1510,20 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
               ),
               const SizedBox(height: 10),
               ...widget.expenseCategories.map((c) {
-                final icon = AppIcons.getIconForCategory(c.name);
-                final color = AppIcons.getColorForIcon(icon, label: c.name);
+                final icon = CategoryIconResolver.iconFor(c);
+                final color = CategoryIconResolver.colorFor(
+                  c,
+                  brightness: Theme.of(context).brightness,
+                );
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(icon, size: 17, color: color),
+                      CategoryIconBadge(
+                        icon: icon,
+                        color: color,
+                        size: 36,
+                        iconSize: 17,
                       ),
                       const SizedBox(width: 10),
                       Expanded(

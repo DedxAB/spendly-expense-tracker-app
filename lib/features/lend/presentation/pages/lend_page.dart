@@ -7,6 +7,7 @@ import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_initials_avatar.dart';
 import 'package:spendly/core/widgets/app_input_dialog.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
@@ -379,59 +380,9 @@ class _PersonAvatar extends StatelessWidget {
 
   final String name;
 
-  static const List<Color> _palette = [
-    Color(0xFF8B5CF6),
-    Color(0xFF38D97A),
-    Color(0xFFF5B83D),
-    Color(0xFFFF5C6C),
-    Color(0xFFF59E0B),
-  ];
-
-  Color get _accent {
-    var hash = 0;
-    for (final unit in name.codeUnits) {
-      hash = (hash * 31 + unit) & 0x7fffffff;
-    }
-    return _palette[hash % _palette.length];
-  }
-
-  String get _initials {
-    final parts = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
-    if (parts.isEmpty) return '?';
-    if (parts.length == 1) {
-      final word = parts.first;
-      return word.length >= 2
-          ? word.substring(0, 2).toUpperCase()
-          : word.toUpperCase();
-    }
-    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final color = _accent;
-    return Container(
-      width: 44,
-      height: 44,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        _initials,
-        style: TextStyle(
-          color: color,
-          fontSize: AppFontSizes.label,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
+    return AppInitialsAvatar(name: name, size: 44);
   }
 }
 

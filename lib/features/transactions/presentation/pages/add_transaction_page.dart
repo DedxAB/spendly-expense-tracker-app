@@ -8,6 +8,7 @@ import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_date_picker_theme.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/utils/money.dart';
@@ -575,20 +576,13 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                     );
                   }
                   final category = categories[index];
-                  final color = Formatters.parseHexColor(
-                    category.color,
-                    fallback: AppIcons.getColorForCategory(
-                      category.name,
-                      category.type,
-                      Theme.of(context).brightness,
-                    ),
+                  final color = CategoryIconResolver.colorFor(
+                    category,
+                    brightness: Theme.of(context).brightness,
                   );
                   return _CategoryTile(
                     label: category.name,
-                    icon: AppIcons.getIconForCategory(
-                      category.name,
-                      category.type,
-                    ),
+                    icon: CategoryIconResolver.iconFor(category),
                     color: color,
                     selected: _selectedCategoryId == category.id,
                     onTap: () =>
@@ -995,14 +989,11 @@ class _CategoryTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, color: color, size: 19),
+            CategoryIconBadge(
+              icon: icon,
+              color: color,
+              size: 36,
+              iconSize: 19,
             ),
             const SizedBox(height: 7),
             Text(

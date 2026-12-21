@@ -16,7 +16,9 @@ import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/features/insights/domain/entities/expense_slice.dart';
 import 'package:spendly/features/insights/domain/entities/insight_point.dart';
 import 'package:spendly/features/insights/presentation/providers/insights_provider.dart';
@@ -1313,22 +1315,11 @@ class _CategoryLegendRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  slice.color.withValues(alpha: 0.26),
-                  slice.color.withValues(alpha: 0.08),
-                ],
-              ),
-              border: Border.all(color: slice.color.withValues(alpha: 0.22)),
-            ),
-            child: Icon(icon, size: 15.5, color: slice.color),
+          CategoryIconBadge(
+            icon: icon,
+            color: slice.color,
+            size: 34,
+            iconSize: 15.5,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1618,14 +1609,12 @@ class _SnapshotTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: color.withValues(alpha: 0.14),
-                ),
-                child: Icon(icon, size: 11, color: color),
+              AppIconBadge(
+                icon: icon,
+                color: color,
+                size: 22,
+                iconSize: 11,
+                circular: true,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -2069,14 +2058,12 @@ class _PayLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: entry.color.withValues(alpha: 0.14),
-          ),
-          child: Icon(entry.icon, size: 12.5, color: entry.color),
+        AppIconBadge(
+          icon: entry.icon,
+          color: entry.color,
+          size: 26,
+          iconSize: 12.5,
+          circular: true,
         ),
         const SizedBox(width: 7),
         Expanded(

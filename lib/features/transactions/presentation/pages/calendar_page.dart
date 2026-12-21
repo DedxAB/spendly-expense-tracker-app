@@ -10,6 +10,7 @@ import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/transaction_row.dart';
 import 'package:spendly/features/categories/domain/entities/category_entity.dart';
 import 'package:spendly/features/categories/presentation/providers/categories_provider.dart';
@@ -991,25 +992,12 @@ class _EmptyDayCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  context.textPrimary.withValues(alpha: 0.07),
-                  context.textPrimary.withValues(alpha: 0.02),
-                ],
-              ),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              AppIcons.receipt,
-              size: 18,
-              color: context.textSecondary,
-            ),
+          AppIconBadge(
+            icon: AppIcons.receipt,
+            color: context.textSecondary,
+            size: 40,
+            iconSize: 18,
+            circular: true,
           ),
           const SizedBox(width: 12),
           Expanded(

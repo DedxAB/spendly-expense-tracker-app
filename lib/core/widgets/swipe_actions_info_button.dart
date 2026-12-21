@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 
@@ -137,16 +138,12 @@ class _SwipeHintRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: context.textPrimary.withValues(alpha: 0.16),
-              border: Border.all(color: color.withValues(alpha: 0.35)),
-              borderRadius: BorderRadius.circular(AppRadii.sm),
-            ),
-            child: Icon(icon, color: color, size: 18),
+          AppIconBadge(
+            icon: icon,
+            color: color,
+            size: 40,
+            iconSize: 18,
+            borderRadius: AppRadii.sm,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
@@ -33,10 +34,6 @@ String _hexColorString(Color color) {
 
 class CategoriesPage extends ConsumerWidget {
   const CategoriesPage({super.key});
-
-  static IconData _iconForCategory(String name, TransactionType type) {
-    return AppIcons.getIconForCategory(name, type);
-  }
 
   Future<void> _showCategoryDialog(
     BuildContext context,
@@ -209,10 +206,10 @@ class CategoriesPage extends ConsumerWidget {
     WidgetRef ref,
     CategoryEntity category,
   ) {
-    final icon = _iconForCategory(category.name, category.type);
-    final iconColor = AppIcons.getColorForCategory(
-      category.name,
-      category.type,
+    final icon = CategoryIconResolver.iconFor(category);
+    final iconColor = CategoryIconResolver.colorFor(
+      category,
+      brightness: Theme.of(context).brightness,
     );
 
     return Container(
@@ -227,15 +224,11 @@ class CategoriesPage extends ConsumerWidget {
           horizontal: 14,
           vertical: 2,
         ),
-        leading: Container(
-          width: 42,
-          height: 42,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: iconColor, size: 20),
+        leading: CategoryIconBadge(
+          icon: icon,
+          color: iconColor,
+          size: 42,
+          iconSize: 20,
         ),
         title: Text(
           category.name,

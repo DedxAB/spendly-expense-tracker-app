@@ -22,6 +22,7 @@ import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/features/activity/data/repositories/activity_repository_impl.dart';
 import 'package:spendly/features/app_update/presentation/app_update_actions.dart';
 import 'package:spendly/features/app_update/presentation/providers/app_update_provider.dart';
@@ -1222,34 +1223,6 @@ class _SettingsCard extends StatelessWidget {
   }
 }
 
-class _IconBadge extends StatelessWidget {
-  const _IconBadge({required this.icon, required this.color, this.size = 34});
-
-  final IconData icon;
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.withValues(alpha: 0.22),
-            color.withValues(alpha: 0.07),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.34),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Icon(icon, size: size * 0.5, color: color),
-    );
-  }
-}
 
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
@@ -1288,7 +1261,7 @@ class _SettingsRow extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Row(
           children: [
-            _IconBadge(icon: icon, color: accent),
+            AppIconBadge(icon: icon, color: accent),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1593,7 +1566,7 @@ class _CloudSyncCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const _IconBadge(icon: AppIcons.cloud, color: _accent, size: 36),
+              const AppIconBadge(icon: AppIcons.cloud, color: _accent, size: 36),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

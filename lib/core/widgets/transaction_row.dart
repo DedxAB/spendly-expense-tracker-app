@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
-import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/features/categories/domain/entities/category_entity.dart';
 import 'package:spendly/features/transactions/domain/entities/transaction_entity.dart';
 
-IconData _categoryIcon(String categoryName) {
-  return AppIcons.getIconForCategory(categoryName);
+IconData _categoryIcon(String categoryName, [TransactionType? type]) {
+  return CategoryIconResolver.iconForName(categoryName, type);
 }
 
 Color _categoryIconColor(
@@ -18,14 +18,7 @@ Color _categoryIconColor(
   Brightness brightness,
 ) {
   if (category != null) {
-    return Formatters.parseHexColor(
-      category.color,
-      fallback: AppIcons.getColorForCategory(
-        category.name,
-        type,
-        brightness,
-      ),
-    );
+    return CategoryIconResolver.colorFor(category, brightness: brightness);
   }
   return switch (type) {
     TransactionType.income => AppColors.income,
@@ -129,24 +122,11 @@ class TransactionRow extends StatelessWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  Container(
-                    width: compact ? 38 : 42,
-                    height: compact ? 38 : 42,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          iconColor.withValues(alpha: 0.24),
-                          iconColor.withValues(alpha: 0.06),
-                        ],
-                      ),
-                      border: Border.all(
-                        color: iconColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Icon(icon, size: 19, color: iconColor),
+                  CategoryIconBadge(
+                    icon: icon,
+                    color: iconColor,
+                    size: compact ? 38 : 42,
+                    iconSize: 19,
                   ),
                   if (isNonExpense)
                     Positioned(

@@ -14,6 +14,7 @@ import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
 import 'package:spendly/features/lend/domain/repositories/lend_repository.dart';
@@ -1273,14 +1274,11 @@ class _MiniBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, size: 18, color: color),
+    return AppIconBadge(
+      icon: icon,
+      color: color,
+      size: 40,
+      iconSize: 18,
     );
   }
 }

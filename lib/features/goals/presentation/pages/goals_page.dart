@@ -8,6 +8,8 @@ import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
+import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/utils/formatters.dart';
@@ -153,10 +155,7 @@ String _formatTimeline(int days) {
 }
 
 IconData _goalIcon(GoalItem goal) =>
-    AppIcons.getIconForCategory(goal.category);
-
-Color _goalIconColor(GoalItem goal) =>
-    AppIcons.getColorForIcon(_goalIcon(goal), label: goal.category);
+    CategoryIconResolver.iconForName(goal.category);
 
 class GoalsPage extends ConsumerStatefulWidget {
   const GoalsPage({super.key});
@@ -1617,17 +1616,11 @@ class _EmergencyFundCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: _greenTint(context),
-                  border: Border.all(
-                    color: _green(context).withValues(alpha: 0.3),
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(AppIcons.shield, color: _green(context), size: 22),
+              AppIconBadge(
+                icon: AppIcons.shield,
+                color: _green(context),
+                size: 46,
+                iconSize: 22,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1788,8 +1781,10 @@ class _SummaryHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = _isDark(context);
     final gradientColors = isDark
-        ? const [Color(0xFF12131A), Color(0xFF0E0F16), Color(0xFF131022)]
-        : const [Color(0xFFFBFAFF), Color(0xFFF5F1FF), Color(0xFFFDF5F4)];
+        ? const [Color(0xFF14121C), Color(0xFF10121A), Color(0xFF161226)]
+        : const [Color(0xFFFCFAFF), Color(0xFFF6F2FF), Color(0xFFFFF7F3)];
+    final remaining = (totalTarget - totalSaved).clamp(0.0, double.infinity);
+
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -1799,13 +1794,20 @@ class _SummaryHeader extends StatelessWidget {
           colors: gradientColors,
         ),
         border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.card),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Stack(
         children: [
           Positioned(
-            right: -46,
-            top: -46,
+            right: -40,
+            top: -40,
             child: Container(
               width: 170,
               height: 170,
@@ -1813,75 +1815,150 @@ class _SummaryHeader extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    _purple(context).withValues(alpha: isDark ? 0.20 : 0.12),
+                    _purple(context).withValues(alpha: isDark ? 0.22 : 0.12),
                     _purple(context).withValues(alpha: 0),
                   ],
                 ),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                _ProgressRing(
-                  value: progress,
-                  size: 94,
-                  strokeWidth: 7,
-                  colors: [_purple(context), _green(context)],
-                  label: 'OF TARGET',
+          Positioned(
+            left: -30,
+            bottom: -50,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    _green(context).withValues(alpha: isDark ? 0.14 : 0.08),
+                    _green(context).withValues(alpha: 0),
+                  ],
                 ),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'TOTAL SAVED',
-                        style: TextStyle(
-                          color: context.textSecondary.withValues(alpha: 0.7),
-                          fontSize: AppFontSizes.small,
-                          letterSpacing: 1.4,
-                          fontWeight: FontWeight.w700,
-                        ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: _green(context),
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(height: 4),
-                      AmountView(
-                        totalSaved,
-                        style: TextStyle(
-                          color: context.textPrimary,
-                          fontSize: AppFontSizes.largeDisplay,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -1,
-                          height: 1,
-                        ),
-                        maskColor: context.textPrimary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'SAVINGS OVERVIEW',
+                      style: TextStyle(
+                        color: context.textSecondary.withValues(alpha: 0.78),
+                        fontSize: AppFontSizes.small,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'of ${Formatters.currency(totalTarget)} across '
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.surface.withValues(alpha: isDark ? 0.35 : 0.7),
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                        border: Border.all(color: context.border.withValues(alpha: 0.8)),
+                      ),
+                      child: Text(
                         '$fundCount ${fundCount == 1 ? 'fund' : 'funds'}',
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: AppFontSizes.label,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Row(
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _ProgressRing(
+                      value: progress,
+                      size: 92,
+                      strokeWidth: 7,
+                      colors: [_purple(context), _green(context)],
+                      label: 'OF TARGET',
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _SummaryMetric(
-                            label: 'On track',
-                            value: '$onTrackCount / $fundCount',
+                          Text(
+                            'Total saved',
+                            style: TextStyle(
+                              color: context.textSecondary,
+                              fontSize: AppFontSizes.label,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _SummaryMetric(
-                            label: 'Monthly',
-                            value: Formatters.currency(monthlyRequired),
+                          const SizedBox(height: 4),
+                          AmountView(
+                            totalSaved,
+                            style: TextStyle(
+                              color: context.textPrimary,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1,
+                              height: 1,
+                            ),
+                            maskColor: context.textPrimary,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Target ${Formatters.currency(totalTarget)} · Remaining ${Formatters.currency(remaining)}',
+                            maxLines: 2,
+                            style: TextStyle(
+                              color: context.textSecondary,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                            ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SummaryMetric(
+                        label: 'On track',
+                        value: '$onTrackCount / $fundCount',
+                        icon: AppIcons.checkCircle,
+                        color: _green(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SummaryMetric(
+                        label: 'Monthly need',
+                        value: Formatters.currency(monthlyRequired),
+                        icon: AppIcons.calendar,
+                        color: _purple(context),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1893,43 +1970,62 @@ class _SummaryHeader extends StatelessWidget {
 }
 
 class _SummaryMetric extends StatelessWidget {
-  const _SummaryMetric({required this.label, required this.value});
+  const _SummaryMetric({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
 
   final String label;
   final String value;
+  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final isDark = _isDark(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: _isDark(context) ? const Color(0xFF17181B) : context.surfaceAlt,
-        border: Border.all(
-          color: _isDark(context)
-              ? const Color(0xFF1B1D20)
-              : context.border,
-        ),
-        borderRadius: BorderRadius.circular(10),
+        color: context.surface.withValues(alpha: isDark ? 0.35 : 0.72),
+        border: Border.all(color: context.border.withValues(alpha: 0.8)),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            label.toUpperCase(),
-            style: TextStyle(
-              color: context.textSecondary.withValues(alpha: 0.6),
-              fontSize: AppFontSizes.caption,
-              letterSpacing: 0.8,
-              fontWeight: FontWeight.w700,
-            ),
+          AppIconBadge(
+            icon: icon,
+            color: color,
+            size: 30,
+            iconSize: 15,
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              color: context.textPrimary,
-              fontSize: AppFontSizes.bodyLarge,
-              fontWeight: FontWeight.w700,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label.toUpperCase(),
+                  style: TextStyle(
+                    color: context.textSecondary.withValues(alpha: 0.7),
+                    fontSize: 9.5,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -2067,14 +2163,11 @@ class _UrgencyBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: _purple(context),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: context.background, size: 19),
+          AppIconBadge(
+            icon: icon,
+            color: _purple(context),
+            size: 38,
+            iconSize: 19,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2250,8 +2343,11 @@ class _GoalCard extends StatelessWidget {
     final status = _statusOf(goal);
     final remainingDays = goal.targetDate.difference(DateTime.now()).inDays;
     final requiredPerMonth = _requiredPerMonth(goal);
-    final icon = _goalIcon(goal);
-    final iconColor = _goalIconColor(goal);
+    final icon = CategoryIconResolver.iconForName(goal.category);
+    final iconColor = CategoryIconResolver.colorForName(
+      goal.category,
+      brightness: Theme.of(context).brightness,
+    );
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -2264,14 +2360,11 @@ class _GoalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: iconColor, size: 22),
+              CategoryIconBadge(
+                icon: icon,
+                color: iconColor,
+                size: 46,
+                iconSize: 22,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -2652,14 +2745,11 @@ class _CreateOptionTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: tint,
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: color, size: 21),
+            AppIconBadge(
+              icon: icon,
+              color: color,
+              size: 44,
+              iconSize: 21,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -2790,14 +2880,11 @@ class _MoreTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 18),
+              AppIconBadge(
+                icon: icon,
+                color: color,
+                size: 36,
+                iconSize: 18,
               ),
               const SizedBox(width: 12),
               Text(

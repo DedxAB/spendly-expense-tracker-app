@@ -13,6 +13,7 @@ import 'package:spendly/core/utils/amount_visibility.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/empty_transaction_illustration.dart';
 import 'package:spendly/core/widgets/transaction_row.dart';
@@ -844,14 +845,11 @@ class _SectionIconChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Icon(icon, color: tint, size: 20),
+    return AppIconBadge(
+      icon: icon,
+      color: tint,
+      size: 40,
+      iconSize: 20,
     );
   }
 }
@@ -963,14 +961,11 @@ class _TileIconChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(size * 0.32),
-      ),
-      child: Icon(icon, color: tint, size: iconSize),
+    return AppIconBadge(
+      icon: icon,
+      color: tint,
+      size: size,
+      iconSize: iconSize,
     );
   }
 }
