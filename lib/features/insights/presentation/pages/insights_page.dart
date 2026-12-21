@@ -14,6 +14,7 @@ import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
+import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/features/insights/domain/entities/expense_slice.dart';
@@ -33,12 +34,6 @@ const _kRedLight = Color(0xFFE03550);
 const _kPurpleLight = Color(0xFF7157D8);
 const _kBlueLight = Color(0xFF3D7FBF);
 
-const _kHeroInk = Color(0xFFF5F5F5);
-const _kHeroInkSoft = Color(0xFFA8AAAD);
-const _kHeroGreen = Color(0xFF3DD07B);
-const _kHeroAmber = Color(0xFFE8B830);
-const _kHeroRed = Color(0xFFFF6B78);
-
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
@@ -55,14 +50,6 @@ Color _blue(BuildContext context) => _isDark(context) ? _kBlue : _kBlueLight;
 
 Color _track(BuildContext context) =>
     _isDark(context) ? const Color(0xFF1C1E20) : const Color(0xFFEDEDEF);
-
-/// Currency without the trailing `.00` for compact editorial labels.
-String _money(num value) {
-  final formatted = Formatters.currency(value);
-  return formatted.endsWith('.00')
-      ? formatted.substring(0, formatted.length - 3)
-      : formatted;
-}
 
 class InsightsPage extends ConsumerWidget {
   const InsightsPage({super.key});
@@ -91,7 +78,8 @@ class InsightsPage extends ConsumerWidget {
     final income = (incomeExpense['income'] ?? 0).toDouble();
     final expense = (incomeExpense['expense'] ?? 0).toDouble();
     final prevExpense = ((prevIncomeExpense?['expense'] ?? 0).toDouble());
-    final distribution = distributionAsync.valueOrNull ?? const <ExpenseSlice>[];
+    final distribution =
+        distributionAsync.valueOrNull ?? const <ExpenseSlice>[];
     final previousDistribution =
         prevDistributionAsync.valueOrNull ?? const <ExpenseSlice>[];
     final trendPoints = trend.valueOrNull ?? const <InsightPoint>[];
@@ -156,10 +144,8 @@ class InsightsPage extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           paymentModeAsync.when(
-            data: (breakdown) => _PaymentMixCard(
-              breakdown: breakdown,
-              expense: expense,
-            ),
+            data: (breakdown) =>
+                _PaymentMixCard(breakdown: breakdown, expense: expense),
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
           ),
@@ -375,7 +361,9 @@ class _PeriodBar extends ConsumerWidget {
     final nextDate = isYearly
         ? DateTime(month.year + 1, 1, 1)
         : DateTime(month.year, month.month + 1, 1);
-    final canGoPrevious = previousDate.isAfter(earliest) || previousDate.isAtSameMomentAs(earliest);
+    final canGoPrevious =
+        previousDate.isAfter(earliest) ||
+        previousDate.isAtSameMomentAs(earliest);
     final canGoNext = !nextDate.isAfter(limit);
 
     void previous() {
@@ -486,9 +474,7 @@ class _PeriodBar extends ConsumerWidget {
           decoration: BoxDecoration(
             color: context.surface,
             borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(
-              color: context.border.withValues(alpha: 0.8),
-            ),
+            border: Border.all(color: context.border.withValues(alpha: 0.8)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -617,7 +603,6 @@ class _OverviewHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = _isDark(context);
     final now = DateTime.now();
     final isCurrentPeriod = isYearly
         ? month.year == now.year
@@ -640,21 +625,22 @@ class _OverviewHero extends StatelessWidget {
     final ratio = hasIncome ? (savings / income) * 100 : 0.0;
     final isOverspent = hasIncome && savings < 0;
     final savedColor = !hasIncome
-        ? _kHeroInkSoft
+        ? AppHeroColors.inkSoft
         : isOverspent
-        ? _kHeroRed
+        ? AppHeroColors.red
         : ratio >= 20
-        ? _kHeroGreen
-        : _kHeroAmber;
+        ? AppHeroColors.green
+        : AppHeroColors.amber;
     final savedText = !hasIncome
         ? 'No income logged this period'
         : isOverspent
-        ? 'Overspent ${_money(savings.abs())}'
-        : 'Saved ${_money(savings)} · ${ratio.toStringAsFixed(0)}% of income';
+        ? 'Overspent ${Formatters.currencyCompact(savings.abs())}'
+        : 'Saved ${Formatters.currencyCompact(savings)} · ${ratio.toStringAsFixed(0)}% of income';
 
     final hasBudget = budget > 0;
-    final comparedExpense =
-        isYearly && monthsElapsed > 0 ? expense / monthsElapsed : expense;
+    final comparedExpense = isYearly && monthsElapsed > 0
+        ? expense / monthsElapsed
+        : expense;
     final usage = hasBudget ? (comparedExpense / budget).clamp(0.0, 1.0) : 0.0;
     final remaining = budget - comparedExpense;
     final isOverBudget = hasBudget && comparedExpense > budget;
@@ -669,456 +655,276 @@ class _OverviewHero extends StatelessWidget {
         ? 'OVERVIEW · ${month.year}'
         : 'OVERVIEW · ${DateFormat('MMMM').format(month).toUpperCase()}';
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.12),
-            blurRadius: isDark ? 26 : 20,
-            offset: const Offset(0, 12),
+    return AppEditorialHero(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  eyebrow,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppHeroColors.inkSoft,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.3,
+                  ),
+                ),
+              ),
+              if (change.abs() >= 0.05) ...[
+                const SizedBox(width: 8),
+                AppHeroPill(
+                  label:
+                      '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)}%',
+                  color: change > 0 ? AppHeroColors.red : AppHeroColors.green,
+                  icon: change > 0
+                      ? AppIcons.trendingUp
+                      : AppIcons.trendingDown,
+                ),
+              ],
+            ],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: DecoratedBox(
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: AmountView(
+                    expense,
+                    formatter: Formatters.currencyCompact,
+                    style: const TextStyle(
+                      color: AppHeroColors.ink,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1.0,
+                      height: 1.05,
+                    ),
+                    maskColor: AppHeroColors.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Padding(
+                padding: EdgeInsets.only(bottom: 2),
+                child: Text(
+                  'spent',
+                  style: TextStyle(
+                    color: AppHeroColors.inkSoft,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Container(
+                width: 6,
+                height: 6,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF0A0B0C), Color(0xFF1A1C1E)],
+                  color: savedColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  savedText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: savedColor,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              top: -54,
-              right: -28,
-              child: IgnorePointer(
-                child: Container(
-                  width: 158,
-                  height: 158,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _kPurple.withValues(alpha: 0.18),
-                        _kPurple.withValues(alpha: 0),
-                      ],
-                    ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: AppHeroMetric.custom(
+                  label: 'INCOME',
+                  child: AmountView(
+                    income,
+                    formatter: Formatters.currencyCompact,
+                    style: _heroValueStyle,
+                    maskColor: AppHeroColors.ink,
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              bottom: -66,
-              left: -42,
-              child: IgnorePointer(
-                child: Container(
-                  width: 176,
-                  height: 176,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _kGreen.withValues(alpha: 0.13),
-                        _kGreen.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
+              Container(
+                width: 1,
+                height: 26,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                color: Colors.white.withValues(alpha: 0.1),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          eyebrow,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: _kHeroInkSoft,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.3,
-                          ),
-                        ),
-                      ),
-                      if (change.abs() >= 0.05) ...[
-                        const SizedBox(width: 8),
-                        _HeroDeltaPill(change: change),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+              Expanded(
+                child: AppHeroMetric.custom(
+                  label: 'BURN RATE',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: AmountView(
-                            expense,
-                            formatter: _money,
-                            style: const TextStyle(
-                              color: _kHeroInk,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.0,
-                              height: 1.05,
-                            ),
-                            maskColor: _kHeroInk,
-                          ),
+                        child: AmountView(
+                          rateValue,
+                          formatter: Formatters.currencyCompact,
+                          style: _heroValueStyle,
+                          maskColor: AppHeroColors.ink,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 2),
-                        child: Text(
-                          'spent',
-                          style: TextStyle(
-                            color: _kHeroInkSoft,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
+                      const SizedBox(width: 3),
+                      Text(
+                        rateLabel,
+                        style: const TextStyle(
+                          color: AppHeroColors.inkSoft,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Row(
+                ),
+              ),
+            ],
+          ),
+          if (hasBudget) ...[
+            const SizedBox(height: 12),
+            Container(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text(
+                  isYearly ? 'Budget · avg / mo' : 'Budget',
+                  style: const TextStyle(
+                    color: AppHeroColors.inkSoft,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  isOverBudget
+                      ? '${Formatters.currencyCompact(remaining.abs())} over'
+                      : '${Formatters.currencyCompact(remaining)} left',
+                  style: TextStyle(
+                    color: isOverBudget
+                        ? AppHeroColors.red
+                        : AppHeroColors.green,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            AppHeroProgressBar(
+              value: usage,
+              colors: isOverBudget
+                  ? [AppHeroColors.red, _kRed]
+                  : usage >= 0.8
+                  ? [AppHeroColors.amber, AppHeroColors.red]
+                  : [_kPurple, AppHeroColors.green],
+            ),
+            const SizedBox(height: 7),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${(usage * 100).toStringAsFixed(0)}% used',
+                  style: const TextStyle(
+                    color: AppHeroColors.inkSoft,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: savedColor,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          savedText,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: savedColor,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    height: 1,
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _HeroMetric(
-                          label: 'INCOME',
-                          child: AmountView(
-                            income,
-                            formatter: _money,
-                            style: _heroValueStyle,
-                            maskColor: _kHeroInk,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 26,
-                        margin: const EdgeInsets.symmetric(horizontal: 12),
-                        color: Colors.white.withValues(alpha: 0.1),
-                      ),
-                      Expanded(
-                        child: _HeroMetric(
-                          label: 'BURN RATE',
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: AmountView(
-                                  rateValue,
-                                  formatter: _money,
-                                  style: _heroValueStyle,
-                                  maskColor: _kHeroInk,
-                                ),
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                rateLabel,
-                                style: const TextStyle(
-                                  color: _kHeroInkSoft,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (hasBudget) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      height: 1,
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Text(
-                          isYearly ? 'Budget · avg / mo' : 'Budget',
-                          style: const TextStyle(
-                            color: _kHeroInkSoft,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          isOverBudget
-                              ? '${_money(remaining.abs())} over'
-                              : '${_money(remaining)} left',
-                          style: TextStyle(
-                            color: isOverBudget ? _kHeroRed : _kHeroGreen,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    _HeroProgressBar(
-                      value: usage,
-                      colors: isOverBudget
-                          ? [_kHeroRed, _kRed]
-                          : usage >= 0.8
-                          ? [_kHeroAmber, _kHeroRed]
-                          : [_kPurple, _kHeroGreen],
-                    ),
-                    const SizedBox(height: 7),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${(usage * 100).toStringAsFixed(0)}% used',
-                          style: const TextStyle(
-                            color: _kHeroInkSoft,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              if (projectedTotal > 0)
-                                Text(
-                                  isYearly
-                                      ? 'Projected EoY ${_money(projectedTotal)}'
-                                      : 'Projected ${_money(projectedTotal)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: _kHeroInkSoft,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              if (willExceed)
-                                Text(
-                                  'over by ${_money(projectedTotal - projectionBudget)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: _kHeroRed,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ] else if (projectedTotal > 0) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      height: 1,
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        const Text(
-                          'Projected',
-                          style: TextStyle(
-                            color: _kHeroInkSoft,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const Spacer(),
+                      if (projectedTotal > 0)
                         Text(
                           isYearly
-                              ? 'EoY ${_money(projectedTotal)}'
-                              : _money(projectedTotal),
+                              ? 'Projected EoY ${Formatters.currencyCompact(projectedTotal)}'
+                              : 'Projected ${Formatters.currencyCompact(projectedTotal)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: _kHeroInk,
-                            fontSize: 10,
+                            color: AppHeroColors.inkSoft,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      if (willExceed)
+                        Text(
+                          'over by ${Formatters.currencyCompact(projectedTotal - projectionBudget)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppHeroColors.red,
+                            fontSize: 9.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ] else if (projectedTotal > 0) ...[
+            const SizedBox(height: 12),
+            Container(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Text(
+                  'Projected',
+                  style: TextStyle(
+                    color: AppHeroColors.inkSoft,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  isYearly
+                      ? 'EoY ${Formatters.currencyCompact(projectedTotal)}'
+                      : Formatters.currencyCompact(projectedTotal),
+                  style: const TextStyle(
+                    color: AppHeroColors.ink,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
 const _heroValueStyle = TextStyle(
-  color: _kHeroInk,
+  color: AppHeroColors.ink,
   fontSize: 12.5,
   fontWeight: FontWeight.w600,
   letterSpacing: -0.1,
 );
-
-class _HeroMetric extends StatelessWidget {
-  const _HeroMetric({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: _kHeroInkSoft,
-            fontSize: 8,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.9,
-          ),
-        ),
-        const SizedBox(height: 3),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: child,
-        ),
-      ],
-    );
-  }
-}
-
-class _HeroDeltaPill extends StatelessWidget {
-  const _HeroDeltaPill({required this.change});
-
-  final double change;
-
-  @override
-  Widget build(BuildContext context) {
-    final up = change > 0;
-    final color = up ? _kHeroRed : _kHeroGreen;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: color.withValues(alpha: 0.24)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            up ? AppIcons.trendingUp : AppIcons.trendingDown,
-            size: 11,
-            color: color,
-          ),
-          const SizedBox(width: 3),
-          Text(
-            '${up ? '+' : ''}${change.toStringAsFixed(1)}%',
-            style: TextStyle(
-              color: color,
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroProgressBar extends StatelessWidget {
-  const _HeroProgressBar({required this.value, required this.colors});
-
-  final double value;
-  final List<Color> colors;
-
-  @override
-  Widget build(BuildContext context) {
-    final progress = value.clamp(0.0, 1.0).toDouble();
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.pill),
-      child: SizedBox(
-        height: 6,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: Colors.white.withValues(alpha: 0.1)),
-            if (progress > 0)
-              FractionallySizedBox(
-                widthFactor: progress,
-                alignment: Alignment.centerLeft,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: colors,
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // ── Where it went (donut + legend) ────────────────────────────
 
@@ -1196,7 +1002,9 @@ List<_DonutSlice> _buildDonutSlices(
       label: 'Other',
       total: restTotal,
       previous: restPrevious,
-      color: _isDark(context) ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+      color: _isDark(context)
+          ? const Color(0xFF64748B)
+          : const Color(0xFF94A3B8),
       isOther: true,
     ),
   ];
@@ -1273,15 +1081,9 @@ class _WhereItWent extends StatelessWidget {
               child: _DonutChart(slices: slices, total: totalExpense),
             ),
             const SizedBox(height: 14),
-            Container(
-              height: 1,
-              color: context.border.withValues(alpha: 0.55),
-            ),
+            Container(height: 1, color: context.border.withValues(alpha: 0.55)),
             for (var i = 0; i < slices.length; i++) ...[
-              _CategoryLegendRow(
-                slice: slices[i],
-                total: totalExpense,
-              ),
+              _CategoryLegendRow(slice: slices[i], total: totalExpense),
               if (i < slices.length - 1)
                 Padding(
                   padding: const EdgeInsets.only(left: 44),
@@ -1397,7 +1199,7 @@ class _DonutChart extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: AmountView(
                         total,
-                        formatter: _money,
+                        formatter: Formatters.currencyCompact,
                         style: TextStyle(
                           color: context.textPrimary,
                           fontSize: 15.5,
@@ -1569,7 +1371,7 @@ class _CategoryLegendRow extends StatelessWidget {
           const SizedBox(width: 8),
           AmountView(
             slice.total,
-            formatter: _money,
+            formatter: Formatters.currencyCompact,
             textAlign: TextAlign.right,
             style: TextStyle(
               color: context.textPrimary,
@@ -1659,10 +1461,7 @@ class _RhythmCard extends StatelessWidget {
               child: Center(
                 child: Text(
                   'Trend unavailable',
-                  style: TextStyle(
-                    color: context.textSecondary,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: context.textSecondary, fontSize: 11),
                 ),
               ),
             ),
@@ -1709,11 +1508,9 @@ class _RhythmCard extends StatelessWidget {
                           label: isYearly ? 'PEAK MONTH' : 'PEAK WEEK',
                           valueWidget: AmountView(
                             built
-                                .reduce(
-                                  (a, b) => a.value >= b.value ? a : b,
-                                )
+                                .reduce((a, b) => a.value >= b.value ? a : b)
                                 .value,
-                            formatter: _money,
+                            formatter: Formatters.currencyCompact,
                             style: TextStyle(
                               color: context.textPrimary,
                               fontSize: 12.5,
@@ -1850,7 +1647,8 @@ class _SnapshotTile extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: valueWidget ??
+            child:
+                valueWidget ??
                 Text(
                   value!,
                   style: TextStyle(
@@ -2107,7 +1905,7 @@ class _TrendChart extends StatelessWidget {
       textAlign: TextAlign.left,
       children: [
         TextSpan(
-          text: '${_money(point.value)} spent\n',
+          text: '${Formatters.currencyCompact(point.value)} spent\n',
           style: TextStyle(
             color: context.textPrimary,
             fontSize: 12.5,
@@ -2115,7 +1913,8 @@ class _TrendChart extends StatelessWidget {
           ),
         ),
         TextSpan(
-          text: '${point.periodLabel} · ${_money(average)}/day',
+          text:
+              '${point.periodLabel} · ${Formatters.currencyCompact(average)}/day',
           style: TextStyle(
             color: context.textSecondary,
             fontSize: 9.5,
@@ -2192,9 +1991,24 @@ class _PaymentMixCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = <_PayEntry>[
-      _PayEntry('UPI', breakdown['upi'] ?? 0, _purple(context), AppIcons.smartphone),
-      _PayEntry('Card', breakdown['card'] ?? 0, _blue(context), AppIcons.creditCard),
-      _PayEntry('Cash', breakdown['cash'] ?? 0, _green(context), AppIcons.banknote),
+      _PayEntry(
+        'UPI',
+        breakdown['upi'] ?? 0,
+        _purple(context),
+        AppIcons.smartphone,
+      ),
+      _PayEntry(
+        'Card',
+        breakdown['card'] ?? 0,
+        _blue(context),
+        AppIcons.creditCard,
+      ),
+      _PayEntry(
+        'Cash',
+        breakdown['cash'] ?? 0,
+        _green(context),
+        AppIcons.banknote,
+      ),
     ].where((e) => e.percent > 0.5).toList(growable: false);
 
     if (entries.isEmpty || expense <= 0) return const SizedBox.shrink();
@@ -2323,7 +2137,9 @@ List<_Signal> _buildSignals(
   final signals = <_Signal>[];
   final periodWord = isYearly ? 'year' : 'month';
   final now = DateTime.now();
-  final monthsElapsed = isYearly ? (month.year == now.year ? now.month : 12) : 1;
+  final monthsElapsed = isYearly
+      ? (month.year == now.year ? now.month : 12)
+      : 1;
   final projectedTotal = isYearly
       ? (monthsElapsed <= 0 ? 0.0 : (expense / monthsElapsed) * 12)
       : projected;
@@ -2358,7 +2174,7 @@ List<_Signal> _buildSignals(
           color: _red(context),
           text:
               'On pace to exceed budget by '
-              '${_money(projectedTotal - projectionBudget)}.',
+              '${Formatters.currencyCompact(projectedTotal - projectionBudget)}.',
         ),
       );
     } else {
@@ -2368,7 +2184,7 @@ List<_Signal> _buildSignals(
           color: _green(context),
           text:
               'On pace to finish '
-              '${_money(projectionBudget - projectedTotal)} under budget.',
+              '${Formatters.currencyCompact(projectionBudget - projectedTotal)} under budget.',
         ),
       );
     }
@@ -2398,7 +2214,7 @@ List<_Signal> _buildSignals(
           icon: AppIcons.piggyBank,
           color: _red(context),
           text:
-              'Spending is ${_money(savings.abs())} above income '
+              'Spending is ${Formatters.currencyCompact(savings.abs())} above income '
               'this $periodWord.',
         ),
       );
@@ -2427,7 +2243,7 @@ List<_Signal> _buildSignals(
             color: _amber(context),
             text:
                 'Peak ${isYearly ? 'month' : 'week'} was '
-                '${peak.label} at ${_money(peak.value)}.',
+                '${peak.label} at ${Formatters.currencyCompact(peak.value)}.',
           ),
         );
       }

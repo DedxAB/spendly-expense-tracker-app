@@ -16,6 +16,7 @@ import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/widgets/app_avatar.dart';
+import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
@@ -136,7 +137,8 @@ class SettingsPage extends ConsumerWidget {
     final lastLocalBackup = cloud?.lastBackupAt;
     final backupDate = backupInfo.exportedAt;
     final localDeviceId = await cloudController.getDeviceId();
-    final isDifferentDevice = localDeviceId != null &&
+    final isDifferentDevice =
+        localDeviceId != null &&
         backupInfo.sourceDeviceId != null &&
         backupInfo.sourceDeviceId != localDeviceId;
 
@@ -177,8 +179,9 @@ class SettingsPage extends ConsumerWidget {
                 _RestoreInfoRow(
                   label: 'Your last backup',
                   value: lastLocalBackup != null
-                      ? DateFormat('dd MMM yyyy, hh:mm a')
-                          .format(lastLocalBackup)
+                      ? DateFormat(
+                          'dd MMM yyyy, hh:mm a',
+                        ).format(lastLocalBackup)
                       : 'Never',
                   icon: Icons.history,
                 ),
@@ -203,8 +206,11 @@ class SettingsPage extends ConsumerWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.shield_outlined,
-                          color: const Color(0xFF2F6F46), size: 20),
+                      Icon(
+                        Icons.shield_outlined,
+                        color: const Color(0xFF2F6F46),
+                        size: 20,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -228,15 +234,12 @@ class SettingsPage extends ConsumerWidget {
                   decoration: BoxDecoration(
                     color: infoColor.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: infoColor.withValues(alpha: 0.2),
-                    ),
+                    border: Border.all(color: infoColor.withValues(alpha: 0.2)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline,
-                          color: infoColor, size: 20),
+                      Icon(Icons.info_outline, color: infoColor, size: 20),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -274,13 +277,19 @@ class SettingsPage extends ConsumerWidget {
       await cloudController.restoreFromDrive();
       await cloudController.refresh();
       if (!context.mounted) return true;
-      showAppToast(context, 'Restore completed successfully.',
-          style: AppToastStyle.success);
+      showAppToast(
+        context,
+        'Restore completed successfully.',
+        style: AppToastStyle.success,
+      );
       return true;
     } catch (_) {
       if (!context.mounted) return false;
-      showAppToast(context, 'Restore failed. Please try again.',
-          style: AppToastStyle.error);
+      showAppToast(
+        context,
+        'Restore failed. Please try again.',
+        style: AppToastStyle.error,
+      );
       return false;
     }
   }
@@ -487,7 +496,8 @@ class SettingsPage extends ConsumerWidget {
             onBackupNow: () {
               _runCloudAction(
                 context,
-                () => ref.read(cloudSyncControllerProvider.notifier).backupNow(),
+                () =>
+                    ref.read(cloudSyncControllerProvider.notifier).backupNow(),
                 successMessage: 'Backup completed successfully.',
                 failureMessage: 'Backup failed. Please try again.',
               );
@@ -678,29 +688,35 @@ class SettingsPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(
-                  child: Container(
-                    width: 64,
-                    height: 4,
-                    color: context.border,
-                  ),
+                  child: Container(width: 64, height: 4, color: context.border),
                 ),
                 const SizedBox(height: AppSpacing.smPlus),
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Account', style: Theme.of(context).textTheme.titleMedium),
+                      child: Text(
+                        'Account',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: Icon(AppIcons.close, color: context.textPrimary, size: 28),
+                      icon: Icon(
+                        AppIcons.close,
+                        color: context.textPrimary,
+                        size: 28,
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                  Text(
-                    'Update your primary profile details.',
-                    style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.label),
+                Text(
+                  'Update your primary profile details.',
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: AppFontSizes.label,
                   ),
+                ),
                 const SizedBox(height: AppSpacing.smPlus),
                 _SheetLabeledField(
                   label: 'Name',
@@ -805,7 +821,9 @@ class SettingsPage extends ConsumerWidget {
                     await tempFile.writeAsString(payload, flush: true);
                     await SharePlus.instance.share(
                       ShareParams(
-                        files: [XFile(tempFile.path, mimeType: 'application/json')],
+                        files: [
+                          XFile(tempFile.path, mimeType: 'application/json'),
+                        ],
                         subject: 'Spendly Backup',
                         text: 'Spendly data backup - $fileName',
                       ),
@@ -906,7 +924,10 @@ class SettingsPage extends ConsumerWidget {
                     alignLabelWithHint: true,
                     contentPadding: EdgeInsets.all(12),
                   ),
-                  style: const TextStyle(fontSize: AppFontSizes.body, fontFamily: 'monospace'),
+                  style: const TextStyle(
+                    fontSize: AppFontSizes.body,
+                    fontFamily: 'monospace',
+                  ),
                 ),
               ),
             ],
@@ -924,12 +945,18 @@ class SettingsPage extends ConsumerWidget {
                 await ref.read(settingsRepositoryProvider).importJson(raw);
                 if (!dialogContext.mounted) return;
                 Navigator.pop(dialogContext);
-                showAppToast(context, 'Import completed',
-                    style: AppToastStyle.success);
+                showAppToast(
+                  context,
+                  'Import completed',
+                  style: AppToastStyle.success,
+                );
               } catch (e) {
                 if (!dialogContext.mounted) return;
-                showAppToast(context, 'Import failed: $e',
-                    style: AppToastStyle.error);
+                showAppToast(
+                  context,
+                  'Import failed: $e',
+                  style: AppToastStyle.error,
+                );
               }
             },
           ),
@@ -966,8 +993,11 @@ class SettingsPage extends ConsumerWidget {
       context.go('/onboarding/profile');
     } catch (_) {
       if (!context.mounted) return;
-      showAppToast(context, 'Erase failed. Please try again.',
-          style: AppToastStyle.error);
+      showAppToast(
+        context,
+        'Erase failed. Please try again.',
+        style: AppToastStyle.error,
+      );
     }
   }
 }
@@ -1010,257 +1040,102 @@ class _ProfileHero extends StatelessWidget {
   final DateTime? lastBackupAt;
   final VoidCallback onTap;
 
-  static const _ink = Color(0xFFF5F5F5);
-  static const _inkSoft = Color(0xFFA8AAAD);
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final countLabel = transactionCount == null
-        ? '—'
+        ? 'â€”'
         : NumberFormat.compact().format(transactionCount);
     final sinceLabel = trackingSince == null
-        ? '—'
+        ? 'â€”'
         : DateFormat('MMM yyyy').format(trackingSince!);
 
-    return GestureDetector(
+    return AppEditorialHero(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.12),
-              blurRadius: isDark ? 26 : 20,
-              offset: const Offset(0, 12),
-            ),
-          ],
+      glows: const [
+        AppHeroGlow(
+          color: AppHeroColors.green,
+          alpha: 0.17,
+          size: 158,
+          top: -54,
+          right: -28,
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(26),
-          child: Stack(
+        AppHeroGlow(
+          color: AppHeroColors.purple,
+          alpha: 0.15,
+          size: 176,
+          bottom: -66,
+          left: -42,
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF0A0B0C), Color(0xFF1A1C1E)],
-                    ),
-                  ),
-                ),
+              AppAvatar(
+                imageUrl: imageUrl,
+                size: 58,
+                borderColor: Colors.white.withValues(alpha: 0.16),
+                shadow: true,
               ),
-              Positioned(
-                top: -54,
-                right: -28,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 158,
-                    height: 158,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          AppColors.homeAccentGreen.withValues(alpha: 0.17),
-                          AppColors.homeAccentGreen.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -66,
-                left: -42,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 176,
-                    height: 176,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          AppColors.homeAccentPurple.withValues(alpha: 0.15),
-                          AppColors.homeAccentPurple.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              const SizedBox(width: 12),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        AppAvatar(
-                          imageUrl: imageUrl,
-                          size: 58,
-                          borderColor: Colors.white.withValues(alpha: 0.16),
-                          shadow: true,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: _ink,
-                                  fontSize: 18.5,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: -0.3,
-                                  height: 1.15,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                email ?? 'Personal account',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: _inkSoft,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const _EditChip(),
-                      ],
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppHeroColors.ink,
+                        fontSize: 18.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.3,
+                        height: 1.15,
+                      ),
                     ),
-                    const SizedBox(height: 14),
-                    Container(
-                      height: 1,
-                      color: Colors.white.withValues(alpha: 0.08),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _HeroMetric(
-                            label: 'ENTRIES',
-                            value: countLabel,
-                          ),
-                        ),
-                        const _HeroDivider(),
-                        Expanded(
-                          child: _HeroMetric(
-                            label: 'SINCE',
-                            value: sinceLabel,
-                          ),
-                        ),
-                        const _HeroDivider(),
-                        Expanded(
-                          child: _HeroMetric(
-                            label: 'BACKUP',
-                            value: _backupLabel(lastBackupAt),
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 3),
+                    Text(
+                      email ?? 'Personal account',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppHeroColors.inkSoft,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              const AppHeroActionChip(label: 'EDIT', icon: AppIcons.edit),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _EditChip extends StatelessWidget {
-  const _EditChip();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-      ),
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(AppIcons.edit, size: 11, color: _ProfileHero._ink),
-          SizedBox(width: 4),
-          Text(
-            'EDIT',
-            style: TextStyle(
-              color: _ProfileHero._ink,
-              fontSize: 8,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.9,
-            ),
+          const SizedBox(height: 14),
+          const AppHeroHairline(verticalMargin: 0),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: AppHeroMetric(label: 'ENTRIES', value: countLabel),
+              ),
+              const AppHeroDivider(),
+              Expanded(
+                child: AppHeroMetric(label: 'SINCE', value: sinceLabel),
+              ),
+              const AppHeroDivider(),
+              Expanded(
+                child: AppHeroMetric(
+                  label: 'BACKUP',
+                  value: _backupLabel(lastBackupAt),
+                ),
+              ),
+            ],
           ),
         ],
       ),
-    );
-  }
-}
-
-class _HeroMetric extends StatelessWidget {
-  const _HeroMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: _ProfileHero._inkSoft,
-            fontSize: 8,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.9,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: _ProfileHero._ink,
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeroDivider extends StatelessWidget {
-  const _HeroDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 24,
-      margin: const EdgeInsets.symmetric(horizontal: 12),
-      color: Colors.white.withValues(alpha: 0.1),
     );
   }
 }
@@ -1348,11 +1223,7 @@ class _SettingsCard extends StatelessWidget {
 }
 
 class _IconBadge extends StatelessWidget {
-  const _IconBadge({
-    required this.icon,
-    required this.color,
-    this.size = 34,
-  });
+  const _IconBadge({required this.icon, required this.color, this.size = 34});
 
   final IconData icon;
   final Color color;
@@ -1636,9 +1507,7 @@ class _ShortcutTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: color.withValues(alpha: 0.22),
-                      ),
+                      border: Border.all(color: color.withValues(alpha: 0.22)),
                     ),
                     child: Icon(icon, size: 16, color: color),
                   ),
@@ -1701,7 +1570,7 @@ class _CloudSyncCard extends StatelessWidget {
         : AppColors.homeAccentGreen;
     final backupLabel = lastBackupAt == null
         ? 'No backup yet'
-        : 'Last backup · ${DateFormat('d MMM, h:mm a').format(lastBackupAt!)}';
+        : 'Last backup Â· ${DateFormat('d MMM, h:mm a').format(lastBackupAt!)}';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -2004,7 +1873,7 @@ class _VersionFooter extends ConsumerWidget {
           const _FooterDot(),
           _FooterLink(
             label: update.isLoading
-                ? 'Checking…'
+                ? 'Checkingâ€¦'
                 : hasUpdate
                 ? 'Update to ${info!.latestVersion}'
                 : 'Check for updates',
@@ -2083,7 +1952,6 @@ class _FooterLink extends StatelessWidget {
     );
   }
 }
-
 
 class _SheetLabeledField extends StatelessWidget {
   const _SheetLabeledField({
@@ -2170,4 +2038,3 @@ class _RestoreInfoRow extends StatelessWidget {
     );
   }
 }
-

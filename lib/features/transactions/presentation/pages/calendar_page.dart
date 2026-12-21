@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
+import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/transaction_row.dart';
 import 'package:spendly/features/categories/domain/entities/category_entity.dart';
@@ -89,8 +89,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           tx.date.month != _displayMonth.month) {
         continue;
       }
-      expenseByDay[tx.date.day] =
-          (expenseByDay[tx.date.day] ?? 0) + tx.amount;
+      expenseByDay[tx.date.day] = (expenseByDay[tx.date.day] ?? 0) + tx.amount;
     }
 
     final monthlyTotal = expenseByDay.values.fold<double>(
@@ -274,23 +273,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
   }
 }
 
-/// Compact `1.3k` / `12k` / `1.2L` figure used inside the calendar cells and
-/// the month metrics. Keeps dense numbers from wrapping.
-String _compactAmount(double amount) {
-  if (amount >= 100000) {
-    final value = amount / 100000;
-    return '${value.toStringAsFixed(value >= 10 ? 0 : 1)}L';
-  }
-  if (amount >= 1000) {
-    final value = amount / 1000;
-    return '${value.toStringAsFixed(value >= 10 ? 0 : 1)}k';
-  }
-  return amount.toStringAsFixed(0);
-}
-
-String _heroCurrency(double amount) =>
-    '${AppConstants.currencySymbol}${_compactAmount(amount)}';
-
 class _MonthHero extends StatelessWidget {
   const _MonthHero({
     required this.month,
@@ -314,243 +296,134 @@ class _MonthHero extends StatelessWidget {
   final VoidCallback onNext;
   final VoidCallback onToday;
 
-  static const _ink = Color(0xFFF5F5F5);
-  static const _inkSoft = Color(0xFFA8AAAD);
-
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.26 : 0.13),
-            blurRadius: isDark ? 28 : 22,
-            offset: const Offset(0, 12),
+    return AppEditorialHero(
+      padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
+      glows: const [
+        AppHeroGlow(
+          color: AppHeroColors.green,
+          alpha: 0.18,
+          size: 168,
+          top: -52,
+          right: -30,
+        ),
+        AppHeroGlow(
+          color: AppHeroColors.purple,
+          alpha: 0.16,
+          size: 180,
+          bottom: -64,
+          left: -40,
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  DateFormat('MMMM yyyy').format(month),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppHeroColors.ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              if (!isCurrentMonth) ...[
+                _TodayChip(onTap: onToday),
+                const SizedBox(width: 8),
+              ],
+              _MonthNavButton(
+                icon: AppIcons.chevronLeft,
+                semanticLabel: 'Previous month',
+                onTap: onPrev,
+              ),
+              const SizedBox(width: 6),
+              _MonthNavButton(
+                icon: AppIcons.chevronRight,
+                semanticLabel: 'Next month',
+                onTap: onNext,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Container(
+                width: 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.homeAccentGreen.withValues(
+                    alpha: spendingDays == 0 ? 0.35 : 1,
+                  ),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'SPENT THIS MONTH',
+                style: TextStyle(
+                  color: AppHeroColors.inkSoft,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AmountView(
+              spent,
+              style: const TextStyle(
+                color: AppHeroColors.ink,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -1,
+                height: 1,
+              ),
+              maskColor: AppHeroColors.ink,
+              maxLines: 1,
+            ),
+          ),
+          const SizedBox(height: 15),
+          Row(
+            children: [
+              Expanded(
+                child: AppHeroMetric(
+                  label: 'SPEND DAYS',
+                  value: spendingDays == 0 ? '—' : '$spendingDays',
+                ),
+              ),
+              const AppHeroDivider(),
+              Expanded(
+                child: AppHeroMetric(
+                  label: 'DAILY AVG',
+                  value: spendingDays == 0
+                      ? '—'
+                      : Formatters.compactCurrency(averagePerDay),
+                ),
+              ),
+              const AppHeroDivider(),
+              Expanded(
+                child: AppHeroMetric(
+                  label: 'PEAK DAY',
+                  value: peakDay == 0
+                      ? '—'
+                      : Formatters.compactCurrency(peakDay),
+                ),
+              ),
+            ],
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(26),
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF0A0B0C), Color(0xFF1A1C1E)],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: -52,
-              right: -30,
-              child: IgnorePointer(
-                child: Container(
-                  width: 168,
-                  height: 168,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        AppColors.homeAccentGreen.withValues(alpha: 0.18),
-                        AppColors.homeAccentGreen.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -64,
-              left: -40,
-              child: IgnorePointer(
-                child: Container(
-                  width: 180,
-                  height: 180,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        AppColors.homeAccentPurple.withValues(alpha: 0.16),
-                        AppColors.homeAccentPurple.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 14, 14, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          DateFormat('MMMM yyyy').format(month),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: _ink,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                      ),
-                      if (!isCurrentMonth) ...[
-                        _TodayChip(onTap: onToday),
-                        const SizedBox(width: 8),
-                      ],
-                      _MonthNavButton(
-                        icon: AppIcons.chevronLeft,
-                        semanticLabel: 'Previous month',
-                        onTap: onPrev,
-                      ),
-                      const SizedBox(width: 6),
-                      _MonthNavButton(
-                        icon: AppIcons.chevronRight,
-                        semanticLabel: 'Next month',
-                        onTap: onNext,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: AppColors.homeAccentGreen.withValues(
-                            alpha: spendingDays == 0 ? 0.35 : 1,
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        'SPENT THIS MONTH',
-                        style: TextStyle(
-                          color: _inkSoft,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: AmountView(
-                      spent,
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -1,
-                        height: 1,
-                      ),
-                      maskColor: _ink,
-                      maxLines: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _HeroMetric(
-                          label: 'SPEND DAYS',
-                          value: spendingDays == 0 ? '—' : '$spendingDays',
-                        ),
-                      ),
-                      const _HeroDivider(),
-                      Expanded(
-                        child: _HeroMetric(
-                          label: 'DAILY AVG',
-                          value: spendingDays == 0
-                              ? '—'
-                              : _heroCurrency(averagePerDay),
-                        ),
-                      ),
-                      const _HeroDivider(),
-                      Expanded(
-                        child: _HeroMetric(
-                          label: 'PEAK DAY',
-                          value: peakDay == 0 ? '—' : _heroCurrency(peakDay),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroMetric extends StatelessWidget {
-  const _HeroMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: _MonthHero._inkSoft,
-            fontSize: 8,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.9,
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            color: _MonthHero._ink,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.1,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HeroDivider extends StatelessWidget {
-  const _HeroDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 24,
-      margin: const EdgeInsets.symmetric(horizontal: 12),
-      color: Colors.white.withValues(alpha: 0.1),
     );
   }
 }
@@ -573,7 +446,7 @@ class _TodayChip extends StatelessWidget {
           child: Text(
             'TODAY',
             style: TextStyle(
-              color: _MonthHero._ink,
+              color: AppHeroColors.ink,
               fontSize: 8.5,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
@@ -610,7 +483,7 @@ class _MonthNavButton extends StatelessWidget {
           child: SizedBox(
             width: 32,
             height: 32,
-            child: Icon(icon, size: 17, color: _MonthHero._ink),
+            child: Icon(icon, size: 17, color: AppHeroColors.ink),
           ),
         ),
       ),
@@ -706,7 +579,9 @@ class _MonthGrid extends StatelessWidget {
                   : 0.0;
               final hasSpend = spend > 0;
               final intensity = hasSpend && maxDailySpend > 0
-                  ? math.sqrt((spend / maxDailySpend).clamp(0.0, 1.0).toDouble())
+                  ? math.sqrt(
+                      (spend / maxDailySpend).clamp(0.0, 1.0).toDouble(),
+                    )
                   : 0.0;
 
               final fill = isSelected
@@ -781,7 +656,10 @@ class _MonthGrid extends StatelessWidget {
                               if (hasSpend) ...[
                                 const SizedBox(height: 2),
                                 Text(
-                                  _compactAmount(spend),
+                                  Formatters.compactCurrency(
+                                    spend,
+                                    withSymbol: false,
+                                  ),
                                   style: TextStyle(
                                     color: amountColor,
                                     fontSize: 9,
@@ -1037,8 +915,7 @@ class _CategorySplit extends StatelessWidget {
           spacing: 14,
           runSpacing: 7,
           children: [
-            for (final slice in visible)
-              _SliceLegend(slice: slice),
+            for (final slice in visible) _SliceLegend(slice: slice),
             if (overflowCount > 0)
               Text(
                 '+$overflowCount more',
@@ -1068,10 +945,7 @@ class _SliceLegend extends StatelessWidget {
         Container(
           width: 5,
           height: 5,
-          decoration: BoxDecoration(
-            color: slice.color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: slice.color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
         ConstrainedBox(
@@ -1089,7 +963,7 @@ class _SliceLegend extends StatelessWidget {
         ),
         const SizedBox(width: 5),
         Text(
-          _heroCurrency(slice.amount),
+          Formatters.compactCurrency(slice.amount),
           style: TextStyle(
             color: context.textPrimary,
             fontSize: 10,
