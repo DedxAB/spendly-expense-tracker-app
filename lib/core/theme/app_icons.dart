@@ -71,6 +71,7 @@ class AppIcons {
   static const monitor = LucideIcons.monitor;
   static const moon = LucideIcons.moon;
   static const sun = LucideIcons.sun;
+  static const mono = LucideIcons.contrast;
   static const activity = LucideIcons.activity;
   static const banknote = LucideIcons.banknote;
   static const chartPie = LucideIcons.chartPie;

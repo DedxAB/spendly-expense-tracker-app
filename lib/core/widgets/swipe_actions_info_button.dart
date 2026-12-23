@@ -29,17 +29,14 @@ class SwipeActionsInfoButton extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
       onPressed: () => _showSheet(context),
-      icon: Icon(
-        Icons.info_outline,
-        size: 18,
-        color: context.textSecondary,
-      ),
+      icon: Icon(Icons.info_outline, size: 18, color: context.textSecondary),
     );
   }
 
   void _showSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
       showDragHandle: false,
@@ -54,58 +51,58 @@ class SwipeActionsInfoButton extends StatelessWidget {
             ),
             child: SingleChildScrollView(
               child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: AppTypography.sectionTitle(sheetContext),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: AppTypography.sectionTitle(sheetContext),
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(sheetContext),
-                      icon: const Icon(Icons.close, size: 18),
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 32,
-                        minHeight: 32,
+                      IconButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close, size: 18),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  message,
-                  style: TextStyle(
-                    color: context.textSecondary,
-                    fontSize: AppFontSizes.body,
-                    height: 1.4,
+                    ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _SwipeHintRow(
-                  color: AppColors.income,
-                  background: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.incomeTintBg
-                      : const Color(0xFFE6F7E6),
-                  icon: AppIcons.edit,
-                  text: leftActionLabel,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _SwipeHintRow(
-                  color: AppColors.expense,
-                  background: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.expenseTintBg
-                      : const Color(0xFFFDE8E8),
-                  icon: AppIcons.trash,
-                  text: rightActionLabel,
-                ),
-              ],
-            ),
+                  const SizedBox(height: 8),
+                  Text(
+                    message,
+                    style: TextStyle(
+                      color: context.textSecondary,
+                      fontSize: AppFontSizes.body,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _SwipeHintRow(
+                    color: AppColors.income,
+                    background: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.incomeTintBg
+                        : const Color(0xFFE6F7E6),
+                    icon: AppIcons.edit,
+                    text: leftActionLabel,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _SwipeHintRow(
+                    color: AppColors.expense,
+                    background: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.expenseTintBg
+                        : const Color(0xFFFDE8E8),
+                    icon: AppIcons.trash,
+                    text: rightActionLabel,
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -150,10 +147,10 @@ class _SwipeHintRow extends StatelessWidget {
             child: Text(
               text,
               style: TextStyle(
-                        color: context.textPrimary,
-                        fontSize: AppFontSizes.bodyLarge,
-                        fontWeight: FontWeight.w600,
-                      ),
+                color: context.textPrimary,
+                fontSize: AppFontSizes.bodyLarge,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

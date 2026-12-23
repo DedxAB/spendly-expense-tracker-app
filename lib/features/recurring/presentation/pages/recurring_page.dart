@@ -13,6 +13,7 @@ import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_glass_fab.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
 import 'package:spendly/features/categories/data/repositories/categories_repository_impl.dart';
@@ -316,13 +317,9 @@ class RecurringPage extends ConsumerWidget {
         title: 'Recurring',
         onLeadingTap: () => Navigator.of(context).maybePop(),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: AppGlassFab(
+        tooltip: 'Add recurring',
         onPressed: () => _openAddDialog(context, ref),
-        backgroundColor: context.textPrimary,
-        foregroundColor: context.background,
-        elevation: 0,
-        shape: const CircleBorder(),
-        child: const Icon(AppIcons.plus, size: 36),
       ),
       body: rules.when(
         data: (items) {
@@ -366,7 +363,7 @@ class RecurringPage extends ConsumerWidget {
                     'Rules',
                     style: TextStyle(
                       color: context.textPrimary,
-                      fontSize: 18,
+                      fontSize: AppFontSizes.heading,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.3,
                     ),
@@ -389,7 +386,7 @@ class RecurringPage extends ConsumerWidget {
                         '${items.length}',
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: 10,
+                          fontSize: AppFontSizes.caption,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -650,7 +647,7 @@ class _RecurringHero extends StatelessWidget {
             'Monthly commitment',
             style: TextStyle(
               color: AppHeroColors.inkSoft,
-              fontSize: 10.5,
+              fontSize: AppFontSizes.captionPlus,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -663,7 +660,7 @@ class _RecurringHero extends StatelessWidget {
               formatter: Formatters.currencyCompact,
               style: const TextStyle(
                 color: AppHeroColors.ink,
-                fontSize: 32,
+                fontSize: AppFontSizes.hero,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.9,
                 height: 1.05,
@@ -676,7 +673,7 @@ class _RecurringHero extends StatelessWidget {
             'Estimated from your active rules',
             style: TextStyle(
               color: AppHeroColors.inkSoft.withValues(alpha: 0.8),
-              fontSize: 10.5,
+              fontSize: AppFontSizes.captionPlus,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -705,7 +702,7 @@ class _RecurringHero extends StatelessWidget {
                     formatter: Formatters.compactCurrency,
                     style: const TextStyle(
                       color: AppHeroColors.ink,
-                      fontSize: 13,
+                      fontSize: AppFontSizes.body,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.1,
                     ),
@@ -844,7 +841,7 @@ class _RecurringRuleCard extends StatelessWidget {
                         style: TextStyle(
                           color: amountColor,
                           fontWeight: FontWeight.w700,
-                          fontSize: 14.5,
+                          fontSize: AppFontSizes.bodyLargePlus,
                           letterSpacing: -0.2,
                         ),
                       ),
@@ -855,7 +852,7 @@ class _RecurringRuleCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: 10.5,
+                          fontSize: AppFontSizes.captionPlus,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -868,7 +865,7 @@ class _RecurringRuleCard extends StatelessWidget {
                   formatter: Formatters.currencyCompact,
                   style: TextStyle(
                     color: amountColor,
-                    fontSize: 15,
+                    fontSize: AppFontSizes.subhead,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.2,
                   ),
@@ -901,7 +898,7 @@ class _RecurringRuleCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: statusColor,
-                        fontSize: 10.5,
+                        fontSize: AppFontSizes.captionPlus,
                         fontWeight: isDue && rule.isActive
                             ? FontWeight.w700
                             : FontWeight.w500,
@@ -912,7 +909,7 @@ class _RecurringRuleCard extends StatelessWidget {
                     rule.isActive ? 'Active' : 'Paused',
                     style: TextStyle(
                       color: context.textSecondary,
-                      fontSize: 10.5,
+                      fontSize: AppFontSizes.captionPlus,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

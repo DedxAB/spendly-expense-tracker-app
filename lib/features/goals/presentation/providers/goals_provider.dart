@@ -138,6 +138,10 @@ extension on GoalContribution {
   }
 }
 
+/// Bumped by the shell's add button while the Goals tab is active, so the
+/// Goals page can open its own create flow without a second floating button.
+final goalsCreateRequestProvider = StateProvider<int>((ref) => 0);
+
 final emergencyFundProvider = StreamProvider<EmergencyFund>((ref) {
   return ref.watch(appDatabaseProvider).watchEmergencyGoalFund().map((row) {
     if (row == null) {
@@ -495,7 +499,9 @@ class GoalsActions {
   }
 
   Future<void> deleteContribution(String contributionId) async {
-    await _ref.read(appDatabaseProvider).softDeleteGoalContribution(contributionId);
+    await _ref
+        .read(appDatabaseProvider)
+        .softDeleteGoalContribution(contributionId);
   }
 }
 

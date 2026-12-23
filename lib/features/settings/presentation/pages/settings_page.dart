@@ -22,6 +22,7 @@ import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/features/activity/data/repositories/activity_repository_impl.dart';
 import 'package:spendly/features/app_update/presentation/app_update_actions.dart';
@@ -377,7 +378,7 @@ class SettingsPage extends ConsumerWidget {
               _SettingsRow(
                 icon: AppIcons.monitor,
                 title: 'Appearance',
-                subtitle: 'Light, dark or system',
+                subtitle: 'Light, dark, system or mono',
                 color: const Color(0xFF6B7FD4),
                 trailing: _ThemeSwitcher(
                   mode: themeMode,
@@ -672,6 +673,7 @@ class SettingsPage extends ConsumerWidget {
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
@@ -700,13 +702,12 @@ class SettingsPage extends ConsumerWidget {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Icon(
-                        AppIcons.close,
-                        color: context.textPrimary,
-                        size: 28,
-                      ),
+                    AppIconButton(
+                      icon: AppIcons.close,
+                      tooltip: 'Close',
+                      size: 38,
+                      iconSize: 19,
+                      onTap: () => Navigator.pop(context),
                     ),
                   ],
                 ),
@@ -1044,10 +1045,10 @@ class _ProfileHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final countLabel = transactionCount == null
-        ? 'â€”'
+        ? '\u2014'
         : NumberFormat.compact().format(transactionCount);
     final sinceLabel = trackingSince == null
-        ? 'â€”'
+        ? '\u2014'
         : DateFormat('MMM yyyy').format(trackingSince!);
 
     return AppEditorialHero(
@@ -1090,7 +1091,7 @@ class _ProfileHero extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppHeroColors.ink,
-                        fontSize: 18.5,
+                        fontSize: AppFontSizes.headingPlus,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
                         height: 1.15,
@@ -1103,7 +1104,7 @@ class _ProfileHero extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppHeroColors.inkSoft,
-                        fontSize: 10.5,
+                        fontSize: AppFontSizes.captionPlus,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1154,7 +1155,7 @@ class _SectionHeader extends StatelessWidget {
           label,
           style: TextStyle(
             color: context.textSecondary,
-            fontSize: 10,
+            fontSize: AppFontSizes.caption,
             fontWeight: FontWeight.w700,
             letterSpacing: 1.3,
           ),
@@ -1223,7 +1224,6 @@ class _SettingsCard extends StatelessWidget {
   }
 }
 
-
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
     required this.icon,
@@ -1273,7 +1273,7 @@ class _SettingsRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: danger ? AppColors.danger : context.textPrimary,
-                      fontSize: 13,
+                      fontSize: AppFontSizes.body,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.05,
                     ),
@@ -1287,7 +1287,7 @@ class _SettingsRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: 10.5,
+                          fontSize: AppFontSizes.captionPlus,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -1387,6 +1387,12 @@ class _ThemeSwitcher extends StatelessWidget {
             selected: mode == AppThemeMode.dark,
             onTap: () => onChanged(AppThemeMode.dark),
           ),
+          _ThemeSegment(
+            icon: AppIcons.mono,
+            label: 'Mono',
+            selected: mode == AppThemeMode.mono,
+            onTap: () => onChanged(AppThemeMode.mono),
+          ),
         ],
       ),
     );
@@ -1419,7 +1425,7 @@ class _ThemeSegment extends StatelessWidget {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: SizedBox(
-            width: 30,
+            width: 28,
             height: 24,
             child: Icon(
               icon,
@@ -1492,7 +1498,7 @@ class _ShortcutTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: context.textPrimary,
-                      fontSize: 9.5,
+                      fontSize: AppFontSizes.overlinePlus,
                       fontWeight: FontWeight.w600,
                       height: 1.15,
                       letterSpacing: -0.1,
@@ -1543,7 +1549,7 @@ class _CloudSyncCard extends StatelessWidget {
         : AppColors.homeAccentGreen;
     final backupLabel = lastBackupAt == null
         ? 'No backup yet'
-        : 'Last backup Â· ${DateFormat('d MMM, h:mm a').format(lastBackupAt!)}';
+        : 'Last backup \u2022 ${DateFormat('d MMM, h:mm a').format(lastBackupAt!)}';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
@@ -1566,7 +1572,11 @@ class _CloudSyncCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const AppIconBadge(icon: AppIcons.cloud, color: _accent, size: 36),
+              const AppIconBadge(
+                icon: AppIcons.cloud,
+                color: _accent,
+                size: 36,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1581,7 +1591,7 @@ class _CloudSyncCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: context.textPrimary,
-                              fontSize: 13,
+                              fontSize: AppFontSizes.body,
                               fontWeight: FontWeight.w600,
                               letterSpacing: -0.05,
                             ),
@@ -1602,7 +1612,7 @@ class _CloudSyncCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textSecondary,
-                        fontSize: 10.5,
+                        fontSize: AppFontSizes.captionPlus,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -1632,7 +1642,7 @@ class _CloudSyncCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 10,
+                    fontSize: AppFontSizes.caption,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1651,7 +1661,7 @@ class _CloudSyncCard extends StatelessWidget {
                         'Automatic daily backup',
                         style: TextStyle(
                           color: context.textPrimary,
-                          fontSize: 11.5,
+                          fontSize: AppFontSizes.smallPlus,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1660,7 +1670,7 @@ class _CloudSyncCard extends StatelessWidget {
                         'Runs quietly in the background',
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: 9.5,
+                          fontSize: AppFontSizes.overlinePlus,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -1704,9 +1714,13 @@ class _CloudSyncCard extends StatelessWidget {
                 OutlinedButton(
                   onPressed: busy ? null : onDisconnect,
                   style: _outlineButton(context).copyWith(
-                    foregroundColor: WidgetStatePropertyAll(context.homeAccentRed),
+                    foregroundColor: WidgetStatePropertyAll(
+                      context.homeAccentRed,
+                    ),
                     side: WidgetStatePropertyAll(
-                      BorderSide(color: context.homeAccentRed.withValues(alpha: 0.35)),
+                      BorderSide(
+                        color: context.homeAccentRed.withValues(alpha: 0.35),
+                      ),
                     ),
                   ),
                   child: const Text('Disconnect'),
@@ -1729,7 +1743,7 @@ class _CloudSyncCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       textStyle: const TextStyle(
         fontFamily: AppTypography.bodyFamily,
-        fontSize: 11.5,
+        fontSize: AppFontSizes.smallPlus,
         fontWeight: FontWeight.w600,
       ),
       shape: const StadiumBorder(),
@@ -1745,7 +1759,7 @@ class _CloudSyncCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       textStyle: const TextStyle(
         fontFamily: AppTypography.bodyFamily,
-        fontSize: 11.5,
+        fontSize: AppFontSizes.smallPlus,
         fontWeight: FontWeight.w600,
       ),
       shape: const StadiumBorder(),
@@ -1792,7 +1806,7 @@ class _StatusPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: color,
-              fontSize: 7.5,
+              fontSize: AppFontSizes.nano,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.7,
             ),
@@ -1827,7 +1841,7 @@ class _VersionFooter extends ConsumerWidget {
             'Version ${package.version}',
             style: TextStyle(
               color: context.textSecondary,
-              fontSize: 10,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -1913,7 +1927,7 @@ class _FooterLink extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         textStyle: const TextStyle(
           fontFamily: AppTypography.bodyFamily,
-          fontSize: 10,
+          fontSize: AppFontSizes.caption,
           fontWeight: FontWeight.w600,
         ),
       ),

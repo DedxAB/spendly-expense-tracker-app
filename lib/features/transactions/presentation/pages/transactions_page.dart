@@ -12,7 +12,9 @@ import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
+import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/empty_transaction_illustration.dart';
 import 'package:spendly/core/widgets/transaction_row.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
@@ -38,8 +40,7 @@ bool _isDark(BuildContext context) =>
 Color _green(BuildContext context) =>
     _isDark(context) ? _kTxGreen : _kTxGreenLight;
 
-Color _red(BuildContext context) =>
-    _isDark(context) ? _kTxRed : _kTxRedLight;
+Color _red(BuildContext context) => _isDark(context) ? _kTxRed : _kTxRedLight;
 
 Color _greenTint(BuildContext context) =>
     _isDark(context) ? _kTxGreenTint : _kTxGreenTintLight;
@@ -112,10 +113,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
     final totalSpent = entries.fold<double>(
       0,
-      (sum, e) => sum + e.value.fold<double>(
-        0,
-        (s, t) => s + (t.type == TransactionType.expense ? t.amount : 0),
-      ),
+      (sum, e) =>
+          sum +
+          e.value.fold<double>(
+            0,
+            (s, t) => s + (t.type == TransactionType.expense ? t.amount : 0),
+          ),
     );
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -160,7 +163,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                           countLabel,
                           style: TextStyle(
                             color: context.textSecondary,
-                            fontSize: 10.5,
+                            fontSize: AppFontSizes.captionPlus,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -348,7 +351,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           AppSpacing.smPlus,
           AppSpacing.smPlus,
           AppSpacing.smPlus,
-          AppSpacing.md,
+          AppBottomNav.contentBottomPadding(context),
         ),
         children: [
           SizedBox(
@@ -414,7 +417,11 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
               }
 
               final grouped = _groupByDate(items);
-              return _buildTransactionGroups(grouped, items.length, categoryById);
+              return _buildTransactionGroups(
+                grouped,
+                items.length,
+                categoryById,
+              );
             },
             loading: () => Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
@@ -454,7 +461,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final categoryName = filters.categoryId != null
         ? (categoryById[filters.categoryId] ?? 'Selected')
         : null;
-    final hasAmountRange = filters.minAmount != null || filters.maxAmount != null;
+    final hasAmountRange =
+        filters.minAmount != null || filters.maxAmount != null;
     final activeCount = [
       filters.type != null,
       filters.categoryId != null,
@@ -557,10 +565,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           borderRadius: BorderRadius.circular(AppRadii.pill),
           child: Ink(
             height: 36,
-            padding: EdgeInsets.only(
-              left: 12,
-              right: onClear == null ? 12 : 6,
-            ),
+            padding: EdgeInsets.only(left: 12, right: onClear == null ? 12 : 6),
             decoration: BoxDecoration(
               color: active ? context.textPrimary : context.surfaceAlt,
               borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -688,6 +693,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
@@ -776,9 +782,12 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                     children: [
                       Align(
                         alignment: Alignment.centerRight,
-                        child: IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
-                          icon: Icon(AppIcons.close, color: context.textPrimary, size: 28),
+                        child: AppIconButton(
+                          icon: AppIcons.close,
+                          tooltip: 'Close',
+                          size: 38,
+                          iconSize: 19,
+                          onTap: () => Navigator.pop(sheetContext),
                         ),
                       ),
                       Expanded(
@@ -788,10 +797,15 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                               width: 96,
                               child: ListView(
                                 padding: EdgeInsets.zero,
-                                children: List.generate(sidebarLabels.length, (index) {
-                                  final isSelected = sidebarTabs[index] == activeTab;
+                                children: List.generate(sidebarLabels.length, (
+                                  index,
+                                ) {
+                                  final isSelected =
+                                      sidebarTabs[index] == activeTab;
                                   return Padding(
-                                    padding: EdgeInsets.only(bottom: AppSpacing.xxs),
+                                    padding: EdgeInsets.only(
+                                      bottom: AppSpacing.xxs,
+                                    ),
                                     child: Material(
                                       color: Colors.transparent,
                                       child: InkWell(
@@ -799,8 +813,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                                           AppRadii.md,
                                         ),
                                         onTap: () => setState(
-                                          () =>
-                                              activeTab = sidebarTabs[index],
+                                          () => activeTab = sidebarTabs[index],
                                         ),
                                         child: Ink(
                                           height: 42,
@@ -892,7 +905,9 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                                 style: OutlinedButton.styleFrom(
                                   minimumSize: const Size.fromHeight(52),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(AppRadii.md),
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadii.md,
+                                    ),
                                   ),
                                 ),
                                 child: const Text('Reset'),
@@ -1017,7 +1032,11 @@ String _compactAmount(double value) {
 }
 
 class _DateRangeButton extends StatelessWidget {
-  const _DateRangeButton({required this.label, required this.onTap, this.selected = false});
+  const _DateRangeButton({
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+  });
 
   final String label;
   final VoidCallback onTap;
@@ -1033,7 +1052,9 @@ class _DateRangeButton extends StatelessWidget {
         alignment: Alignment.centerLeft,
         decoration: BoxDecoration(
           color: selected ? context.textPrimary : context.surface,
-          border: Border.all(color: selected ? context.textPrimary : context.border),
+          border: Border.all(
+            color: selected ? context.textPrimary : context.border,
+          ),
           borderRadius: BorderRadius.circular(AppRadii.md),
         ),
         child: Row(
@@ -1115,7 +1136,7 @@ class _DayBadge extends StatelessWidget {
             label,
             style: TextStyle(
               color: foreground,
-              fontSize: 10,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.9,
             ),
@@ -1140,7 +1161,7 @@ class _TotalSpend extends StatelessWidget {
           'TOTAL SPEND',
           style: TextStyle(
             color: context.textSecondary,
-            fontSize: 9,
+            fontSize: AppFontSizes.overline,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.8,
           ),
@@ -1150,7 +1171,7 @@ class _TotalSpend extends StatelessWidget {
           amount,
           style: TextStyle(
             color: context.textPrimary,
-            fontSize: 11.5,
+            fontSize: AppFontSizes.smallPlus,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.1,
           ),

@@ -42,7 +42,7 @@ class ActivityScreenTimePage extends ConsumerWidget {
                   'RECENT ACTIVITY',
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 10.5,
+                    fontSize: AppFontSizes.captionPlus,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1.4,
                   ),
@@ -152,7 +152,7 @@ class _ScreenTimeHero extends StatelessWidget {
                       'LIVE',
                       style: TextStyle(
                         color: AppHeroColors.green,
-                        fontSize: 9.5,
+                        fontSize: AppFontSizes.overlinePlus,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
                       ),
@@ -167,7 +167,7 @@ class _ScreenTimeHero extends StatelessWidget {
             _formatDuration(today),
             style: const TextStyle(
               color: AppHeroColors.ink,
-              fontSize: 34,
+              fontSize: AppFontSizes.heroLg,
               fontWeight: FontWeight.w700,
               letterSpacing: -1.2,
               height: 1,
@@ -178,7 +178,7 @@ class _ScreenTimeHero extends StatelessWidget {
             'Used in Spendly today',
             style: TextStyle(
               color: AppHeroColors.inkSoft.withValues(alpha: 0.9),
-              fontSize: 12,
+              fontSize: AppFontSizes.label,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -196,7 +196,7 @@ class _ScreenTimeHero extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: AppHeroColors.amber,
-                      fontSize: 13,
+                      fontSize: AppFontSizes.body,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.1,
                     ),
@@ -296,7 +296,7 @@ class _ActivityEventRow extends StatelessWidget {
                   event.title,
                   style: TextStyle(
                     color: context.textPrimary,
-                    fontSize: 13.5,
+                    fontSize: AppFontSizes.bodyPlus,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.1,
                   ),
@@ -306,7 +306,7 @@ class _ActivityEventRow extends StatelessWidget {
                   event.description,
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 12,
+                    fontSize: AppFontSizes.label,
                     height: 1.35,
                   ),
                 ),
@@ -319,7 +319,7 @@ class _ActivityEventRow extends StatelessWidget {
             textAlign: TextAlign.right,
             style: TextStyle(
               color: context.textSecondary,
-              fontSize: 10.5,
+              fontSize: AppFontSizes.captionPlus,
               fontWeight: FontWeight.w600,
               height: 1.35,
             ),
@@ -365,7 +365,7 @@ class _StateCard extends StatelessWidget {
             message,
             style: TextStyle(
               color: context.textPrimary,
-              fontSize: 14,
+              fontSize: AppFontSizes.bodyLarge,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -373,7 +373,7 @@ class _StateCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle!,
-              style: TextStyle(color: context.textSecondary, fontSize: 12),
+              style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.label),
             ),
           ],
         ],

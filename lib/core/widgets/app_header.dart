@@ -173,7 +173,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: context.textPrimary,
-            fontSize: 19,
+            fontSize: AppFontSizes.headingLg,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
           ),
@@ -185,7 +185,7 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: context.textSecondary,
-            fontSize: 12.5,
+            fontSize: AppFontSizes.labelPlus,
             fontWeight: FontWeight.w500,
           ),
         ),

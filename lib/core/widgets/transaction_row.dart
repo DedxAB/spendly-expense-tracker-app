@@ -197,7 +197,7 @@ class TransactionRow extends StatelessWidget {
                       dateLabel,
                       style: TextStyle(
                         color: context.textSecondary,
-                        fontSize: 9.5,
+                        fontSize: AppFontSizes.overlinePlus,
                         fontWeight: FontWeight.w500,
                         letterSpacing: 0.2,
                       ),

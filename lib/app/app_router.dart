@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spendly/app/app_shell.dart';
 import 'package:spendly/core/constants/app_enums.dart';
+import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/features/activity/presentation/pages/activity_screen_time_page.dart';
 import 'package:spendly/features/categories/presentation/pages/categories_page.dart';
 import 'package:spendly/features/cloud_sync/data/repositories/cloud_sync_repository_impl.dart';
@@ -139,7 +140,7 @@ class _BootstrapPageState extends ConsumerState<BootstrapPage> {
               'Spendly',
               style: TextStyle(
                 fontFamily: 'General Sans',
-                fontSize: 72,
+                fontSize: AppFontSizes.mega,
                 fontWeight: FontWeight.w600,
                 color: isDark ? Colors.white : Colors.black,
                 letterSpacing: 0,

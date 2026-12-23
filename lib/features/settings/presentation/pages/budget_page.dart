@@ -15,6 +15,7 @@ import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
+import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
@@ -37,7 +38,7 @@ const _kPurpleLight = Color(0xFF7157D8);
 
 const _heroMetricStyle = TextStyle(
   color: AppHeroColors.ink,
-  fontSize: 12.5,
+  fontSize: AppFontSizes.labelPlus,
   fontWeight: FontWeight.w600,
   letterSpacing: -0.1,
 );
@@ -128,7 +129,7 @@ class BudgetPage extends ConsumerWidget {
           AppSpacing.smPlus,
           AppSpacing.xs,
           AppSpacing.smPlus,
-          AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+          AppBottomNav.contentBottomPadding(context),
         ),
         children: [
           if (budget > 0)
@@ -218,6 +219,7 @@ class BudgetPage extends ConsumerWidget {
 
     final sheetFuture = showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
@@ -325,7 +327,7 @@ class _BudgetHero extends StatelessWidget {
                     formatter: Formatters.currencyCompact,
                     style: const TextStyle(
                       color: AppHeroColors.ink,
-                      fontSize: 32,
+                      fontSize: AppFontSizes.hero,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.9,
                       height: 1.05,
@@ -339,11 +341,11 @@ class _BudgetHero extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
+                  child: FormattedAmountText(
                     '/ ${Formatters.currencyCompact(budget)}',
                     style: const TextStyle(
                       color: AppHeroColors.inkSoft,
-                      fontSize: 13.5,
+                      fontSize: AppFontSizes.bodyPlus,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -363,7 +365,7 @@ class _BudgetHero extends StatelessWidget {
                 maxLines: 1,
                 style: const TextStyle(
                   color: AppHeroColors.inkSoft,
-                  fontSize: 10,
+                  fontSize: AppFontSizes.caption,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -382,7 +384,7 @@ class _BudgetHero extends StatelessWidget {
                           formatter: Formatters.currencyCompact,
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 10.5,
+                            fontSize: AppFontSizes.captionPlus,
                             fontWeight: FontWeight.w700,
                           ),
                           maskColor: statusColor,
@@ -392,7 +394,7 @@ class _BudgetHero extends StatelessWidget {
                           isOver ? 'over' : 'left',
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 10.5,
+                            fontSize: AppFontSizes.captionPlus,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -431,7 +433,7 @@ class _BudgetHero extends StatelessWidget {
                         '/ day',
                         style: TextStyle(
                           color: AppHeroColors.inkSoft,
-                          fontSize: 9,
+                          fontSize: AppFontSizes.overline,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -500,7 +502,7 @@ class _BudgetSetupHero extends StatelessWidget {
             'Give every rupee\na job this month.',
             style: TextStyle(
               color: AppHeroColors.ink,
-              fontSize: 23,
+              fontSize: AppFontSizes.displayPlus,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.6,
               height: 1.16,
@@ -513,7 +515,7 @@ class _BudgetSetupHero extends StatelessWidget {
             'before they run hot.',
             style: TextStyle(
               color: AppHeroColors.inkSoft,
-              fontSize: 11.5,
+              fontSize: AppFontSizes.smallPlus,
               fontWeight: FontWeight.w500,
               height: 1.5,
             ),
@@ -542,7 +544,7 @@ class _BudgetSetupHero extends StatelessWidget {
                           'Set monthly budget',
                           style: TextStyle(
                             color: Color(0xFF0B0C0D),
-                            fontSize: 12.5,
+                            fontSize: AppFontSizes.labelPlus,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.1,
                           ),
@@ -559,7 +561,7 @@ class _BudgetSetupHero extends StatelessWidget {
                   maxLines: 2,
                   style: TextStyle(
                     color: AppHeroColors.inkSoft,
-                    fontSize: 9.5,
+                    fontSize: AppFontSizes.overlinePlus,
                     fontWeight: FontWeight.w500,
                     height: 1.3,
                   ),
@@ -589,7 +591,7 @@ class _CategoriesHeader extends StatelessWidget {
           'Categories',
           style: TextStyle(
             color: context.textPrimary,
-            fontSize: 18,
+            fontSize: AppFontSizes.heading,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
@@ -607,7 +609,7 @@ class _CategoriesHeader extends StatelessWidget {
               '$count',
               style: TextStyle(
                 color: context.textSecondary,
-                fontSize: 10,
+                fontSize: AppFontSizes.caption,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -650,7 +652,7 @@ class _EditButton extends StatelessWidget {
                   'Edit',
                   style: TextStyle(
                     color: context.textPrimary,
-                    fontSize: 12,
+                    fontSize: AppFontSizes.label,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -732,7 +734,7 @@ class _AllocationCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textPrimary,
-                        fontSize: 12.5,
+                        fontSize: AppFontSizes.labelPlus,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -743,7 +745,7 @@ class _AllocationCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textSecondary,
-                        fontSize: 10,
+                        fontSize: AppFontSizes.caption,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -759,17 +761,17 @@ class _AllocationCard extends StatelessWidget {
                     formatter: Formatters.currencyCompact,
                     style: TextStyle(
                       color: context.textPrimary,
-                      fontSize: 14,
+                      fontSize: AppFontSizes.bodyLarge,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
                     ),
                     maskColor: context.textPrimary,
                   ),
-                  Text(
+                  FormattedAmountText(
                     'of ${Formatters.currencyCompact(budget)}',
                     style: TextStyle(
                       color: context.textSecondary,
-                      fontSize: 9.5,
+                      fontSize: AppFontSizes.overlinePlus,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -818,7 +820,7 @@ class _AllocationCard extends StatelessWidget {
                           'Fully allocated',
                           style: TextStyle(
                             color: footerColor,
-                            fontSize: 9.5,
+                            fontSize: AppFontSizes.overlinePlus,
                             fontWeight: FontWeight.w500,
                           ),
                         )
@@ -830,7 +832,7 @@ class _AllocationCard extends StatelessWidget {
                               formatter: Formatters.currencyCompact,
                               style: TextStyle(
                                 color: footerColor,
-                                fontSize: 9.5,
+                                fontSize: AppFontSizes.overlinePlus,
                                 fontWeight: FontWeight.w600,
                               ),
                               maskColor: footerColor,
@@ -840,7 +842,7 @@ class _AllocationCard extends StatelessWidget {
                               footerLabel,
                               style: TextStyle(
                                 color: footerColor,
-                                fontSize: 9.5,
+                                fontSize: AppFontSizes.overlinePlus,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -853,7 +855,7 @@ class _AllocationCard extends StatelessWidget {
                 '${(allocated / budget * 100).toStringAsFixed(0)}% of budget',
                 style: TextStyle(
                   color: accent,
-                  fontSize: 9.5,
+                  fontSize: AppFontSizes.overlinePlus,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -911,7 +913,7 @@ class _EmptySpendingCard extends StatelessWidget {
                   'No spending yet this month',
                   style: TextStyle(
                     color: context.textPrimary,
-                    fontSize: 13.5,
+                    fontSize: AppFontSizes.bodyPlus,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -922,7 +924,7 @@ class _EmptySpendingCard extends StatelessWidget {
                       : 'Log an expense to see where your money goes, then set limits per category.',
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 10.5,
+                    fontSize: AppFontSizes.captionPlus,
                     height: 1.35,
                     fontWeight: FontWeight.w500,
                   ),
@@ -1029,7 +1031,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textPrimary,
-                        fontSize: 14.5,
+                        fontSize: AppFontSizes.bodyLargePlus,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.2,
                       ),
@@ -1050,7 +1052,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                               color: overBudget
                                   ? _red(context)
                                   : context.textPrimary,
-                              fontSize: 15,
+                              fontSize: AppFontSizes.subhead,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.3,
                             ),
@@ -1064,7 +1066,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                               '/ ',
                               style: TextStyle(
                                 color: context.textSecondary,
-                                fontSize: 10.5,
+                                fontSize: AppFontSizes.captionPlus,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -1073,7 +1075,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                               formatter: Formatters.currencyCompact,
                               style: TextStyle(
                                 color: context.textSecondary,
-                                fontSize: 11,
+                                fontSize: AppFontSizes.small,
                                 fontWeight: FontWeight.w600,
                               ),
                               maskColor: context.textSecondary,
@@ -1105,7 +1107,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                     'NO LIMIT',
                     style: TextStyle(
                       color: context.textSecondary,
-                      fontSize: 8.5,
+                      fontSize: AppFontSizes.microPlus,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.7,
                     ),
@@ -1143,7 +1145,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                           formatter: Formatters.currencyCompact,
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 10.5,
+                            fontSize: AppFontSizes.captionPlus,
                             fontWeight: FontWeight.w700,
                           ),
                           maskColor: statusColor,
@@ -1153,7 +1155,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                           overBudget ? 'over' : 'left',
                           style: TextStyle(
                             color: statusColor,
-                            fontSize: 10.5,
+                            fontSize: AppFontSizes.captionPlus,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1168,7 +1170,7 @@ class _BudgetCategoryCard extends StatelessWidget {
                       : '${Formatters.compactCurrency(safePerDay)} / day',
                   style: TextStyle(
                     color: overBudget ? _red(context) : context.textSecondary,
-                    fontSize: 9.5,
+                    fontSize: AppFontSizes.overlinePlus,
                     fontWeight: overBudget ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
@@ -1437,7 +1439,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                     child: Text(
                       'Edit budget',
                       style: AppTypography.sectionTitle(context).copyWith(
-                        fontSize: 20,
+                        fontSize: AppFontSizes.largeHeading,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.3,
                       ),
@@ -1462,7 +1464,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                 ),
                 style: TextStyle(
                   color: context.textPrimary,
-                  fontSize: 18,
+                  fontSize: AppFontSizes.heading,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.3,
                 ),
@@ -1471,7 +1473,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                   prefixText: '${AppConstants.currencySymbol} ',
                   prefixStyle: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 18,
+                    fontSize: AppFontSizes.heading,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1482,18 +1484,19 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                   Expanded(
                     child: Text(
                       'Category budgets',
-                      style: AppTypography.cardTitle(
-                        context,
-                      ).copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
+                      style: AppTypography.cardTitle(context).copyWith(
+                        fontSize: AppFontSizes.bodyLargePlus,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  Text(
+                  FormattedAmountText(
                     '${Formatters.currencyCompact(totalCategoryBudget)} / ${Formatters.currencyCompact(monthlyBudgetValue)}',
                     style: TextStyle(
                       color: isOverAllocated
                           ? _red(context)
                           : context.textSecondary,
-                      fontSize: 11,
+                      fontSize: AppFontSizes.small,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -1504,7 +1507,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                 'Leave a category blank for no limit.',
                 style: TextStyle(
                   color: context.textSecondary,
-                  fontSize: 10.5,
+                  fontSize: AppFontSizes.captionPlus,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1533,7 +1536,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: context.textPrimary,
-                            fontSize: 13,
+                            fontSize: AppFontSizes.body,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1548,7 +1551,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                           ),
                           style: TextStyle(
                             color: context.textPrimary,
-                            fontSize: 13,
+                            fontSize: AppFontSizes.body,
                             fontWeight: FontWeight.w600,
                           ),
                           decoration: InputDecoration(
@@ -1561,7 +1564,7 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                             prefixText: '${AppConstants.currencySymbol} ',
                             prefixStyle: TextStyle(
                               color: context.textSecondary,
-                              fontSize: 12,
+                              fontSize: AppFontSizes.label,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -1591,12 +1594,12 @@ class _BudgetEditorSheetState extends ConsumerState<_BudgetEditorSheet> {
                       Icon(AppIcons.activity, size: 14, color: _red(context)),
                       const SizedBox(width: 7),
                       Expanded(
-                        child: Text(
+                        child: FormattedAmountText(
                           'Category limits exceed your monthly budget by '
                           '${Formatters.currencyCompact(totalCategoryBudget - monthlyBudgetValue)}.',
                           style: TextStyle(
                             color: _red(context),
-                            fontSize: 10.5,
+                            fontSize: AppFontSizes.captionPlus,
                             fontWeight: FontWeight.w600,
                             height: 1.35,
                           ),
@@ -1643,7 +1646,7 @@ class _ModalFieldLabel extends StatelessWidget {
       label.toUpperCase(),
       style: TextStyle(
         color: context.textSecondary,
-        fontSize: 9.5,
+        fontSize: AppFontSizes.overlinePlus,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.1,
       ),
