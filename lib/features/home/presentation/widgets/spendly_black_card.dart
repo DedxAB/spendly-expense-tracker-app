@@ -31,7 +31,7 @@ class SpendlyBlackCard extends StatelessWidget {
 
     return AppEditorialHero(
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+      padding: const EdgeInsets.fromLTRB(20, 12, 16, 10),
       glows: const [
         AppHeroGlow(
           color: AppHeroColors.green,
@@ -82,7 +82,7 @@ class SpendlyBlackCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           SizedBox(
-            height: 124,
+            height: 108,
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final leftWidth = (constraints.maxWidth * 0.44).clamp(
