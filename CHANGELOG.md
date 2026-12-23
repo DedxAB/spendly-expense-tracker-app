@@ -1,5 +1,41 @@
 # Changelog
 
+## [2.1.1] - 2026-12-23
+
+### Improvements
+
+- **Frosted glass controls**: Circular glass icon buttons (back/settings/notifications/close/calendar) and a matching frosted-glass `+` FAB across Home/Recurring/Lend/Categories, with theme-aware styling and a consistent light-glass add button.
+- **Bottom nav polish**: Nav bar and add button aligned to the same height, reduced blur, and restored colored active nav icons.
+- **Home KPI cards**: Refactored the 4 dashboard summary cards into a horizontal 1x4 scroll strip with calmer theme-aware styling, smaller typography, placeholder goal/investment cards when empty, and clearer Remaining/Invested footer labels.
+- **Amount readability**: Decimal/paisa digits now render slightly smaller than rupee digits across amount displays (with full-size decimals kept where needed).
+- **Home card polish**: Recent Transactions header/"View all" moved inside the card, recurring card redesigned with a calendar-badge layout, and Spend Snapshot amount/chart tuned (future data included, zero-spend dips smoothed).
+- **Sheet/nav behavior**: Modal sheets open above the floating navbar (`useRootNavigator`) to prevent actions like Save from being covered.
+- **Fixes**: Goal ring shows the actual percentage (no duplicate % label), corrupted KPI symbols fixed, and the Invested card no longer navigates to Goals.
+
+## [2.1.0] - 2026-12-23
+
+### Added
+
+- **Mono appearance**: New optional always-dark monochrome theme in Settings → Appearance. Uses dedicated grayscale chrome tokens plus a luminance-preserving desaturation layer so hero glows, charts, category badges, avatars, and illustrations all render in silver/ink without changing layout or contrast hierarchy. Saved with the existing `themeMode` setting; older builds safely fall back to System when reading `mono`.
+
+## [2.0.2] - 2026-12-23
+
+### Improvements
+
+- **Floating glass bottom navigation**: Replaced the full-width bar with a floating dark-glass pill — soft backdrop blur, translucent gradient fill, hairline highlight rim, a rounded active-tab pill, and a separate circular add button beside it. Shell pages add scroll clearance for the floating bar so content still clears it, and the add button keeps Home's quick-add long-press while opening goal / emergency-fund creation on the Goals tab.
+- **Settings label cleanup**: Fixed the corrupted `Last backup` label glyph in the backup card and repaired mangled fallback placeholders in the tracking stats card.
+
+## [2.0.1] - 2026-12-22
+
+### Improvements
+
+- **Home goals card clarity**: Home now shows a Goals card when there are goal contributions (including emergency-fund-only cases) with a clear `saved this month` label/chip, without exposing emergency-fund balances on Home.
+- **Home layout polish**: Spend Snapshot goal-allocation clutter removed, card amount sizing aligned across Today/Remaining/Goals/Invested, and compact spacing adjusted to prevent small overflows.
+- **Spend Snapshot chart bounds**: The green spending chart/dot now stays inside the card (safe padding + clipping), including end-of-month values.
+- **Activity & Screen Time revamp**: Updated the Activity screen with an editorial screen-time hero and cleaner recent-activity timeline styling.
+- **Budget layout fix**: Moved the Category limits summary card above the Categories section label for clearer hierarchy.
+- **Settings polish**: Styled the Google Drive Disconnect action consistently with other cloud actions and fixed the corrupted `Checking...` update label.
+
 ## [2.0.0] - 2026-12-21
 
 ### Improvements

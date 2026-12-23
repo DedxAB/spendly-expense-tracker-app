@@ -54,6 +54,7 @@ class SpendlyApp extends ConsumerWidget {
     });
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final isMono = ref.watch(isMonoThemeProvider);
 
     return ValueListenableBuilder<bool>(
       valueListenable: AmountVisibilityController.showAmounts,
@@ -62,34 +63,73 @@ class SpendlyApp extends ConsumerWidget {
           title: 'Spendly',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme(),
-          darkTheme: AppTheme.darkTheme(),
+          darkTheme: isMono ? AppTheme.monoTheme() : AppTheme.darkTheme(),
           themeMode: themeMode,
           routerConfig: router,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('en', 'US'), Locale('en', 'GB')],
           builder: (context, child) {
             final brightness = Theme.of(context).brightness;
+            Widget content = PrivacyLockGate(
+              child: child ?? const SizedBox.shrink(),
+            );
+            if (isMono) {
+              content = ColorFiltered(
+                colorFilter: const ColorFilter.matrix(_monoColorMatrix),
+                child: content,
+              );
+            }
             return AnnotatedRegion<SystemUiOverlayStyle>(
               value: brightness == Brightness.dark
                   ? const SystemUiOverlayStyle(
                       statusBarColor: Colors.transparent,
                       statusBarIconBrightness: Brightness.light,
+                      systemStatusBarContrastEnforced: false,
                       systemNavigationBarColor: Colors.transparent,
+                      systemNavigationBarDividerColor: Colors.transparent,
                       systemNavigationBarIconBrightness: Brightness.light,
+                      systemNavigationBarContrastEnforced: false,
                     )
                   : const SystemUiOverlayStyle(
                       statusBarColor: Colors.transparent,
                       statusBarIconBrightness: Brightness.dark,
+                      systemStatusBarContrastEnforced: false,
                       systemNavigationBarColor: Colors.transparent,
+                      systemNavigationBarDividerColor: Colors.transparent,
                       systemNavigationBarIconBrightness: Brightness.dark,
+                      systemNavigationBarContrastEnforced: false,
                     ),
-              child: PrivacyLockGate(
-                child: child ?? const SizedBox.shrink(),
-              ),
+              child: content,
             );
           },
         );
       },
     );
   }
+
+  /// Luminance-preserving grayscale used by the optional Mono appearance.
+  /// Keeps relative brightness so charts, badges and hero glows stay legible
+  /// while all hue is removed.
+  static const List<double> _monoColorMatrix = <double>[
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
 }

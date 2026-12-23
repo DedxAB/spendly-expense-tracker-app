@@ -7,6 +7,7 @@ import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_glass_fab.dart';
 import 'package:spendly/features/categories/data/repositories/categories_repository_impl.dart';
 import 'package:spendly/features/categories/domain/entities/category_entity.dart';
 import 'package:spendly/features/categories/presentation/providers/categories_provider.dart';
@@ -20,15 +21,13 @@ const _kCatPurpleLight = Color(0xFF7157D8);
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
 
-Color _red(BuildContext context) =>
-    _isDark(context) ? _kCatRed : _kCatRedLight;
+Color _red(BuildContext context) => _isDark(context) ? _kCatRed : _kCatRedLight;
 
 Color _purple(BuildContext context) =>
     _isDark(context) ? _kCatPurple : _kCatPurpleLight;
 
 String _hexColorString(Color color) {
-  final rgb =
-      color.toARGB32() & 0xFFFFFF;
+  final rgb = color.toARGB32() & 0xFFFFFF;
   return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
 }
 
@@ -89,11 +88,7 @@ class CategoriesPage extends ConsumerWidget {
                     name: name,
                     icon: 'category',
                     color: _hexColorString(
-                      AppIcons.getColorForCategory(
-                        name,
-                        type,
-                        Brightness.dark,
-                      ),
+                      AppIcons.getColorForCategory(name, type, Brightness.dark),
                     ),
                     type: type,
                     createdAt: now,
@@ -102,11 +97,7 @@ class CategoriesPage extends ConsumerWidget {
                   await repo.add(category);
                 } else {
                   await repo.update(
-                    existing.copyWith(
-                      name: name,
-                      type: type,
-                      updatedAt: now,
-                    ),
+                    existing.copyWith(name: name, type: type, updatedAt: now),
                   );
                 }
                 if (context.mounted) Navigator.pop(context);
@@ -129,13 +120,9 @@ class CategoriesPage extends ConsumerWidget {
         title: 'Categories',
         onLeadingTap: () => Navigator.of(context).maybePop(),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: AppGlassFab(
+        tooltip: 'Add category',
         onPressed: () => _showCategoryDialog(context, ref),
-        backgroundColor: context.textPrimary,
-        foregroundColor: context.background,
-        elevation: 0,
-        shape: const CircleBorder(),
-        child: const Icon(AppIcons.plus, size: 36),
       ),
       body: categories.when(
         data: (items) {
@@ -149,7 +136,8 @@ class CategoriesPage extends ConsumerWidget {
               ),
               child: _InlineEmpty(
                 icon: AppIcons.categories,
-                message: 'No categories yet. Create one to organise '
+                message:
+                    'No categories yet. Create one to organise '
                     'your transactions.',
               ),
             );
@@ -220,10 +208,7 @@ class CategoriesPage extends ConsumerWidget {
         borderRadius: BorderRadius.circular(AppRadii.lg),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 2,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         leading: CategoryIconBadge(
           icon: icon,
           color: iconColor,
@@ -359,14 +344,8 @@ class _CategoryTypeSegment extends StatelessWidget {
       child: SegmentedButton<TransactionType>(
         showSelectedIcon: false,
         segments: const [
-          ButtonSegment(
-            value: TransactionType.expense,
-            label: Text('Expense'),
-          ),
-          ButtonSegment(
-            value: TransactionType.income,
-            label: Text('Income'),
-          ),
+          ButtonSegment(value: TransactionType.expense, label: Text('Expense')),
+          ButtonSegment(value: TransactionType.income, label: Text('Income')),
           ButtonSegment(
             value: TransactionType.investment,
             label: Text('Investment'),

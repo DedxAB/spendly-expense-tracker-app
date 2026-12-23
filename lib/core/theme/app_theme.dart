@@ -42,8 +42,11 @@ class AppTheme {
         systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
+          systemStatusBarContrastEnforced: false,
           systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
           systemNavigationBarIconBrightness: Brightness.dark,
+          systemNavigationBarContrastEnforced: false,
         ),
       ),
       dividerColor: AppColors.borderLight,
@@ -193,8 +196,11 @@ class AppTheme {
         systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
+          systemStatusBarContrastEnforced: false,
           systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
           systemNavigationBarIconBrightness: Brightness.light,
+          systemNavigationBarContrastEnforced: false,
         ),
       ),
       dividerColor: AppColors.borderDark,
@@ -299,6 +305,87 @@ class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.onPrimary,
         foregroundColor: AppColors.darkBackground,
+        elevation: AppElevation.fab,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+        ),
+      ),
+    );
+  }
+
+  /// Always-dark monochrome appearance. Dedicated grayscale chrome tokens,
+  /// paired with a paint-time desaturation safety net in [SpendlyApp] so legacy
+  /// feature accents, category badges, charts, and hero glows render silver.
+  static ThemeData monoTheme() {
+    const scheme = ColorScheme.dark(
+      primary: Color(0xFFF5F5F5),
+      secondary: Color(0xFFBDBDBD),
+      surface: Color(0xFF0C0C0C),
+      error: Color(0xFFBDBDBD),
+      onPrimary: Color(0xFF050505),
+      onSurface: Color(0xFFF5F5F5),
+    );
+    final base = darkTheme();
+
+    return base.copyWith(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: const Color(0xFF050505),
+      canvasColor: const Color(0xFF0B0B0B),
+      cardColor: const Color(0xFF0C0C0C),
+      dividerColor: const Color(0xFF262626),
+      iconTheme: const IconThemeData(color: Color(0xFFD4D4D4)),
+      cardTheme: CardThemeData(
+        color: const Color(0xFF0C0C0C),
+        elevation: AppElevation.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+          side: const BorderSide(color: Color(0xFF262626)),
+        ),
+      ),
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: Color(0xFFE4E4E4)),
+        actionsIconTheme: const IconThemeData(color: Color(0xFFE4E4E4)),
+        titleTextStyle: base.appBarTheme.titleTextStyle?.copyWith(
+          color: const Color(0xFFF5F5F5),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: const Color(0xFF0C0C0C),
+        surfaceTintColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppModalSizes.horizontalInset,
+          vertical: AppModalSizes.verticalInset,
+        ),
+        constraints: const BoxConstraints(
+          maxWidth: AppModalSizes.dialogMaxWidth,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+          side: const BorderSide(color: Color(0xFF2A2A2A)),
+        ),
+      ),
+      datePickerTheme: AppDatePickerTheme.darkBoxy(),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: const Color(0xFF0C0C0C),
+        surfaceTintColor: Colors.transparent,
+        constraints: const BoxConstraints(
+          maxWidth: AppModalSizes.sheetMaxWidth,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(color: Color(0xFF262626)),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.sm),
+        ),
+        side: const BorderSide(color: Color(0xFF2A2A2A)),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: const Color(0xFFF5F5F5),
+        foregroundColor: const Color(0xFF050505),
         elevation: AppElevation.fab,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),

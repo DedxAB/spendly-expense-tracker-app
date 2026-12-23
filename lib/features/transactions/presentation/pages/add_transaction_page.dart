@@ -14,6 +14,8 @@ import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
+import 'package:spendly/core/widgets/app_icon_button.dart';
+import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/features/categories/domain/entities/category_entity.dart';
 import 'package:spendly/features/categories/presentation/providers/categories_provider.dart';
 import 'package:spendly/features/transactions/domain/entities/transaction_entity.dart';
@@ -27,13 +29,12 @@ Future<void> showAddExpenseSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: false,
     backgroundColor: Colors.transparent,
-    builder: (_) => AddExpenseSheet(
-      existing: existing,
-      initialType: initialType,
-    ),
+    builder: (_) =>
+        AddExpenseSheet(existing: existing, initialType: initialType),
   );
 }
 
@@ -380,13 +381,12 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                   style: AppTypography.sectionTitle(context),
                 ),
               ),
-              IconButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                icon: Icon(
-                  AppIcons.close,
-                  color: context.textPrimary,
-                  size: 26,
-                ),
+              AppIconButton(
+                icon: AppIcons.close,
+                tooltip: 'Close',
+                size: 40,
+                iconSize: 19,
+                onTap: () => Navigator.of(context).maybePop(),
               ),
             ],
           ),
@@ -416,7 +416,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                         AppConstants.currencySymbol,
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: 26,
+                          fontSize: AppFontSizes.displayXl,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -432,7 +432,7 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                             color: canContinue
                                 ? context.textPrimary
                                 : context.textSecondary.withValues(alpha: 0.45),
-                            fontSize: 54,
+                            fontSize: AppFontSizes.displayHero,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -2,
                             height: 1,
@@ -521,13 +521,12 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  IconButton(
-                    onPressed: () => setState(() => _step = 0),
-                    icon: Icon(
-                      AppIcons.arrowBack,
-                      color: context.textPrimary,
-                      size: 22,
-                    ),
+                  AppIconButton(
+                    icon: AppIcons.arrowBack,
+                    tooltip: 'Back',
+                    size: 40,
+                    iconSize: 18,
+                    onTap: () => setState(() => _step = 0),
                   ),
                   Expanded(
                     child: Text(
@@ -536,13 +535,12 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                       style: AppTypography.sectionTitle(context),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(
-                      AppIcons.close,
-                      color: context.textPrimary,
-                      size: 26,
-                    ),
+                  AppIconButton(
+                    icon: AppIcons.close,
+                    tooltip: 'Close',
+                    size: 40,
+                    iconSize: 19,
+                    onTap: () => Navigator.of(context).maybePop(),
                   ),
                 ],
               ),
@@ -558,13 +556,12 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: categories.length + 1,
-                gridDelegate:
-                    const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 1,
-                    ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1,
+                ),
                 itemBuilder: (context, index) {
                   if (index == categories.length) {
                     return _CategoryTile(
@@ -846,11 +843,7 @@ class _AmountKeypad extends StatelessWidget {
 }
 
 class _KeypadKey extends StatelessWidget {
-  const _KeypadKey({
-    this.label,
-    this.icon,
-    required this.onTap,
-  });
+  const _KeypadKey({this.label, this.icon, required this.onTap});
 
   final String? label;
   final IconData? icon;
@@ -876,7 +869,7 @@ class _KeypadKey extends StatelessWidget {
                       label ?? '',
                       style: TextStyle(
                         color: context.textPrimary,
-                        fontSize: 22,
+                        fontSize: AppFontSizes.display,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -922,7 +915,7 @@ class _AmountSummary extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
+                  child: FormattedAmountText(
                     Formatters.currency(amount),
                     style: TextStyle(
                       color: context.textPrimary,
@@ -977,9 +970,7 @@ class _CategoryTile extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: selected
-              ? color.withValues(alpha: 0.12)
-              : context.surface,
+          color: selected ? color.withValues(alpha: 0.12) : context.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: selected ? color : context.border,
@@ -989,12 +980,7 @@ class _CategoryTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CategoryIconBadge(
-              icon: icon,
-              color: color,
-              size: 36,
-              iconSize: 19,
-            ),
+            CategoryIconBadge(icon: icon, color: color, size: 36, iconSize: 19),
             const SizedBox(height: 7),
             Text(
               label,
@@ -1045,11 +1031,7 @@ class _DateField extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(
-              AppIcons.calendar,
-              color: context.textSecondary,
-              size: 20,
-            ),
+            Icon(AppIcons.calendar, color: context.textSecondary, size: 20),
           ],
         ),
       ),
@@ -1213,5 +1195,128 @@ String _updateButtonLabel(TransactionType type) {
       return 'Update investment';
     case TransactionType.expense:
       return 'Update expense';
+  }
+}
+
+Future<void> showQuickAddSheet(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    builder: (_) => const _QuickAddSheet(),
+  );
+}
+
+class _QuickAddSheet extends StatelessWidget {
+  const _QuickAddSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final options = [
+      (
+        type: TransactionType.expense,
+        label: 'Expense',
+        icon: AppIcons.receipt,
+        tint: AppColors.expense,
+      ),
+      (
+        type: TransactionType.income,
+        label: 'Income',
+        icon: AppIcons.money,
+        tint: AppColors.income,
+      ),
+      (
+        type: TransactionType.investment,
+        label: 'Investment',
+        icon: AppIcons.trendingUp,
+        tint: AppColors.homeAccentPurple,
+      ),
+    ];
+
+    return AppModalSurface(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 76,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: context.textSecondary,
+                  borderRadius: BorderRadius.circular(AppRadii.sm),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text('Add Transaction', style: AppTypography.sectionTitle(context)),
+            const SizedBox(height: 14),
+            for (final option in options) ...[
+              _QuickAddOption(
+                type: option.type,
+                label: option.label,
+                icon: option.icon,
+                tint: option.tint,
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickAddOption extends StatelessWidget {
+  const _QuickAddOption({
+    required this.type,
+    required this.label,
+    required this.icon,
+    required this.tint,
+  });
+
+  final TransactionType type;
+  final String label;
+  final IconData icon;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        Navigator.of(context).pop();
+        showAddExpenseSheet(context, initialType: type);
+      },
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: tint, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: context.textPrimary,
+                fontSize: AppFontSizes.bodyLarge,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Icon(AppIcons.chevronRight, size: 18, color: context.textSecondary),
+        ],
+      ),
+    );
   }
 }

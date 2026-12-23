@@ -8,6 +8,7 @@ import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
+import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
@@ -17,6 +18,7 @@ import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
@@ -183,6 +185,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       );
     }
     final state = GoalsState(emergencyFunds: emergencyFunds, goals: goals);
+
+    ref.listen<int>(goalsCreateRequestProvider, (previous, next) {
+      if (previous == null || previous == next) return;
+      final actions = ref.read(goalsActionsProvider);
+      if (_tabIndex == 0) {
+        _openCreateSheet(context, actions);
+      } else {
+        _openCreateEmergencySheet(context, actions);
+      }
+    });
+
     final onTrackCount =
         goals.where((goal) => _statusOf(goal) == _GoalStatus.onTrack).length +
         emergencyFunds
@@ -199,13 +212,6 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         title: 'Goals',
         onLeadingTap: () => Navigator.of(context).maybePop(),
       ),
-      floatingActionButton: hasAnyGoalData
-          ? _GoalsFab(
-              onCreate: _tabIndex == 0
-                  ? () => _openCreateSheet(context, actions)
-                  : () => _openCreateEmergencySheet(context, actions),
-            )
-          : null,
       body: !hasAnyGoalData
           ? _EmptyState(onCreate: () => _openCreateSheet(context, actions))
           : Column(
@@ -226,11 +232,11 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                 ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
+                    padding: EdgeInsets.fromLTRB(
                       AppSpacing.smPlus,
                       0,
                       AppSpacing.smPlus,
-                      120,
+                      AppBottomNav.contentBottomPadding(context),
                     ),
                     children: [
                       Padding(
@@ -436,6 +442,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     final isEmergency = await showModalBottomSheet<bool>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -644,6 +651,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     final action = await showModalBottomSheet<_MoreAction>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -673,6 +681,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     final action = await showModalBottomSheet<_MoreAction>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -701,6 +710,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     final draft = await showModalBottomSheet<_GoalDraft>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -727,6 +737,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     final draft = await showModalBottomSheet<_GoalDraft>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -764,6 +775,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     final draft = await showModalBottomSheet<_EmergencyFundDraft>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -788,6 +800,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     final draft = await showModalBottomSheet<_EmergencyFundDraft>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -852,6 +865,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
   ) async {
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       backgroundColor: context.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -899,8 +913,8 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                                     fontSize: AppFontSizes.small,
                                   ),
                                   children: [
-                                    TextSpan(
-                                      text: Formatters.currency(interestEarned),
+                                    FormattedAmountText.span(
+                                      Formatters.currency(interestEarned),
                                       style: TextStyle(
                                         color: _green(context),
                                         fontSize: AppFontSizes.small,
@@ -930,7 +944,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Text(
+                                            FormattedAmountText(
                                               '${Formatters.currency(item.amount.abs())} - ${DateFormat('MMM yyyy').format(item.effectiveDate)}',
                                               style: TextStyle(
                                                 color: context.textPrimary,
@@ -1170,13 +1184,12 @@ class _CreateGoalSheetState extends State<_CreateGoalSheet> {
                     style: AppTypography.sectionTitle(context),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(
-                    AppIcons.close,
-                    color: context.textPrimary,
-                    size: 28,
-                  ),
+                AppIconButton(
+                  icon: AppIcons.close,
+                  tooltip: 'Close',
+                  size: 38,
+                  iconSize: 18,
+                  onTap: () => Navigator.pop(context),
                 ),
               ],
             ),
@@ -1386,13 +1399,12 @@ class _CreateEmergencyFundSheetState extends State<_CreateEmergencyFundSheet> {
                     style: AppTypography.sectionTitle(context),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(
-                    AppIcons.close,
-                    color: context.textPrimary,
-                    size: 28,
-                  ),
+                AppIconButton(
+                  icon: AppIcons.close,
+                  tooltip: 'Close',
+                  size: 38,
+                  iconSize: 18,
+                  onTap: () => Navigator.pop(context),
                 ),
               ],
             ),
@@ -1540,7 +1552,7 @@ class _GoalButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   color: fg,
-                  fontSize: 13,
+                  fontSize: AppFontSizes.body,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.1,
                 ),
@@ -1581,7 +1593,7 @@ class _StatusPill extends StatelessWidget {
             _statusLabel(status),
             style: TextStyle(
               color: color,
-              fontSize: 10,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1703,7 +1715,7 @@ class _EmergencyFundCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textPrimary,
-                        fontSize: 15,
+                        fontSize: AppFontSizes.subhead,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                       ),
@@ -1713,7 +1725,7 @@ class _EmergencyFundCard extends StatelessWidget {
                       'SAFETY NET · FUND ${liquidityIndex.toString().padLeft(2, '0')}',
                       style: TextStyle(
                         color: context.textSecondary.withValues(alpha: 0.72),
-                        fontSize: 9.5,
+                        fontSize: AppFontSizes.overlinePlus,
                         letterSpacing: 1.0,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1735,7 +1747,7 @@ class _EmergencyFundCard extends StatelessWidget {
                       monthsCovered.toStringAsFixed(1),
                       style: TextStyle(
                         color: green,
-                        fontSize: 14,
+                        fontSize: AppFontSizes.bodyLarge,
                         fontWeight: FontWeight.w800,
                         height: 1,
                       ),
@@ -1745,7 +1757,7 @@ class _EmergencyFundCard extends StatelessWidget {
                       'MONTHS',
                       style: TextStyle(
                         color: green.withValues(alpha: 0.85),
-                        fontSize: 7.5,
+                        fontSize: AppFontSizes.nano,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.7,
                       ),
@@ -1767,7 +1779,7 @@ class _EmergencyFundCard extends StatelessWidget {
                       'COVERED',
                       style: TextStyle(
                         color: context.textSecondary.withValues(alpha: 0.72),
-                        fontSize: 8.5,
+                        fontSize: AppFontSizes.microPlus,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.0,
                       ),
@@ -1785,7 +1797,7 @@ class _EmergencyFundCard extends StatelessWidget {
                             formatter: Formatters.currencyCompact,
                             style: TextStyle(
                               color: context.textPrimary,
-                              fontSize: 28,
+                              fontSize: AppFontSizes.largeDisplay,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.8,
                               height: 1,
@@ -1793,11 +1805,11 @@ class _EmergencyFundCard extends StatelessWidget {
                             maskColor: context.textPrimary,
                           ),
                           const SizedBox(width: 5),
-                          Text(
+                          FormattedAmountText(
                             '/ ${Formatters.currencyCompact(fund.targetAmount)}',
                             style: TextStyle(
                               color: context.textSecondary,
-                              fontSize: 12.5,
+                              fontSize: AppFontSizes.labelPlus,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1816,31 +1828,22 @@ class _EmergencyFundCard extends StatelessWidget {
           const SizedBox(height: 9),
           Row(
             children: [
-              Text(
-                '${(progress * 100).toStringAsFixed(0)}% funded',
-                style: TextStyle(
-                  color: context.textSecondary,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const Spacer(),
               AmountView(
                 remaining,
                 formatter: Formatters.currencyCompact,
                 style: TextStyle(
                   color: green,
-                  fontSize: 10.5,
+                  fontSize: AppFontSizes.captionPlus,
                   fontWeight: FontWeight.w700,
                 ),
                 maskColor: green,
               ),
               const SizedBox(width: 3),
               Text(
-                'left',
+                'left to save',
                 style: TextStyle(
                   color: context.textSecondary.withValues(alpha: 0.8),
-                  fontSize: 10.5,
+                  fontSize: AppFontSizes.captionPlus,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -1947,7 +1950,7 @@ class _SummaryHeader extends StatelessWidget {
                       'Total saved',
                       style: TextStyle(
                         color: AppHeroColors.inkSoft,
-                        fontSize: 10.5,
+                        fontSize: AppFontSizes.captionPlus,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1960,7 +1963,7 @@ class _SummaryHeader extends StatelessWidget {
                         formatter: Formatters.currencyCompact,
                         style: const TextStyle(
                           color: AppHeroColors.ink,
-                          fontSize: 32,
+                          fontSize: AppFontSizes.hero,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -1,
                           height: 1,
@@ -1974,11 +1977,11 @@ class _SummaryHeader extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
+                        FormattedAmountText(
                           'of ${Formatters.currencyCompact(totalTarget)}',
                           style: const TextStyle(
                             color: AppHeroColors.inkSoft,
-                            fontSize: 11,
+                            fontSize: AppFontSizes.small,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -1986,14 +1989,14 @@ class _SummaryHeader extends StatelessWidget {
                           '-',
                           style: TextStyle(
                             color: AppHeroColors.inkSoft.withValues(alpha: 0.5),
-                            fontSize: 11,
+                            fontSize: AppFontSizes.small,
                           ),
                         ),
-                        Text(
+                        FormattedAmountText(
                           '${Formatters.currencyCompact(remaining)} left',
                           style: const TextStyle(
                             color: AppHeroColors.inkSoft,
-                            fontSize: 11,
+                            fontSize: AppFontSizes.small,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -2017,7 +2020,7 @@ class _SummaryHeader extends StatelessWidget {
                 '$pct% funded',
                 style: const TextStyle(
                   color: AppHeroColors.inkSoft,
-                  fontSize: 10,
+                  fontSize: AppFontSizes.caption,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -2028,7 +2031,7 @@ class _SummaryHeader extends StatelessWidget {
                   color: onTrackCount == fundCount
                       ? AppHeroColors.green
                       : AppHeroColors.amber,
-                  fontSize: 10,
+                  fontSize: AppFontSizes.caption,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -2080,7 +2083,7 @@ class _SummaryHeader extends StatelessWidget {
 
 const _heroValueStyle = TextStyle(
   color: AppHeroColors.ink,
-  fontSize: 12.5,
+  fontSize: AppFontSizes.labelPlus,
   fontWeight: FontWeight.w600,
   letterSpacing: -0.1,
 );
@@ -2095,6 +2098,7 @@ class _MiniRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = value.clamp(0.0, 1.0).toDouble();
+    final percent = (progress * 100).round();
     return SizedBox(
       width: size,
       height: size,
@@ -2107,10 +2111,10 @@ class _MiniRing extends StatelessWidget {
         ),
         child: Center(
           child: Text(
-            '%',
+            '$percent%',
             style: TextStyle(
               color: color,
-              fontSize: 9.5,
+              fontSize: percent >= 100 ? 8.5 : 9.5,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.2,
             ),
@@ -2288,7 +2292,7 @@ class _UrgencyBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Text(
+                FormattedAmountText(
                   '${_formatTimeline(daysLeft)} - '
                   '${(goal.progress * 100).toStringAsFixed(0)}% funded - '
                   '${Formatters.currencyCompact(requiredPerMonth)}/mo needed',
@@ -2498,7 +2502,7 @@ class _GoalCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textPrimary,
-                        fontSize: 15,
+                        fontSize: AppFontSizes.subhead,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                       ),
@@ -2508,7 +2512,7 @@ class _GoalCard extends StatelessWidget {
                       goal.category.toUpperCase(),
                       style: TextStyle(
                         color: context.textSecondary.withValues(alpha: 0.72),
-                        fontSize: 9.5,
+                        fontSize: AppFontSizes.overlinePlus,
                         letterSpacing: 1.1,
                         fontWeight: FontWeight.w700,
                       ),
@@ -2532,7 +2536,7 @@ class _GoalCard extends StatelessWidget {
                       'SAVED',
                       style: TextStyle(
                         color: context.textSecondary.withValues(alpha: 0.72),
-                        fontSize: 8.5,
+                        fontSize: AppFontSizes.microPlus,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.0,
                       ),
@@ -2550,7 +2554,7 @@ class _GoalCard extends StatelessWidget {
                             formatter: Formatters.currencyCompact,
                             style: TextStyle(
                               color: context.textPrimary,
-                              fontSize: 28,
+                              fontSize: AppFontSizes.largeDisplay,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.8,
                               height: 1,
@@ -2558,11 +2562,11 @@ class _GoalCard extends StatelessWidget {
                             maskColor: context.textPrimary,
                           ),
                           const SizedBox(width: 5),
-                          Text(
+                          FormattedAmountText(
                             '/ ${Formatters.currencyCompact(goal.targetAmount)}',
                             style: TextStyle(
                               color: context.textSecondary,
-                              fontSize: 12.5,
+                              fontSize: AppFontSizes.labelPlus,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -2593,17 +2597,17 @@ class _GoalCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 10.5,
+                    fontSize: AppFontSizes.captionPlus,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
+              FormattedAmountText(
                 '${Formatters.currencyCompact(requiredPerMonth)}/mo needed',
                 style: TextStyle(
                   color: statusColor,
-                  fontSize: 10.5,
+                  fontSize: AppFontSizes.captionPlus,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -2650,7 +2654,7 @@ class _SectionHeader extends StatelessWidget {
           label,
           style: TextStyle(
             color: context.textPrimary,
-            fontSize: 18,
+            fontSize: AppFontSizes.heading,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
@@ -2767,24 +2771,6 @@ class _GoalsTabItem extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _GoalsFab extends StatelessWidget {
-  const _GoalsFab({required this.onCreate});
-
-  final VoidCallback onCreate;
-
-  @override
-  Widget build(BuildContext context) {
-    return FloatingActionButton(
-      onPressed: onCreate,
-      backgroundColor: context.textPrimary,
-      foregroundColor: context.background,
-      elevation: 0,
-      shape: const CircleBorder(),
-      child: const Icon(AppIcons.plus, size: 36),
     );
   }
 }
@@ -3273,7 +3259,7 @@ class _AmountWithNoteDialogState extends State<_AmountWithNoteDialog> {
                   'MONTH',
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 10,
+                    fontSize: AppFontSizes.caption,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 1.2,
                   ),

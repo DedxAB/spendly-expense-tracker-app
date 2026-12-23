@@ -4,7 +4,7 @@ enum PaymentMode { cash, upi, card }
 
 enum CardType { debit, credit }
 
-enum AppThemeMode { system, light, dark }
+enum AppThemeMode { system, light, dark, mono }
 
 enum RecurringFrequency { daily, weekly, monthly, yearly }
 
@@ -155,7 +155,8 @@ String transactionPaymentLabel({
     return paymentMode.label;
   }
 
-  if ((type == TransactionType.expense || type == TransactionType.investment) && cardType != null) {
+  if ((type == TransactionType.expense || type == TransactionType.investment) &&
+      cardType != null) {
     return 'Card · ${cardType.label}';
   }
 
@@ -171,6 +172,8 @@ extension AppThemeModeX on AppThemeMode {
         return 'light';
       case AppThemeMode.dark:
         return 'dark';
+      case AppThemeMode.mono:
+        return 'mono';
     }
   }
 
@@ -180,6 +183,8 @@ extension AppThemeModeX on AppThemeMode {
         return AppThemeMode.light;
       case 'dark':
         return AppThemeMode.dark;
+      case 'mono':
+        return AppThemeMode.mono;
       case 'system':
       default:
         return AppThemeMode.system;

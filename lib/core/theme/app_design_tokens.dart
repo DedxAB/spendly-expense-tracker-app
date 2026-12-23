@@ -113,17 +113,38 @@ class AppElevation {
 }
 
 class AppFontSizes {
+  static const double nano = 7.5;
+  static const double micro = 8;
+  static const double microPlus = 8.5;
+  static const double overline = 9;
+  static const double overlinePlus = 9.5;
   static const double caption = 10;
+  static const double captionPlus = 10.5;
   static const double small = 11;
+  static const double smallPlus = 11.5;
   static const double label = 12;
+  static const double labelPlus = 12.5;
   static const double body = 13;
+  static const double bodyPlus = 13.5;
   static const double bodyLarge = 14;
   static const double button = 14;
+  static const double bodyLargePlus = 14.5;
   static const double subhead = 15;
+  static const double subheadPlus = 15.5;
   static const double title = 16;
+  static const double titleLg = 17;
   static const double heading = 18;
+  static const double headingPlus = 18.5;
+  static const double headingLg = 19;
   static const double largeHeading = 20;
   static const double display = 22;
+  static const double displayPlus = 23;
+  static const double displayLg = 24;
+  static const double displayXl = 26;
   static const double largeDisplay = 28;
+  static const double heroSm = 30;
   static const double hero = 32;
+  static const double heroLg = 34;
+  static const double displayHero = 54;
+  static const double mega = 72;
 }

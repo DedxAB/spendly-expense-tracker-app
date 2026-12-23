@@ -14,6 +14,7 @@ import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_glass_fab.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
@@ -884,18 +885,14 @@ class LendPersonDetailPage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: AppGlassFab(
+        tooltip: 'Add entry',
         onPressed: person == null
             ? null
             : () {
                 final repo = ref.read(lendRepositoryProvider);
                 _showEntryDialog(context, repo);
               },
-        backgroundColor: context.textPrimary,
-        foregroundColor: context.background,
-        elevation: 0,
-        shape: const CircleBorder(),
-        child: const Icon(AppIcons.plus, size: 36),
       ),
     );
   }
@@ -1238,7 +1235,7 @@ class _SummaryCard extends StatelessWidget {
             'Net balance',
             style: TextStyle(
               color: AppHeroColors.inkSoft,
-              fontSize: 10.5,
+              fontSize: AppFontSizes.captionPlus,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1255,7 +1252,7 @@ class _SummaryCard extends StatelessWidget {
                     net > 0 ? '+' : '-',
                     style: TextStyle(
                       color: netColor,
-                      fontSize: 28,
+                      fontSize: AppFontSizes.largeDisplay,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.8,
                     ),
@@ -1265,7 +1262,7 @@ class _SummaryCard extends StatelessWidget {
                   formatter: Formatters.currencyCompact,
                   style: TextStyle(
                     color: net == 0 ? AppHeroColors.ink : netColor,
-                    fontSize: 32,
+                    fontSize: AppFontSizes.hero,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.9,
                     height: 1.05,
@@ -1286,7 +1283,7 @@ class _SummaryCard extends StatelessWidget {
                     formatter: Formatters.compactCurrency,
                     style: const TextStyle(
                       color: AppHeroColors.green,
-                      fontSize: 13,
+                      fontSize: AppFontSizes.body,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.1,
                     ),
@@ -1303,7 +1300,7 @@ class _SummaryCard extends StatelessWidget {
                     formatter: Formatters.compactCurrency,
                     style: const TextStyle(
                       color: AppHeroColors.red,
-                      fontSize: 13,
+                      fontSize: AppFontSizes.body,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.1,
                     ),

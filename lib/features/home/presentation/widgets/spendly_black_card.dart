@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
@@ -28,6 +28,7 @@ class SpendlyBlackCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final balanceColor = balance < 0 ? AppHeroColors.red : AppHeroColors.ink;
+
     return AppEditorialHero(
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
@@ -47,77 +48,59 @@ class SpendlyBlackCard extends StatelessWidget {
           left: -30,
         ),
       ],
-      child: SizedBox(
-        height: 166,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Positioned(
-              right: 0,
-              top: 34,
-              bottom: 32,
-              left: 168,
-              child: IgnorePointer(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => _SpendGraphArea(
-                    width: constraints.maxWidth,
-                    height: constraints.maxHeight,
-                    values: dailyExpense,
-                    todayIndex: math.max(DateTime.now().day - 1, 0),
-                    lineColor: AppHeroColors.green,
-                    fillColor: AppHeroColors.green.withValues(alpha: 0.16),
-                    dashedColor: Colors.white.withValues(alpha: 0.10),
-                  ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'SPEND SNAPSHOT',
+                style: TextStyle(
+                  color: AppHeroColors.inkSoft,
+                  fontSize: AppFontSizes.overline,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
                 ),
               ),
-            ),
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
+              const Spacer(),
+              IconButton(
+                onPressed: onToggleValues,
+                tooltip: showValues ? 'Hide amounts' : 'Show amounts',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(
+                  width: 28,
+                  height: 28,
+                ),
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  showValues ? AppIcons.eye : AppIcons.eyeOff,
+                  size: 16,
+                  color: AppHeroColors.inkSoft,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 124,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final leftWidth = (constraints.maxWidth * 0.44).clamp(
+                  132.0,
+                  164.0,
+                );
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        const Text(
-                          'SPEND SNAPSHOT',
-                          style: TextStyle(
-                            color: AppHeroColors.inkSoft,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.1,
-                          ),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          onPressed: onToggleValues,
-                          tooltip: showValues
-                              ? 'Hide amounts'
-                              : 'Show amounts',
-                          visualDensity: VisualDensity.compact,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 28,
-                            height: 28,
-                          ),
-                          padding: EdgeInsets.zero,
-                          icon: Icon(
-                            showValues ? AppIcons.eye : AppIcons.eyeOff,
-                            size: 16,
-                            color: AppHeroColors.inkSoft,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 180),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          children: [
-                            const Text(
+                    SizedBox(
+                      width: leftWidth,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
                               'Available to spend',
                               style: TextStyle(
                                 color: AppHeroColors.ink,
@@ -126,71 +109,100 @@ class SpendlyBlackCard extends StatelessWidget {
                                 letterSpacing: -0.2,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Flexible(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: AmountView(
-                                      balance,
-                                      style: TextStyle(
-                                        color: balanceColor,
-                                        fontSize: AppFontSizes.largeHeading,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -1.1,
-                                        height: 1,
-                                      ),
-                                      maskColor: balanceColor,
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: AmountView(
+                                    balance,
+                                    style: TextStyle(
+                                      color: balanceColor,
+                                      fontSize: AppFontSizes.display,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -1.1,
+                                      height: 1,
+                                    ),
+                                    maskColor: balanceColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          if (goalAllocation > 0)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: AmountView(
+                                goalAllocation,
+                                formatter: (v) =>
+                                    '${Formatters.currencyCompact(v)} allocated to goals',
+                                style: TextStyle(
+                                  color: AppColors.gold.withValues(alpha: 0.92),
+                                  fontSize: AppFontSizes.captionPlus,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maskColor: AppColors.gold.withValues(
+                                  alpha: 0.92,
+                                ),
+                              ),
+                            )
+                          else
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(9, 5, 6, 5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.pill,
+                                ),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.10),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'View details',
+                                    style: TextStyle(
+                                      color: AppHeroColors.ink,
+                                      fontSize: AppFontSizes.overlinePlus,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.1,
                                     ),
                                   ),
-                                ),
-                              ],
+                                  SizedBox(width: 2),
+                                  Icon(
+                                    AppIcons.chevronRight,
+                                    size: 12,
+                                    color: AppHeroColors.ink,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: goalAllocation > 0
-                              ? AmountView(
-                                  goalAllocation,
-                                  formatter: (v) =>
-                                      '${Formatters.currencyCompact(v)} allocated to goals',
-                                  style: TextStyle(
-                                    color: AppColors.gold.withValues(alpha: 0.92),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  maskColor: AppColors.gold.withValues(alpha: 0.92),
-                                )
-                              : Text(
-                                  'Tap for transactions',
-                                  style: TextStyle(
-                                    color: AppHeroColors.inkSoft.withValues(alpha: 0.82),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          AppIcons.chevronRight,
-                          size: 16,
-                          color: AppHeroColors.inkSoft.withValues(alpha: 0.82),
-                        ),
-                      ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _SpendGraphArea(
+                        values: dailyExpense,
+                        todayIndex: math.max(DateTime.now().day - 1, 0),
+                        lineColor: AppHeroColors.green,
+                        fillColor: AppHeroColors.green.withValues(alpha: 0.26),
+                      ),
                     ),
                   ],
-                ),
-              ),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -198,22 +210,16 @@ class SpendlyBlackCard extends StatelessWidget {
 
 class _SpendGraphArea extends StatefulWidget {
   const _SpendGraphArea({
-    required this.width,
-    required this.height,
     required this.values,
     required this.todayIndex,
     required this.lineColor,
     required this.fillColor,
-    required this.dashedColor,
   });
 
-  final double width;
-  final double height;
   final List<double> values;
   final int todayIndex;
   final Color lineColor;
   final Color fillColor;
-  final Color dashedColor;
 
   @override
   State<_SpendGraphArea> createState() => _SpendGraphAreaState();
@@ -236,23 +242,17 @@ class _SpendGraphAreaState extends State<_SpendGraphArea>
   Widget build(BuildContext context) {
     return Semantics(
       image: true,
-      label: 'Daily spending chart this month; higher bars mean more spent',
+      label: 'Daily spending chart this month; higher peaks mean more spent',
       child: RepaintBoundary(
-        child: SizedBox(
-          width: widget.width,
-          height: widget.height,
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) => CustomPaint(
-              size: Size(widget.width, widget.height),
-              painter: _SpendGraphPainter(
-                values: widget.values,
-                todayIndex: widget.todayIndex,
-                pulse: _controller.value,
-                lineColor: widget.lineColor,
-                fillColor: widget.fillColor,
-                dashedColor: widget.dashedColor,
-              ),
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => CustomPaint(
+            painter: _SpendGraphPainter(
+              values: widget.values,
+              todayIndex: widget.todayIndex,
+              pulse: _controller.value,
+              lineColor: widget.lineColor,
+              fillColor: widget.fillColor,
             ),
           ),
         ),
@@ -268,7 +268,6 @@ class _SpendGraphPainter extends CustomPainter {
     required this.pulse,
     required this.lineColor,
     required this.fillColor,
-    required this.dashedColor,
   });
 
   final List<double> values;
@@ -276,31 +275,50 @@ class _SpendGraphPainter extends CustomPainter {
   final double pulse;
   final Color lineColor;
   final Color fillColor;
-  final Color dashedColor;
+
+  static const double sidePadX = 16.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     final width = size.width;
     final height = size.height;
     final n = values.length;
-
     if (n == 0) return;
+
     canvas.clipRect(Offset.zero & size);
 
-    // Keep glow dots/bars safely inside the card bounds.
-    const padX = 14.0;
-    const padTop = 10.0;
-    const padBottom = 10.0;
+    // Generous padding keeps the pulsing final dot, glow and last-day
+    // values fully inside the chart bounds.
+    const padX = sidePadX;
+    const padTop = 12.0;
+    const padBottom = 12.0;
     final drawW = math.max(width - padX * 2, 1.0);
     final baseY = height - padBottom;
     final top = padTop;
     final chartH = math.max(baseY - top, 1.0);
     final seg = drawW / n;
-    final glowRadius = 8.0 + pulse * 9;
-    final glowAlpha = 0.16 + pulse * 0.26;
+    final lastDataIndex = values.lastIndexWhere((v) => v > 0);
+    final lastVisible = math
+        .max(todayIndex.clamp(0, n - 1), lastDataIndex)
+        .clamp(0, n - 1);
+
+    final visible = values.sublist(0, lastVisible + 1);
+    final maxV = visible.reduce(math.max);
+
+    Offset pointFor(int index, double value) {
+      final x = padX + index * seg + seg / 2;
+      final ratio = maxV <= 0 ? 0.0 : (value / maxV).clamp(0.0, 1.0);
+      final y = maxV <= 0 ? baseY : baseY - ratio * chartH;
+      return Offset(x, y.clamp(top, baseY));
+    }
 
     void drawGlowDot(Offset pos) {
-      final p = Offset(pos.dx.clamp(padX, width - padX), pos.dy.clamp(top, baseY));
+      final p = Offset(
+        pos.dx.clamp(padX, width - padX),
+        pos.dy.clamp(top, baseY),
+      );
+      final glowRadius = 6.0 + pulse * 5.5;
+      final glowAlpha = 0.16 + pulse * 0.22;
       canvas.drawCircle(
         p,
         glowRadius,
@@ -314,92 +332,85 @@ class _SpendGraphPainter extends CustomPainter {
       );
       canvas.drawCircle(
         p,
-        7 - pulse * 1.5,
+        6.5 - pulse * 1.5,
         Paint()
-          ..color = lineColor.withValues(alpha: 0.18)
+          ..color = lineColor.withValues(alpha: 0.16)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3,
+          ..strokeWidth = 2.4,
       );
-      canvas.drawCircle(
-        p,
-        4.5,
-        Paint()..color = lineColor,
-      );
+      canvas.drawCircle(p, 3.6, Paint()..color = lineColor);
     }
 
-    if (!values.any((v) => v > 0)) {
-      // No spend yet - anchor a quietly pulsing dot at today's column.
-      final idx = todayIndex.clamp(0, n - 1);
-      drawGlowDot(Offset(padX + idx * seg + seg / 2, baseY));
+    if (maxV <= 0) {
+      // No spend yet — anchor a quietly pulsing dot at today's column.
+      drawGlowDot(pointFor(lastVisible, 0));
       return;
     }
 
-    final maxV = values.reduce(math.max);
+    final pts = <Offset>[
+      for (var i = 0; i < visible.length; i++)
+        if (visible[i] > 0) pointFor(i, visible[i]),
+    ];
 
-    final barW = (seg * 0.6).clamp(2.0, 6.0);
-
-    final pts = <Offset>[];
-    for (var i = 0; i < n; i++) {
-      final v = values[i];
-      if (v <= 0) continue;
-      final h = math.max((v / maxV) * chartH, 3.0);
-      final x = padX + i * seg + (seg - barW) / 2;
-      final y = baseY - h;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, y, barW, h),
-          const Radius.circular(999),
-        ),
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              lineColor.withValues(alpha: 0.40),
-              lineColor.withValues(alpha: 0.06),
-            ],
-          ).createShader(Rect.fromLTWH(x, y, barW, h)),
-      );
-      pts.add(Offset(padX + i * seg + seg / 2, y));
+    if (pts.isEmpty) {
+      drawGlowDot(pointFor(lastVisible, 0));
+      return;
     }
 
     final linePath = _smoothPath(pts, minY: top, maxY: baseY);
-    final lastPoint = pts.isEmpty ? null : pts.last;
+    final firstPoint = pts.first;
+    final lastPoint = pts.last;
 
-    // Soft area fill under the trend line.
-    if (lastPoint != null) {
-      final fillPath = Path.from(linePath)
-        ..lineTo(lastPoint.dx, baseY)
-        ..lineTo(linePath.getBounds().left, baseY)
-        ..close();
-      canvas.drawPath(
-        fillPath,
+    // Soft gradient area fill under the trend line.
+    final fillPath = Path.from(linePath)
+      ..lineTo(lastPoint.dx, baseY)
+      ..lineTo(firstPoint.dx, baseY)
+      ..close();
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [fillColor, fillColor.withValues(alpha: 0.02)],
+        ).createShader(Rect.fromLTRB(0, 0, width, height)),
+    );
+
+    if (pts.length == 1) {
+      canvas.drawLine(
+        Offset(lastPoint.dx, baseY),
+        lastPoint,
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [fillColor, fillColor.withValues(alpha: 0.02)],
-          ).createShader(Rect.fromLTWH(0, 0, width, height)),
+            colors: [lineColor, lineColor.withValues(alpha: 0.2)],
+          ).createShader(Rect.fromLTRB(0, top, width, baseY))
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round,
+      );
+    } else {
+      canvas.drawPath(
+        linePath,
+        Paint()
+          ..color = lineColor.withValues(alpha: 0.12)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 8
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+      canvas.drawPath(
+        linePath,
+        Paint()
+          ..color = lineColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
       );
     }
 
-    final glowPaint = Paint()
-      ..color = lineColor.withValues(alpha: 0.12)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(linePath, glowPaint);
-
-    final linePaint = Paint()
-      ..color = lineColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(linePath, linePaint);
-
-    if (lastPoint != null) {
-      drawGlowDot(lastPoint);
-    }
+    drawGlowDot(lastPoint);
   }
 
   static Path _smoothPath(
@@ -440,8 +451,6 @@ class _SpendGraphPainter extends CustomPainter {
         oldDelegate.todayIndex != todayIndex ||
         oldDelegate.pulse != pulse ||
         oldDelegate.lineColor != lineColor ||
-        oldDelegate.fillColor != fillColor ||
-        oldDelegate.dashedColor != dashedColor;
+        oldDelegate.fillColor != fillColor;
   }
 }
-

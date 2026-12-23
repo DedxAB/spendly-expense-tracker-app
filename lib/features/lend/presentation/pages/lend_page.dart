@@ -7,6 +7,7 @@ import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_glass_fab.dart';
 import 'package:spendly/core/widgets/app_initials_avatar.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_input_dialog.dart';
@@ -117,7 +118,7 @@ class LendPage extends ConsumerWidget {
                     'People',
                     style: TextStyle(
                       color: context.textPrimary,
-                      fontSize: 18,
+                      fontSize: AppFontSizes.heading,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.3,
                     ),
@@ -140,7 +141,7 @@ class LendPage extends ConsumerWidget {
                         '${data.peopleBalances.length}',
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: 10,
+                          fontSize: AppFontSizes.caption,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -245,16 +246,12 @@ class LendPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(child: Text('Failed to load: $error')),
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: AppGlassFab(
+        tooltip: 'Add person',
         onPressed: () {
           final repo = ref.read(lendRepositoryProvider);
           _showAddPersonDialog(context, repo);
         },
-        backgroundColor: context.textPrimary,
-        foregroundColor: context.background,
-        elevation: 0,
-        shape: const CircleBorder(),
-        child: const Icon(AppIcons.plus, size: 36),
       ),
     );
   }
@@ -316,7 +313,7 @@ class _LendHero extends StatelessWidget {
             'Net balance',
             style: TextStyle(
               color: AppHeroColors.inkSoft,
-              fontSize: 10.5,
+              fontSize: AppFontSizes.captionPlus,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -333,7 +330,7 @@ class _LendHero extends StatelessWidget {
                     net > 0 ? '+' : '-',
                     style: TextStyle(
                       color: netColor,
-                      fontSize: 28,
+                      fontSize: AppFontSizes.largeDisplay,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.8,
                     ),
@@ -343,7 +340,7 @@ class _LendHero extends StatelessWidget {
                   formatter: Formatters.currencyCompact,
                   style: TextStyle(
                     color: net == 0 ? AppHeroColors.ink : netColor,
-                    fontSize: 32,
+                    fontSize: AppFontSizes.hero,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.9,
                     height: 1.05,
@@ -362,7 +359,7 @@ class _LendHero extends StatelessWidget {
                 : 'Overall, you owe more than you will receive.',
             style: TextStyle(
               color: AppHeroColors.inkSoft.withValues(alpha: 0.85),
-              fontSize: 10.5,
+              fontSize: AppFontSizes.captionPlus,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -377,7 +374,7 @@ class _LendHero extends StatelessWidget {
                     formatter: Formatters.compactCurrency,
                     style: const TextStyle(
                       color: AppHeroColors.green,
-                      fontSize: 13,
+                      fontSize: AppFontSizes.body,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.1,
                     ),
@@ -394,7 +391,7 @@ class _LendHero extends StatelessWidget {
                     formatter: Formatters.compactCurrency,
                     style: const TextStyle(
                       color: AppHeroColors.red,
-                      fontSize: 13,
+                      fontSize: AppFontSizes.body,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.1,
                     ),
@@ -482,7 +479,7 @@ class _PersonCard extends StatelessWidget {
                       style: TextStyle(
                         color: context.textPrimary,
                         fontWeight: FontWeight.w700,
-                        fontSize: 14.5,
+                        fontSize: AppFontSizes.bodyLargePlus,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -495,7 +492,7 @@ class _PersonCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textSecondary,
-                        fontSize: 10.5,
+                        fontSize: AppFontSizes.captionPlus,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -518,7 +515,7 @@ class _PersonCard extends StatelessWidget {
                           style: TextStyle(
                             color: color,
                             fontWeight: FontWeight.w800,
-                            fontSize: 15,
+                            fontSize: AppFontSizes.subhead,
                           ),
                         ),
                       AmountView(
@@ -527,7 +524,7 @@ class _PersonCard extends StatelessWidget {
                         style: TextStyle(
                           color: color,
                           fontWeight: FontWeight.w800,
-                          fontSize: 15,
+                          fontSize: AppFontSizes.subhead,
                           letterSpacing: -0.2,
                         ),
                         maskColor: color,
@@ -550,7 +547,7 @@ class _PersonCard extends StatelessWidget {
                         status,
                         style: TextStyle(
                           color: color.withValues(alpha: 0.85),
-                          fontSize: 9.5,
+                          fontSize: AppFontSizes.overlinePlus,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

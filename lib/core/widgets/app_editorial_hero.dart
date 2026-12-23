@@ -174,7 +174,7 @@ class AppHeroEyebrow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppHeroColors.inkSoft,
-              fontSize: 9,
+              fontSize: AppFontSizes.overline,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.1,
             ),
@@ -217,7 +217,7 @@ class AppHeroMetric extends StatelessWidget {
             maxLines: 1,
             style: const TextStyle(
               color: AppHeroColors.inkSoft,
-              fontSize: 8,
+              fontSize: AppFontSizes.micro,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.9,
             ),
@@ -235,7 +235,7 @@ class AppHeroMetric extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppHeroColors.ink,
-                  fontSize: 13,
+                  fontSize: AppFontSizes.body,
                   fontWeight: FontWeight.w600,
                   letterSpacing: -0.1,
                 ),
@@ -358,7 +358,7 @@ class AppHeroPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: color,
-              fontSize: 9.5,
+              fontSize: AppFontSizes.overlinePlus,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.2,
             ),
@@ -395,7 +395,7 @@ class AppHeroActionChip extends StatelessWidget {
             label.toUpperCase(),
             style: const TextStyle(
               color: AppHeroColors.ink,
-              fontSize: 8,
+              fontSize: AppFontSizes.micro,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.9,
             ),

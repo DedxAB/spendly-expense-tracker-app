@@ -329,7 +329,7 @@ class _MonthHero extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: AppHeroColors.ink,
-                    fontSize: 16,
+                    fontSize: AppFontSizes.title,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
                   ),
@@ -370,7 +370,7 @@ class _MonthHero extends StatelessWidget {
                 'SPENT THIS MONTH',
                 style: TextStyle(
                   color: AppHeroColors.inkSoft,
-                  fontSize: 9,
+                  fontSize: AppFontSizes.overline,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.1,
                 ),
@@ -385,7 +385,7 @@ class _MonthHero extends StatelessWidget {
               spent,
               style: const TextStyle(
                 color: AppHeroColors.ink,
-                fontSize: 32,
+                fontSize: AppFontSizes.hero,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -1,
                 height: 1,
@@ -448,7 +448,7 @@ class _TodayChip extends StatelessWidget {
             'TODAY',
             style: TextStyle(
               color: AppHeroColors.ink,
-              fontSize: 8.5,
+              fontSize: AppFontSizes.microPlus,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.8,
             ),
@@ -542,7 +542,7 @@ class _MonthGrid extends StatelessWidget {
                       weekday,
                       style: TextStyle(
                         color: context.textSecondary,
-                        fontSize: 9.5,
+                        fontSize: AppFontSizes.overlinePlus,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.9,
                       ),
@@ -647,7 +647,7 @@ class _MonthGrid extends StatelessWidget {
                                 '${day.day}',
                                 style: TextStyle(
                                   color: dayColor,
-                                  fontSize: 12.5,
+                                  fontSize: AppFontSizes.labelPlus,
                                   fontWeight: isSelected || isToday
                                       ? FontWeight.w700
                                       : FontWeight.w500,
@@ -663,7 +663,7 @@ class _MonthGrid extends StatelessWidget {
                                   ),
                                   style: TextStyle(
                                     color: amountColor,
-                                    fontSize: 9,
+                                    fontSize: AppFontSizes.overline,
                                     fontWeight: FontWeight.w600,
                                     letterSpacing: 0.1,
                                     height: 1.1,
@@ -743,7 +743,7 @@ class _DaySummary extends StatelessWidget {
                   '${date.day}',
                   style: TextStyle(
                     color: context.textPrimary,
-                    fontSize: 30,
+                    fontSize: AppFontSizes.heroSm,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -1,
                     height: 0.95,
@@ -762,7 +762,7 @@ class _DaySummary extends StatelessWidget {
                             DateFormat('EEEE').format(date).toUpperCase(),
                             style: TextStyle(
                               color: context.textSecondary,
-                              fontSize: 9,
+                              fontSize: AppFontSizes.overline,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.1,
                             ),
@@ -782,7 +782,7 @@ class _DaySummary extends StatelessWidget {
                               'TODAY',
                               style: TextStyle(
                                 color: context.homeAccentGreen,
-                                fontSize: 8,
+                                fontSize: AppFontSizes.micro,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.8,
                               ),
@@ -797,7 +797,7 @@ class _DaySummary extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: context.textSecondary,
-                          fontSize: 11.5,
+                          fontSize: AppFontSizes.smallPlus,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -819,7 +819,7 @@ class _DaySummary extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 9,
+                    fontSize: AppFontSizes.overline,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.2,
                   ),
@@ -836,7 +836,7 @@ class _DaySummary extends StatelessWidget {
                           '$label ',
                           style: TextStyle(
                             color: context.textSecondary,
-                            fontSize: 8.5,
+                            fontSize: AppFontSizes.microPlus,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.8,
                           ),
@@ -845,7 +845,7 @@ class _DaySummary extends StatelessWidget {
                           value,
                           style: TextStyle(
                             color: valueColor,
-                            fontSize: 18,
+                            fontSize: AppFontSizes.heading,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.4,
                           ),
@@ -922,7 +922,7 @@ class _CategorySplit extends StatelessWidget {
                 '+$overflowCount more',
                 style: TextStyle(
                   color: context.textSecondary,
-                  fontSize: 10,
+                  fontSize: AppFontSizes.caption,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -957,7 +957,7 @@ class _SliceLegend extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: context.textSecondary,
-              fontSize: 10,
+              fontSize: AppFontSizes.caption,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -967,7 +967,7 @@ class _SliceLegend extends StatelessWidget {
           Formatters.compactCurrency(slice.amount),
           style: TextStyle(
             color: context.textPrimary,
-            fontSize: 10,
+            fontSize: AppFontSizes.caption,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1008,7 +1008,7 @@ class _EmptyDayCard extends StatelessWidget {
                   isFuture ? 'Nothing yet' : 'No entries',
                   style: TextStyle(
                     color: context.textPrimary,
-                    fontSize: 13.5,
+                    fontSize: AppFontSizes.bodyPlus,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1019,7 +1019,7 @@ class _EmptyDayCard extends StatelessWidget {
                       : 'No transactions were logged on this day.',
                   style: TextStyle(
                     color: context.textSecondary,
-                    fontSize: 11.5,
+                    fontSize: AppFontSizes.smallPlus,
                     fontWeight: FontWeight.w500,
                   ),
                 ),

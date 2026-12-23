@@ -6,6 +6,7 @@ import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
+import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/features/home/presentation/providers/home_provider.dart';
 import 'package:spendly/features/settings/presentation/providers/settings_provider.dart';
 
@@ -34,7 +35,10 @@ class NotificationsPage extends ConsumerWidget {
         children: [
           Text(
             'Stay informed about your finances.',
-            style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.bodyLarge),
+            style: TextStyle(
+              color: context.textSecondary,
+              fontSize: AppFontSizes.bodyLarge,
+            ),
           ),
           const SizedBox(height: 20),
           if (summary != null && summary.remainingBudget < 0)
@@ -101,12 +105,7 @@ class _NotificationCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppIconBadge(
-                  icon: icon,
-                  color: color,
-                  size: 42,
-                  iconSize: 20,
-                ),
+                AppIconBadge(icon: icon, color: color, size: 42, iconSize: 20),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -128,7 +127,7 @@ class _NotificationCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
+                      FormattedAmountText(
                         message,
                         style: TextStyle(
                           fontSize: AppFontSizes.body,
