@@ -48,8 +48,8 @@ class AppBottomNav extends StatelessWidget {
   /// Accessibility label for the add button.
   final String addTooltip;
 
-  static const double barHeight = 64;
-  static const double _addSize = 58;
+  static const double barHeight = 58;
+  static const double _addSize = 52;
   static const double _horizontalInset = 12;
   static const double _bottomGap = 10;
 
@@ -95,7 +95,7 @@ class AppBottomNav extends StatelessWidget {
               const SizedBox(width: 10),
               AppGlassFab(
                 size: _addSize,
-                iconSize: 30,
+                iconSize: 26,
                 tooltip: addTooltip,
                 onPressed: () {
                   HapticFeedback.selectionClick();
@@ -165,7 +165,7 @@ class _GlassBar extends StatelessWidget {
                 color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.16),
               ),
             ),
-            child: Padding(padding: const EdgeInsets.all(4), child: child),
+            child: Padding(padding: const EdgeInsets.all(3), child: child),
           ),
         ),
       ),
@@ -237,17 +237,17 @@ class _NavTile extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 child: Icon(
                   item.icon,
-                  size: 21,
+                  size: 19,
                   color: active ? activeColor : _ink.withValues(alpha: 0.55),
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutCubic,
                 style: TextStyle(
                   fontFamily: AppTypography.bodyFamily,
-                  fontSize: AppFontSizes.caption,
+                  fontSize: AppFontSizes.overline,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                   letterSpacing: 0.1,
                   color: active ? _ink : _ink.withValues(alpha: 0.58),

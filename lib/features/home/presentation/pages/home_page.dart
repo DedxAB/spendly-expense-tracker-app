@@ -82,7 +82,7 @@ class HomePage extends ConsumerWidget {
               onTap: () => context.push('/transactions'),
             ),
             loading: () => const SizedBox(
-              height: 184,
+              height: 168,
               child: Center(
                 child: SizedBox(
                   width: 24,
@@ -92,7 +92,7 @@ class HomePage extends ConsumerWidget {
               ),
             ),
             error: (e, _) => SizedBox(
-              height: 184,
+              height: 168,
               child: Center(child: Text('Failed to load: $e')),
             ),
           ),
@@ -161,7 +161,7 @@ class HomePage extends ConsumerWidget {
                               : context.textPrimary,
                         )
                       : Text(
-                          '?',
+                          '\u2014',
                           style: TextStyle(
                             color: context.textSecondary,
                             fontSize: AppFontSizes.body,

@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/features/insights/data/repositories/insights_repository_impl.dart';
 import 'package:spendly/features/settings/presentation/providers/settings_provider.dart';
+import 'package:spendly/features/transactions/data/repositories/transactions_repository_impl.dart';
 
 enum InsightsViewMode { monthly, yearly }
 
@@ -111,3 +113,36 @@ final previousIncomeVsExpenseProvider = StreamProvider((ref) {
       .watch(insightsRepositoryProvider)
       .watchIncomeVsExpense(_previousPeriod(period, yearly), yearly: yearly);
 });
+
+final insightsAllocationProvider =
+    StreamProvider<({double investment, double goalTransfer})>((ref) {
+      final period = ref.watch(insightsSelectedMonthProvider);
+      final yearly =
+          ref.watch(insightsViewModeProvider) == InsightsViewMode.yearly;
+      final txRepo = ref.watch(transactionsRepositoryProvider);
+      if (yearly) {
+        return txRepo.watchAll().map((items) {
+          final y = period.year;
+          double investment = 0;
+          double goalTransfer = 0;
+          for (final t in items) {
+            if (t.isDeleted || t.date.year != y) continue;
+            if (t.type == TransactionType.investment &&
+                t.amount > 0 &&
+                t.categoryId != 'cat_goal_transfer') {
+              investment += t.amount;
+            }
+            if (t.categoryId == 'cat_goal_transfer') {
+              goalTransfer += t.amount;
+            }
+          }
+          return (investment: investment, goalTransfer: goalTransfer);
+        });
+      }
+      return txRepo.watchMonthlyTotals(period).map(
+        (m) => (
+          investment: (m['grossInvestment'] ?? 0).toDouble(),
+          goalTransfer: (m['goalTransfers'] ?? 0).toDouble(),
+        ),
+      );
+    });

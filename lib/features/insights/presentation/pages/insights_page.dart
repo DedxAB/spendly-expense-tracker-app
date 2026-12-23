@@ -78,6 +78,9 @@ class InsightsPage extends ConsumerWidget {
     final change = ref.watch(expenseChangePercentProvider).valueOrNull ?? 0.0;
     final projected = ref.watch(projectedExpenseProvider).valueOrNull ?? 0.0;
     final monthlyBudget = ref.watch(monthlyBudgetProvider);
+    final allocation = ref.watch(insightsAllocationProvider).valueOrNull;
+    final investment = allocation?.investment ?? 0.0;
+    final goalTransfer = allocation?.goalTransfer ?? 0.0;
 
     final income = (incomeExpense['income'] ?? 0).toDouble();
     final expense = (incomeExpense['expense'] ?? 0).toDouble();
@@ -121,6 +124,8 @@ class InsightsPage extends ConsumerWidget {
           _OverviewHero(
             income: income,
             expense: expense,
+            investment: investment,
+            goalTransfer: goalTransfer,
             budget: monthlyBudget,
             projected: projected,
             change: change,
@@ -570,6 +575,8 @@ class _OverviewHero extends StatelessWidget {
   const _OverviewHero({
     required this.income,
     required this.expense,
+    required this.investment,
+    required this.goalTransfer,
     required this.budget,
     required this.projected,
     required this.change,
@@ -579,6 +586,8 @@ class _OverviewHero extends StatelessWidget {
 
   final double income;
   final double expense;
+  final double investment;
+  final double goalTransfer;
   final double budget;
   final double projected;
   final double change;
@@ -780,6 +789,41 @@ class _OverviewHero extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.08)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: AppHeroMetric.custom(
+                  label: 'INVESTED',
+                  child: AmountView(
+                    investment,
+                    formatter: Formatters.currencyCompact,
+                    style: _heroValueStyle,
+                    maskColor: AppHeroColors.ink,
+                  ),
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 26,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                color: Colors.white.withValues(alpha: 0.1),
+              ),
+              Expanded(
+                child: AppHeroMetric.custom(
+                  label: 'GOAL TRANSFER',
+                  child: AmountView(
+                    goalTransfer,
+                    formatter: Formatters.currencyCompact,
+                    style: _heroValueStyle,
+                    maskColor: AppHeroColors.ink,
                   ),
                 ),
               ),
