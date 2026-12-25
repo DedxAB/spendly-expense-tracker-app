@@ -13,6 +13,7 @@ import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_glass_fab.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
@@ -792,142 +793,118 @@ class _RecurringRuleCard extends StatelessWidget {
         ? '${rule.frequency.label} · ${transactionPaymentLabel(type: rule.type, paymentMode: rule.paymentMode, cardType: rule.cardType)} · ${rule.note!.trim()}'
         : '${rule.frequency.label} · ${transactionPaymentLabel(type: rule.type, paymentMode: rule.paymentMode, cardType: rule.cardType)}';
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              Colors.white.withValues(alpha: isDark ? 0.035 : 0),
-              context.surface,
-            ),
-            context.surface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDue && rule.isActive
-              ? statusColor.withValues(alpha: isDark ? 0.45 : 0.35)
-              : context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 13, 10, 10),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                CategoryIconBadge(
-                  icon: baseIcon,
-                  color: iconColor,
-                  size: 42,
-                  iconSize: 19,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        rule.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: amountColor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: AppFontSizes.bodyLargePlus,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.textSecondary,
-                          fontSize: AppFontSizes.captionPlus,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                AmountView(
-                  rule.amount,
-                  formatter: Formatters.currencyCompact,
-                  style: TextStyle(
-                    color: amountColor,
-                    fontSize: AppFontSizes.subhead,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                  maskColor: amountColor,
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
-              decoration: BoxDecoration(
-                color: context.surfaceAlt.withValues(alpha: isDark ? 0.5 : 0.7),
-                borderRadius: BorderRadius.circular(14),
+    return AppCard(
+      radius: 22,
+      borderColor: isDue && rule.isActive
+          ? statusColor.withValues(alpha: isDark ? 0.45 : 0.35)
+          : null,
+      padding: const EdgeInsets.fromLTRB(14, 13, 10, 10),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              CategoryIconBadge(
+                icon: baseIcon,
+                color: iconColor,
+                size: 42,
+                iconSize: 19,
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      statusLabel,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      rule.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: statusColor,
-                        fontSize: AppFontSizes.captionPlus,
-                        fontWeight: isDue && rule.isActive
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                        color: amountColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: AppFontSizes.bodyLargePlus,
+                        letterSpacing: -0.2,
                       ),
                     ),
-                  ),
-                  Text(
-                    rule.isActive ? 'Active' : 'Paused',
-                    style: TextStyle(
-                      color: context.textSecondary,
-                      fontSize: AppFontSizes.captionPlus,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: 3),
+                    Text(
+                      meta,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: context.textSecondary,
+                        fontSize: AppFontSizes.captionPlus,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    height: 30,
-                    child: Switch(
-                      value: rule.isActive,
-                      onChanged: onToggleActive,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 10),
+              AmountView(
+                rule.amount,
+                formatter: Formatters.currencyCompact,
+                style: TextStyle(
+                  color: amountColor,
+                  fontSize: AppFontSizes.subhead,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+                maskColor: amountColor,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
+            decoration: BoxDecoration(
+              color: context.surfaceAlt.withValues(alpha: isDark ? 0.5 : 0.7),
+              borderRadius: BorderRadius.circular(14),
             ),
-          ],
-        ),
+            child: Row(
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: statusColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    statusLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: statusColor,
+                      fontSize: AppFontSizes.captionPlus,
+                      fontWeight: isDue && rule.isActive
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Text(
+                  rule.isActive ? 'Active' : 'Paused',
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: AppFontSizes.captionPlus,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(
+                  height: 30,
+                  child: Switch(
+                    value: rule.isActive,
+                    onChanged: onToggleActive,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

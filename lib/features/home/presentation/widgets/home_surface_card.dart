@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 
 class HomeSurfaceCard extends StatelessWidget {
   const HomeSurfaceCard({
@@ -25,34 +26,40 @@ class HomeSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final surfaceColor = backgroundColor ?? context.surface;
-    final lineColor = borderColor ?? context.border;
+    final isCustom = backgroundColor != null;
+    final radius = BorderRadius.circular(borderRadius);
 
-    final card = ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: surfaceColor,
-                border: Border.all(color: lineColor),
-                borderRadius: BorderRadius.circular(borderRadius),
+    final decoration = isCustom
+        ? BoxDecoration(
+            color: backgroundColor,
+            border: Border.all(color: borderColor ?? context.border),
+            borderRadius: radius,
+          )
+        : AppCard.decoration(
+            context,
+            borderRadius: radius,
+            borderColor: borderColor,
+          );
+
+    final card = DecoratedBox(
+      decoration: decoration,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          children: [
+            if (topAccent != null)
+              Positioned(
+                left: 0,
+                top: 0,
+                right: 0,
+                child: Container(height: 3, color: topAccent),
               ),
+            Padding(
+              padding: EdgeInsets.only(top: topAccent == null ? 0 : 6),
+              child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
             ),
-          ),
-          if (topAccent != null)
-            Positioned(
-              left: 0,
-              top: 0,
-              right: 0,
-              child: Container(height: 3, color: topAccent),
-            ),
-          Padding(
-            padding: EdgeInsets.only(top: topAccent == null ? 0 : 6),
-            child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 
@@ -60,11 +67,7 @@ class HomeSurfaceCard extends StatelessWidget {
         ? card
         : Material(
             color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(borderRadius),
-              child: card,
-            ),
+            child: InkWell(onTap: onTap, borderRadius: radius, child: card),
           );
 
     if (margin == null) return wrapped;

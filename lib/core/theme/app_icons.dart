@@ -30,7 +30,7 @@ class AppIcons {
   static const camera = LucideIcons.camera;
   static const cameraOff = LucideIcons.cameraOff;
   static const notifications = LucideIcons.bell;
-  static const categories = LucideIcons.grid2x2;
+  static const categories = LucideIcons.layoutGrid;
   static const repeat = LucideIcons.repeat;
   static const download = LucideIcons.download;
   static const upload = LucideIcons.upload;

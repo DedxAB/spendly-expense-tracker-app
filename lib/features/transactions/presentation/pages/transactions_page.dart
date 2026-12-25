@@ -13,6 +13,7 @@ import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/empty_transaction_illustration.dart';
@@ -131,8 +132,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ),
     );
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       children: [
         ...visible.asMap().entries.map((group) {
@@ -181,35 +180,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.alphaBlend(
-                          Colors.white.withValues(alpha: isDark ? 0.035 : 0),
-                          context.surface,
-                        ),
-                        context.surface,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: context.border.withValues(
-                        alpha: isDark ? 0.8 : 0.65,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.28 : 0.035,
-                        ),
-                        blurRadius: isDark ? 26 : 22,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
+                AppCard(
+                  radius: 22,
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: entry.value.asMap().entries.map((item) {
