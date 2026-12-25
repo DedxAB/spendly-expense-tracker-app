@@ -13,6 +13,7 @@ import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/empty_transaction_illustration.dart';
@@ -33,6 +34,10 @@ const _kTxGreenLight = Color(0xFF0E9C58);
 const _kTxRedLight = Color(0xFFE03550);
 const _kTxGreenTintLight = Color(0xFFE7F7EE);
 const _kTxRedTintLight = Color(0xFFFDE7EA);
+const _kTxPurple = Color(0xFFB9A2FF);
+const _kTxPurpleTint = Color(0xFF211B33);
+const _kTxPurpleLight = Color(0xFF7050E8);
+const _kTxPurpleTintLight = Color(0xFFF0ECFF);
 
 bool _isDark(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark;
@@ -42,11 +47,17 @@ Color _green(BuildContext context) =>
 
 Color _red(BuildContext context) => _isDark(context) ? _kTxRed : _kTxRedLight;
 
+Color _purple(BuildContext context) =>
+    _isDark(context) ? _kTxPurple : _kTxPurpleLight;
+
 Color _greenTint(BuildContext context) =>
     _isDark(context) ? _kTxGreenTint : _kTxGreenTintLight;
 
 Color _redTint(BuildContext context) =>
     _isDark(context) ? _kTxRedTint : _kTxRedTintLight;
+
+Color _purpleTint(BuildContext context) =>
+    _isDark(context) ? _kTxPurpleTint : _kTxPurpleTintLight;
 
 class TransactionsPage extends ConsumerStatefulWidget {
   const TransactionsPage({super.key});
@@ -121,8 +132,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           ),
     );
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       children: [
         ...visible.asMap().entries.map((group) {
@@ -171,35 +180,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color.alphaBlend(
-                          Colors.white.withValues(alpha: isDark ? 0.035 : 0),
-                          context.surface,
-                        ),
-                        context.surface,
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: context.border.withValues(
-                        alpha: isDark ? 0.8 : 0.65,
-                      ),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.28 : 0.035,
-                        ),
-                        blurRadius: isDark ? 26 : 22,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
+                AppCard(
+                  radius: 22,
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: entry.value.asMap().entries.map((item) {
@@ -354,6 +336,8 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           AppBottomNav.contentBottomPadding(context),
         ),
         children: [
+          _buildQuickTypeFilters(filters),
+          const SizedBox(height: AppSpacing.smPlus),
           SizedBox(
             height: 36,
             child: ListView(
@@ -453,6 +437,122 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     return map;
   }
 
+  Widget _buildQuickTypeFilters(TransactionFilterState filters) {
+    final controller = ref.read(transactionFilterProvider.notifier);
+    final selected = filters.type;
+    final isDark = _isDark(context);
+    final items =
+        <
+          ({
+            String label,
+            String? value,
+            IconData icon,
+            Color accent,
+            Color tint,
+          })
+        >[
+          (
+            label: 'All',
+            value: null,
+            icon: Icons.all_inclusive_rounded,
+            accent: context.textPrimary,
+            tint: context.surface,
+          ),
+          (
+            label: 'Expense',
+            value: TransactionType.expense.value,
+            icon: AppIcons.arrowUpRight,
+            accent: _red(context),
+            tint: _redTint(context),
+          ),
+          (
+            label: 'Income',
+            value: TransactionType.income.value,
+            icon: AppIcons.arrowDownLeft,
+            accent: _green(context),
+            tint: _greenTint(context),
+          ),
+          (
+            label: 'Investment',
+            value: TransactionType.investment.value,
+            icon: AppIcons.trendingUp,
+            accent: _purple(context),
+            tint: _purpleTint(context),
+          ),
+        ];
+
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final isAll = item.value == null;
+          final isSelected = selected == item.value;
+          final foreground = isSelected
+              ? (isAll ? context.surface : item.accent)
+              : context.textPrimary;
+          final iconColor = isSelected
+              ? (isAll ? context.surface : item.accent)
+              : context.textSecondary;
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadii.pill),
+              onTap: () => controller.setType(isSelected ? null : item.value),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(horizontal: 13),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? (isAll ? context.textPrimary : item.tint)
+                      : context.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  border: Border.all(
+                    color: isSelected
+                        ? (isAll
+                              ? context.textPrimary
+                              : item.accent.withValues(alpha: 0.55))
+                        : context.border,
+                  ),
+                  boxShadow: isSelected && !isAll
+                      ? [
+                          BoxShadow(
+                            color: item.accent.withValues(
+                              alpha: isDark ? 0.18 : 0.12,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(item.icon, size: 15, color: iconColor),
+                    const SizedBox(width: 6),
+                    Text(
+                      item.label,
+                      style: TextStyle(
+                        color: foreground,
+                        fontSize: AppFontSizes.label,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   List<Widget> _buildFilterChips(
     TransactionFilterState filters,
     List<CategoryEntity> categories,
@@ -464,7 +564,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final hasAmountRange =
         filters.minAmount != null || filters.maxAmount != null;
     final activeCount = [
-      filters.type != null,
       filters.categoryId != null,
       filters.paymentMode != null,
       hasAmountRange,
@@ -496,13 +595,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         active: filters.datePreset != TransactionDatePreset.thisMonth,
         onTap: () => _openFilters(context, filters, _FilterTab.date),
       ),
-      if (filters.type != null)
-        _buildChip(
-          label: _typeLabel(filters.type!),
-          active: true,
-          onTap: () => _openFilters(context, filters, _FilterTab.type),
-          onClear: () => controller.setType(null),
-        ),
       if (filters.paymentMode != null)
         _buildChip(
           label: filters.paymentMode!.label,
@@ -632,7 +724,6 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     final availableCategories =
         ref.read(allCategoriesProvider).valueOrNull ?? const [];
     var selectedDatePreset = filters.datePreset;
-    var selectedType = filters.type;
     var selectedPaymentMode = filters.paymentMode;
     var selectedMinAmount = filters.minAmount;
     var selectedMaxAmount = filters.maxAmount;
@@ -651,6 +742,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
           : _formatAmountInput(filters.maxAmount!),
     );
     var amountRangeError = false;
+    var activeTab = initialTab ?? _FilterTab.date;
 
     Future<DateTime?> pickDate(DateTime initialDate) {
       final isDark = _isDark(context);
@@ -698,297 +790,439 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
       showDragHandle: false,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        var activeTab = initialTab ?? _FilterTab.date;
-        return AppModalSurface(
-          child: StatefulBuilder(
-            builder: (context, setState) {
-              void syncAmountState() {
-                selectedMinAmount = _parseAmountInput(minAmountController.text);
-                selectedMaxAmount = _parseAmountInput(maxAmountController.text);
-              }
+        return _FilterSheetControllerScope(
+          controllers: [minAmountController, maxAmountController],
+          child: AppModalSurface(
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                void syncAmountState() {
+                  selectedMinAmount = _parseAmountInput(
+                    minAmountController.text,
+                  );
+                  selectedMaxAmount = _parseAmountInput(
+                    maxAmountController.text,
+                  );
+                }
 
-              Future<void> chooseFrom() async {
-                final picked =
-                    await pickDate(customFrom ?? DateTime.now()) ?? customFrom;
-                if (picked == null) return;
-                setState(() {
-                  customFrom = DateTime(picked.year, picked.month, picked.day);
-                  if (customTo != null && customTo!.isBefore(customFrom!)) {
-                    customTo = customFrom;
-                  }
-                  selectedDatePreset = TransactionDatePreset.custom;
-                });
-              }
+                Future<void> chooseFrom() async {
+                  final picked =
+                      await pickDate(customFrom ?? DateTime.now()) ??
+                      customFrom;
+                  if (picked == null) return;
+                  setState(() {
+                    customFrom = DateTime(
+                      picked.year,
+                      picked.month,
+                      picked.day,
+                    );
+                    if (customTo != null && customTo!.isBefore(customFrom!)) {
+                      customTo = customFrom;
+                    }
+                    selectedDatePreset = TransactionDatePreset.custom;
+                  });
+                }
 
-              Future<void> chooseTo() async {
-                final picked =
-                    await pickDate(customTo ?? customFrom ?? DateTime.now()) ??
-                    customTo;
-                if (picked == null) return;
-                setState(() {
-                  customTo = DateTime(picked.year, picked.month, picked.day);
-                  if (customFrom != null && customFrom!.isAfter(customTo!)) {
-                    customFrom = customTo;
-                  }
-                  selectedDatePreset = TransactionDatePreset.custom;
-                });
-              }
+                Future<void> chooseTo() async {
+                  final picked =
+                      await pickDate(
+                        customFrom ?? customTo ?? DateTime.now(),
+                      ) ??
+                      customTo;
+                  if (picked == null) return;
+                  setState(() {
+                    customTo = DateTime(picked.year, picked.month, picked.day);
+                    if (customFrom != null && customFrom!.isAfter(customTo!)) {
+                      customFrom = customTo;
+                    }
+                    selectedDatePreset = TransactionDatePreset.custom;
+                  });
+                }
 
-              void resetFilters() {
-                activeTab = _FilterTab.date;
-                setState(() {
-                  amountRangeError = false;
-                  selectedDatePreset = TransactionDatePreset.allTime;
-                  selectedType = null;
-                  selectedPaymentMode = null;
-                  selectedCategoryId = null;
-                  selectedMinAmount = null;
-                  selectedMaxAmount = null;
-                  selectedSortOption = TransactionSortOption.newestFirst;
-                  customFrom = null;
-                  customTo = null;
-                  minAmountController.clear();
-                  maxAmountController.clear();
-                });
-              }
+                void resetFilters() {
+                  activeTab = _FilterTab.date;
+                  setState(() {
+                    amountRangeError = false;
+                    selectedDatePreset = TransactionDatePreset.thisMonth;
+                    selectedPaymentMode = null;
+                    selectedCategoryId = null;
+                    selectedMinAmount = null;
+                    selectedMaxAmount = null;
+                    selectedSortOption = TransactionSortOption.newestFirst;
+                    customFrom = null;
+                    customTo = null;
+                    minAmountController.clear();
+                    maxAmountController.clear();
+                  });
+                }
 
-              const sidebarLabels = [
-                'Date',
-                'Type',
-                'Payment',
-                'Category',
-                'Amount',
-                'Sort',
-              ];
-              const sidebarTabs = [
-                _FilterTab.date,
-                _FilterTab.type,
-                _FilterTab.payment,
-                _FilterTab.category,
-                _FilterTab.amount,
-                _FilterTab.sort,
-              ];
+                final tabs = [
+                  (
+                    tab: _FilterTab.date,
+                    label: 'Date',
+                    icon: AppIcons.calendar,
+                    active:
+                        selectedDatePreset != TransactionDatePreset.thisMonth,
+                  ),
+                  (
+                    tab: _FilterTab.payment,
+                    label: 'Payment',
+                    icon: AppIcons.creditCard,
+                    active: selectedPaymentMode != null,
+                  ),
+                  (
+                    tab: _FilterTab.category,
+                    label: 'Category',
+                    icon: AppIcons.categories,
+                    active: selectedCategoryId != null,
+                  ),
+                  (
+                    tab: _FilterTab.amount,
+                    label: 'Amount',
+                    icon: AppIcons.banknote,
+                    active:
+                        selectedMinAmount != null || selectedMaxAmount != null,
+                  ),
+                  (
+                    tab: _FilterTab.sort,
+                    label: 'Sort',
+                    icon: AppIcons.sort,
+                    active:
+                        selectedSortOption != TransactionSortOption.newestFirst,
+                  ),
+                ];
+                final activeCount = tabs.where((t) => t.active).length;
+                final media = MediaQuery.of(sheetContext);
+                final availableHeight =
+                    media.size.height - media.viewInsets.bottom;
+                final maxSheetHeight = availableHeight * 0.86;
 
-              return Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.sm,
-                  MediaQuery.of(sheetContext).viewInsets.bottom + AppSpacing.sm,
-                ),
-                child: SizedBox(
-                  height: 420,
-                  child: Column(
-                    children: [
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: AppIconButton(
-                          icon: AppIcons.close,
-                          tooltip: 'Close',
-                          size: 38,
-                          iconSize: 19,
-                          onTap: () => Navigator.pop(sheetContext),
-                        ),
-                      ),
-                      Expanded(
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 96,
-                              child: ListView(
-                                padding: EdgeInsets.zero,
-                                children: List.generate(sidebarLabels.length, (
-                                  index,
-                                ) {
-                                  final isSelected =
-                                      sidebarTabs[index] == activeTab;
-                                  return Padding(
-                                    padding: EdgeInsets.only(
-                                      bottom: AppSpacing.xxs,
-                                    ),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(
-                                          AppRadii.md,
-                                        ),
-                                        onTap: () => setState(
-                                          () => activeTab = sidebarTabs[index],
-                                        ),
-                                        child: Ink(
-                                          height: 42,
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: AppSpacing.sm,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isSelected
-                                                ? context.textPrimary
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(
-                                              AppRadii.md,
-                                            ),
-                                          ),
-                                          child: Align(
-                                            alignment: Alignment.centerLeft,
-                                            child: Text(
-                                              sidebarLabels[index],
-                                              style: TextStyle(
-                                                color: isSelected
-                                                    ? context.surface
-                                                    : context.textPrimary,
-                                                fontSize: AppFontSizes.body,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ),
-                            ),
-                            SizedBox(width: AppSpacing.smPlus),
-                            Container(width: 1, color: context.border),
-                            SizedBox(width: AppSpacing.smPlus),
-                            Expanded(
-                              child: SingleChildScrollView(
-                                child: _buildFilterPanel(
-                                  context: context,
-                                  tab: activeTab,
-                                  selectedDatePreset: selectedDatePreset,
-                                  customFrom: customFrom,
-                                  customTo: customTo,
-                                  selectedType: selectedType,
-                                  selectedPaymentMode: selectedPaymentMode,
-                                  selectedCategoryId: selectedCategoryId,
-                                  selectedMinAmount: selectedMinAmount,
-                                  selectedMaxAmount: selectedMaxAmount,
-                                  selectedSortOption: selectedSortOption,
-                                  availableCategories: availableCategories,
-                                  minAmountController: minAmountController,
-                                  maxAmountController: maxAmountController,
-                                  amountRangeError: amountRangeError,
-                                  onChooseFrom: chooseFrom,
-                                  onChooseTo: chooseTo,
-                                  onSetDatePreset: (p) {
-                                    setState(() {
-                                      selectedDatePreset = p;
-                                      if (p != TransactionDatePreset.custom) {
-                                        customFrom = null;
-                                        customTo = null;
-                                      }
-                                    });
-                                  },
-                                  onSetType: (t) =>
-                                      setState(() => selectedType = t),
-                                  onSetPaymentMode: (p) =>
-                                      setState(() => selectedPaymentMode = p),
-                                  onSetCategoryId: (id) =>
-                                      setState(() => selectedCategoryId = id),
-                                  onSyncAmount: syncAmountState,
-                                  onSetSort: (s) =>
-                                      setState(() => selectedSortOption = s),
+                return Padding(
+                  padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: maxSheetHeight > 320 ? maxSheetHeight : 320,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 10, 12, 0),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 38,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: context.border,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.pill,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Filters',
+                                          style: TextStyle(
+                                            color: context.textPrimary,
+                                            fontSize: AppFontSizes.headingPlus,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: -0.3,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          activeCount == 0
+                                              ? 'Refine your transaction history'
+                                              : '$activeCount active filter${activeCount == 1 ? '' : 's'}',
+                                          style: TextStyle(
+                                            color: context.textSecondary,
+                                            fontSize: AppFontSizes.captionPlus,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  AppIconButton(
+                                    icon: AppIcons.close,
+                                    tooltip: 'Close',
+                                    size: 38,
+                                    iconSize: 19,
+                                    onTap: () => Navigator.pop(sheetContext),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.only(top: AppSpacing.md),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: resetFilters,
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size.fromHeight(52),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(
-                                      AppRadii.md,
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: 38,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            itemCount: tabs.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final spec = tabs[index];
+                              final isSelected = spec.tab == activeTab;
+                              return Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.pill,
+                                  ),
+                                  onTap: () =>
+                                      setState(() => activeTab = spec.tab),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? context.textPrimary
+                                          : context.surfaceAlt,
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadii.pill,
+                                      ),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? context.textPrimary
+                                            : context.border,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          spec.icon,
+                                          size: 14,
+                                          color: isSelected
+                                              ? context.surface.withValues(
+                                                  alpha: 0.85,
+                                                )
+                                              : context.textSecondary,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          spec.label,
+                                          style: TextStyle(
+                                            color: isSelected
+                                                ? context.surface
+                                                : context.textPrimary,
+                                            fontSize: AppFontSizes.label,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        if (spec.active) ...[
+                                          const SizedBox(width: 5),
+                                          Container(
+                                            width: 5,
+                                            height: 5,
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? context.surface
+                                                  : _green(context),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
                                 ),
-                                child: const Text('Reset'),
-                              ),
-                            ),
-                            SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: FilledButton(
-                                onPressed: () {
-                                  syncAmountState();
-                                  final hasRangeError =
-                                      selectedMinAmount != null &&
-                                      selectedMaxAmount != null &&
-                                      selectedMinAmount! > selectedMaxAmount!;
-                                  if (hasRangeError) {
-                                    setState(() => amountRangeError = true);
-                                    return;
-                                  }
-                                  setState(() => amountRangeError = false);
-                                  ref
-                                      .read(transactionFilterProvider.notifier)
-                                      .setType(selectedType);
-                                  ref
-                                      .read(transactionFilterProvider.notifier)
-                                      .setCategory(selectedCategoryId);
-                                  ref
-                                      .read(transactionFilterProvider.notifier)
-                                      .applyAdvanced(
-                                        datePreset: selectedDatePreset,
-                                        paymentMode: selectedPaymentMode,
-                                        minAmount: selectedMinAmount,
-                                        maxAmount: selectedMaxAmount,
-                                        sortOption: selectedSortOption,
-                                        customFrom:
-                                            selectedDatePreset ==
-                                                TransactionDatePreset.custom
-                                            ? customFrom
-                                            : null,
-                                        customTo:
-                                            selectedDatePreset ==
-                                                TransactionDatePreset.custom
-                                            ? customTo
-                                            : null,
-                                      );
-                                  Navigator.pop(sheetContext);
-                                },
-                                child: const Text('Apply'),
-                              ),
-                            ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+                        Flexible(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+                            child: _buildFilterPanel(
+                              context: context,
+                              tab: activeTab,
+                              selectedDatePreset: selectedDatePreset,
+                              customFrom: customFrom,
+                              customTo: customTo,
+                              selectedPaymentMode: selectedPaymentMode,
+                              selectedCategoryId: selectedCategoryId,
+                              selectedMinAmount: selectedMinAmount,
+                              selectedMaxAmount: selectedMaxAmount,
+                              selectedSortOption: selectedSortOption,
+                              availableCategories: availableCategories,
+                              minAmountController: minAmountController,
+                              maxAmountController: maxAmountController,
+                              amountRangeError: amountRangeError,
+                              onChooseFrom: chooseFrom,
+                              onChooseTo: chooseTo,
+                              onSetDatePreset: (p) {
+                                setState(() {
+                                  selectedDatePreset = p;
+                                  if (p != TransactionDatePreset.custom) {
+                                    customFrom = null;
+                                    customTo = null;
+                                  }
+                                });
+                              },
+                              onSetPaymentMode: (p) =>
+                                  setState(() => selectedPaymentMode = p),
+                              onSetCategoryId: (id) =>
+                                  setState(() => selectedCategoryId = id),
+                              onSyncAmount: () => setState(syncAmountState),
+                              onApplyAmountPreset: (min, max) {
+                                setState(() {
+                                  amountRangeError = false;
+                                  selectedMinAmount = min;
+                                  selectedMaxAmount = max;
+                                  minAmountController.text = min == null
+                                      ? ''
+                                      : _formatAmountInput(min);
+                                  maxAmountController.text = max == null
+                                      ? ''
+                                      : _formatAmountInput(max);
+                                });
+                              },
+                              onSetSort: (s) =>
+                                  setState(() => selectedSortOption = s),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              top: BorderSide(color: context.border),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: resetFilters,
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(50),
+                                    foregroundColor: context.textPrimary,
+                                    side: BorderSide(color: context.border),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadii.md,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text('Reset'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 2,
+                                child: FilledButton(
+                                  onPressed: () {
+                                    syncAmountState();
+                                    final hasRangeError =
+                                        selectedMinAmount != null &&
+                                        selectedMaxAmount != null &&
+                                        selectedMinAmount! > selectedMaxAmount!;
+                                    if (hasRangeError) {
+                                      setState(() => amountRangeError = true);
+                                      return;
+                                    }
+                                    setState(() => amountRangeError = false);
+                                    ref
+                                        .read(
+                                          transactionFilterProvider.notifier,
+                                        )
+                                        .setCategory(selectedCategoryId);
+                                    ref
+                                        .read(
+                                          transactionFilterProvider.notifier,
+                                        )
+                                        .applyAdvanced(
+                                          datePreset: selectedDatePreset,
+                                          paymentMode: selectedPaymentMode,
+                                          minAmount: selectedMinAmount,
+                                          maxAmount: selectedMaxAmount,
+                                          sortOption: selectedSortOption,
+                                          customFrom:
+                                              selectedDatePreset ==
+                                                  TransactionDatePreset.custom
+                                              ? customFrom
+                                              : null,
+                                          customTo:
+                                              selectedDatePreset ==
+                                                  TransactionDatePreset.custom
+                                              ? customTo
+                                              : null,
+                                        );
+                                    Navigator.pop(sheetContext);
+                                  },
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(50),
+                                    backgroundColor: context.textPrimary,
+                                    foregroundColor: context.surface,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppRadii.md,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text('Apply filters'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         );
       },
     );
-
-    minAmountController.dispose();
-    maxAmountController.dispose();
   }
 }
 
-enum _FilterTab { date, type, payment, category, amount, sort }
+class _FilterSheetControllerScope extends StatefulWidget {
+  const _FilterSheetControllerScope({
+    required this.controllers,
+    required this.child,
+  });
 
-String _typeLabel(String type) {
-  switch (type) {
-    case 'income':
-      return 'Income';
-    case 'expense':
-      return 'Expense';
-    case 'investment':
-      return 'Investment';
-    default:
-      return type;
-  }
+  final List<TextEditingController> controllers;
+  final Widget child;
+
+  @override
+  State<_FilterSheetControllerScope> createState() =>
+      _FilterSheetControllerScopeState();
 }
+
+class _FilterSheetControllerScopeState
+    extends State<_FilterSheetControllerScope> {
+  @override
+  void dispose() {
+    for (final controller in widget.controllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+enum _FilterTab { date, payment, category, amount, sort }
 
 String _datePresetLabel(TransactionDatePreset preset) {
   switch (preset) {
@@ -1020,63 +1254,15 @@ String _sortLabel(TransactionSortOption sortOption) {
 
 String _amountRangeLabel(double? min, double? max) {
   if (min != null && max != null) {
-    return '${_compactAmount(min)}–${_compactAmount(max)}';
+    return '${_compactAmount(min)} - ${_compactAmount(max)}';
   }
-  if (min != null) return '≥ ${_compactAmount(min)}';
-  return '≤ ${_compactAmount(max!)}';
+  if (min != null) return 'From ${_compactAmount(min)}';
+  return 'Up to ${_compactAmount(max!)}';
 }
 
 String _compactAmount(double value) {
   final formatted = NumberFormat('#,##0.##', 'en_IN').format(value);
   return '${AppConstants.currencySymbol}$formatted';
-}
-
-class _DateRangeButton extends StatelessWidget {
-  const _DateRangeButton({
-    required this.label,
-    required this.onTap,
-    this.selected = false,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        height: 38,
-        padding: EdgeInsets.symmetric(horizontal: AppSpacing.smPlus),
-        alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(
-          color: selected ? context.textPrimary : context.surface,
-          border: Border.all(
-            color: selected ? context.textPrimary : context.border,
-          ),
-          borderRadius: BorderRadius.circular(AppRadii.md),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected ? context.surface : context.textPrimary,
-                  fontSize: AppFontSizes.body,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (selected)
-              Icon(AppIcons.check, size: 16, color: context.surface),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 String _formatAmountInput(double amount) {
@@ -1188,7 +1374,6 @@ Widget _buildFilterPanel({
   required TransactionDatePreset selectedDatePreset,
   required DateTime? customFrom,
   required DateTime? customTo,
-  required String? selectedType,
   required PaymentMode? selectedPaymentMode,
   required String? selectedCategoryId,
   required double? selectedMinAmount,
@@ -1201,47 +1386,67 @@ Widget _buildFilterPanel({
   required VoidCallback onChooseFrom,
   required VoidCallback onChooseTo,
   required ValueChanged<TransactionDatePreset> onSetDatePreset,
-  required ValueChanged<String?> onSetType,
   required ValueChanged<PaymentMode?> onSetPaymentMode,
   required ValueChanged<String?> onSetCategoryId,
   required VoidCallback onSyncAmount,
+  required void Function(double? min, double? max) onApplyAmountPreset,
   required ValueChanged<TransactionSortOption> onSetSort,
 }) {
   switch (tab) {
     case _FilterTab.date:
       return Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ...TransactionDatePreset.values.map(
-            (preset) => Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _DateRangeButton(
-                label: _datePresetLabel(preset),
-                selected: selectedDatePreset == preset,
-                onTap: () => onSetDatePreset(preset),
-              ),
-            ),
+          const _FilterPanelHeading(
+            title: 'Date range',
+            subtitle: 'Pick a preset or set your own window.',
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tileWidth = (constraints.maxWidth - 10) / 2;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final preset in TransactionDatePreset.values)
+                    SizedBox(
+                      width: tileWidth,
+                      child: _FilterOptionTile(
+                        label: _datePresetLabel(preset),
+                        selected: selectedDatePreset == preset,
+                        icon: preset == TransactionDatePreset.custom
+                            ? AppIcons.calendar
+                            : null,
+                        onTap: () => onSetDatePreset(preset),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           if (selectedDatePreset == TransactionDatePreset.custom) ...[
-            SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
-                  child: _DateRangeButton(
+                  child: _FilterOptionTile(
                     label: customFrom != null
                         ? DateFormat('MMM d, yyyy').format(customFrom)
-                        : 'From',
+                        : 'From date',
                     selected: customFrom != null,
+                    icon: AppIcons.calendar,
                     onTap: onChooseFrom,
                   ),
                 ),
-                SizedBox(width: AppSpacing.sm),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: _DateRangeButton(
+                  child: _FilterOptionTile(
                     label: customTo != null
                         ? DateFormat('MMM d, yyyy').format(customTo)
-                        : 'To',
+                        : 'To date',
                     selected: customTo != null,
+                    icon: AppIcons.calendar,
                     onTap: onChooseTo,
                   ),
                 ),
@@ -1250,126 +1455,381 @@ Widget _buildFilterPanel({
           ],
         ],
       );
-    case _FilterTab.type:
-      return Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [
-          for (final t in TransactionType.values)
-            _FilterSelectionChip(
-              label: t.value,
-              selected: selectedType == t.value,
-              onTap: () => onSetType(selectedType == t.value ? null : t.value),
-            ),
-        ],
-      );
     case _FilterTab.payment:
-      return Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
+      final options = <({PaymentMode? mode, String label, IconData icon})>[
+        (mode: null, label: 'All methods', icon: AppIcons.categories),
+        (mode: PaymentMode.upi, label: 'UPI', icon: AppIcons.smartphone),
+        (mode: PaymentMode.card, label: 'Card', icon: AppIcons.creditCard),
+        (mode: PaymentMode.cash, label: 'Cash', icon: AppIcons.banknote),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final m in PaymentMode.values)
-            _FilterSelectionChip(
-              label: m.label,
-              selected: selectedPaymentMode == m,
-              onTap: () =>
-                  onSetPaymentMode(selectedPaymentMode == m ? null : m),
-            ),
+          const _FilterPanelHeading(
+            title: 'Payment method',
+            subtitle: 'Show transactions from a specific payment mode.',
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tileWidth = (constraints.maxWidth - 10) / 2;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final option in options)
+                    SizedBox(
+                      width: tileWidth,
+                      child: _FilterOptionTile(
+                        label: option.label,
+                        icon: option.icon,
+                        selected: selectedPaymentMode == option.mode,
+                        onTap: () => onSetPaymentMode(
+                          option.mode == selectedPaymentMode
+                              ? null
+                              : option.mode,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       );
     case _FilterTab.category:
-      return Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final c in availableCategories)
-            _FilterSelectionChip(
-              label: c.name,
-              selected: selectedCategoryId == c.id,
-              onTap: () =>
-                  onSetCategoryId(selectedCategoryId == c.id ? null : c.id),
-            ),
+          const _FilterPanelHeading(
+            title: 'Category',
+            subtitle: 'Narrow the list down to a single category.',
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _FilterSelectionChip(
+                label: 'All categories',
+                selected: selectedCategoryId == null,
+                onTap: () => onSetCategoryId(null),
+              ),
+              for (final category in availableCategories)
+                _FilterSelectionChip(
+                  label: category.name,
+                  selected: selectedCategoryId == category.id,
+                  onTap: () => onSetCategoryId(
+                    selectedCategoryId == category.id ? null : category.id,
+                  ),
+                ),
+            ],
+          ),
         ],
       );
     case _FilterTab.amount:
+      final presets = <({String label, double? min, double? max})>[
+        (label: 'Under ${_compactAmount(500)}', min: null, max: 500),
+        (
+          label: '${_compactAmount(500)} - ${_compactAmount(2000)}',
+          min: 500,
+          max: 2000,
+        ),
+        (
+          label: '${_compactAmount(2000)} - ${_compactAmount(5000)}',
+          min: 2000,
+          max: 5000,
+        ),
+        (label: '${_compactAmount(5000)}+', min: 5000, max: null),
+      ];
       return Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const _FilterPanelHeading(
+            title: 'Amount range',
+            subtitle: 'Set a minimum, maximum, or use a quick range.',
+          ),
+          const SizedBox(height: 12),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: TextField(
+                child: _AmountInputField(
                   controller: minAmountController,
-                  keyboardType: TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
-                  ],
-                  onChanged: (_) => onSyncAmount(),
-                  decoration: InputDecoration(
-                    hintText: 'Min',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                    ),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.sm,
-                    ),
-                    isDense: true,
-                  ),
+                  label: 'Minimum',
+                  hint: '0',
+                  onChanged: onSyncAmount,
                 ),
               ),
-              SizedBox(width: AppSpacing.sm),
+              const SizedBox(width: 12),
               Expanded(
-                child: TextField(
+                child: _AmountInputField(
                   controller: maxAmountController,
-                  keyboardType: TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
-                  ],
-                  onChanged: (_) => onSyncAmount(),
-                  decoration: InputDecoration(
-                    hintText: 'Max',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadii.md),
-                    ),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.sm,
-                    ),
-                    isDense: true,
-                  ),
+                  label: 'Maximum',
+                  hint: 'Any',
+                  onChanged: onSyncAmount,
                 ),
               ),
             ],
           ),
           if (amountRangeError) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Min amount cannot be greater than max.',
-              style: TextStyle(
-                color: _red(context),
-                fontSize: AppFontSizes.small,
-              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(AppIcons.close, size: 13, color: _red(context)),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    'Min amount cannot be greater than max.',
+                    style: TextStyle(
+                      color: _red(context),
+                      fontSize: AppFontSizes.small,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
+          const SizedBox(height: 16),
+          Text(
+            'Quick ranges',
+            style: TextStyle(
+              color: context.textSecondary,
+              fontSize: AppFontSizes.captionPlus,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final preset in presets)
+                _FilterSelectionChip(
+                  label: preset.label,
+                  selected:
+                      selectedMinAmount == preset.min &&
+                      selectedMaxAmount == preset.max,
+                  onTap: () => onApplyAmountPreset(preset.min, preset.max),
+                ),
+            ],
+          ),
         ],
       );
     case _FilterTab.sort:
+      final options = <({TransactionSortOption option, String label})>[
+        (option: TransactionSortOption.newestFirst, label: 'Newest first'),
+        (option: TransactionSortOption.oldestFirst, label: 'Oldest first'),
+        (option: TransactionSortOption.highestAmount, label: 'Highest amount'),
+        (option: TransactionSortOption.lowestAmount, label: 'Lowest amount'),
+      ];
       return Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final s in TransactionSortOption.values)
-            Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _DateRangeButton(
-                label: _sortLabel(s),
-                selected: selectedSortOption == s,
-                onTap: () => onSetSort(s),
-              ),
-            ),
+          const _FilterPanelHeading(
+            title: 'Sort order',
+            subtitle: 'Choose how transactions are ordered in the list.',
+          ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tileWidth = (constraints.maxWidth - 10) / 2;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final item in options)
+                    SizedBox(
+                      width: tileWidth,
+                      child: _FilterOptionTile(
+                        label: item.label,
+                        selected: selectedSortOption == item.option,
+                        onTap: () => onSetSort(item.option),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       );
+  }
+}
+
+class _FilterPanelHeading extends StatelessWidget {
+  const _FilterPanelHeading({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: context.textPrimary,
+            fontSize: AppFontSizes.bodyLarge,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.1,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          style: TextStyle(
+            color: context.textSecondary,
+            fontSize: AppFontSizes.captionPlus,
+            fontWeight: FontWeight.w500,
+            height: 1.35,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FilterOptionTile extends StatelessWidget {
+  const _FilterOptionTile({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? context.textPrimary : context.surfaceAlt,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected ? context.textPrimary : context.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 46,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 15,
+                    color: selected
+                        ? context.surface.withValues(alpha: 0.85)
+                        : context.textSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? context.surface : context.textPrimary,
+                      fontSize: AppFontSizes.body,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (selected) ...[
+                  const SizedBox(width: 6),
+                  Icon(AppIcons.check, size: 15, color: context.surface),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AmountInputField extends StatelessWidget {
+  const _AmountInputField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: context.textSecondary,
+            fontSize: AppFontSizes.captionPlus,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+          ],
+          onChanged: (_) => onChanged(),
+          style: TextStyle(
+            color: context.textPrimary,
+            fontSize: AppFontSizes.bodyLarge,
+            fontWeight: FontWeight.w700,
+          ),
+          decoration: InputDecoration(
+            prefixText: '${AppConstants.currencySymbol} ',
+            prefixStyle: TextStyle(
+              color: context.textSecondary,
+              fontSize: AppFontSizes.bodyLarge,
+              fontWeight: FontWeight.w700,
+            ),
+            hintText: hint,
+            hintStyle: TextStyle(
+              color: context.textSecondary.withValues(alpha: 0.6),
+              fontSize: AppFontSizes.bodyLarge,
+              fontWeight: FontWeight.w600,
+            ),
+            filled: true,
+            fillColor: context.surfaceAlt,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            isDense: true,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: context.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: context.textPrimary, width: 1.4),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -1387,29 +1847,34 @@ class _FilterSelectionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
+      color: selected ? context.textPrimary : context.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: selected ? context.textPrimary : context.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.sm),
-        child: Ink(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.smPlus,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? context.textPrimary : context.surface,
-            border: Border.all(
-              color: selected ? context.textPrimary : context.border,
-            ),
-            borderRadius: BorderRadius.circular(AppRadii.sm),
-          ),
-          child: Text(
-            label[0].toUpperCase() + label.substring(1),
-            style: TextStyle(
-              color: selected ? context.surface : context.textPrimary,
-              fontSize: AppFontSizes.label,
-              fontWeight: FontWeight.w700,
-            ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? context.surface : context.textPrimary,
+                  fontSize: AppFontSizes.label,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (selected) ...[
+                const SizedBox(width: 5),
+                Icon(AppIcons.check, size: 13, color: context.surface),
+              ],
+            ],
           ),
         ),
       ),

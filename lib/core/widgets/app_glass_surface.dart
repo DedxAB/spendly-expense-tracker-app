@@ -44,7 +44,7 @@ class AppGlassSurface extends StatelessWidget {
       (radius - rimWidth).clamp(0.0, radius),
     );
 
-    // Dark mode: bright white specular rim (kept as-is).
+    // Dark mode: subtle glass rim (toned down so chrome icons don't glare).
     // Light mode: frosted glass rim with a crisp white lit edge and a soft
     // cool refraction on the shadow side, like light passing through glass.
     final rimGradient = dark
@@ -52,9 +52,9 @@ class AppGlassSurface extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[
-              Colors.white.withValues(alpha: 0.95),
-              Colors.white.withValues(alpha: 0.14),
-              Colors.white.withValues(alpha: 0.55),
+              Colors.white.withValues(alpha: 0.38),
+              Colors.white.withValues(alpha: 0.08),
+              Colors.white.withValues(alpha: 0.22),
             ],
             stops: const [0, 0.52, 1],
           )
@@ -175,7 +175,7 @@ class AppGlassSurface extends StatelessWidget {
                           center: const Alignment(-0.62, -0.78),
                           radius: 0.95,
                           colors: [
-                            Colors.white.withValues(alpha: dark ? 0.24 : 0.62),
+                            Colors.white.withValues(alpha: dark ? 0.10 : 0.62),
                             Colors.white.withValues(alpha: dark ? 0.0 : 0.10),
                             Colors.white.withValues(alpha: 0.0),
                           ],

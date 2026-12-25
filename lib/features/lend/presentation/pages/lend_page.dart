@@ -7,6 +7,7 @@ import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_glass_fab.dart';
 import 'package:spendly/core/widgets/app_initials_avatar.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
@@ -418,7 +419,6 @@ class _PersonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = _isDark(context);
     final net = item.netBalance;
     final isPositive = net > 0;
     final isNegative = net < 0;
@@ -440,30 +440,7 @@ class _PersonCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: Ink(
           padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color.alphaBlend(
-                  Colors.white.withValues(alpha: isDark ? 0.035 : 0),
-                  context.surface,
-                ),
-                context.surface,
-              ],
-            ),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
-                blurRadius: 16,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
+          decoration: AppCard.decoration(context, radius: 22),
           child: Row(
             children: [
               AppInitialsAvatar(name: item.person.name, size: 44),

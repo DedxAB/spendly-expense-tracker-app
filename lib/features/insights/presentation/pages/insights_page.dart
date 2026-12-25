@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/app/shell_navigation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
@@ -17,12 +18,14 @@ import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/features/insights/domain/entities/expense_slice.dart';
 import 'package:spendly/features/insights/domain/entities/insight_point.dart';
+import 'package:spendly/features/insights/domain/entities/outflow_breakdown.dart';
 import 'package:spendly/features/insights/presentation/providers/insights_provider.dart';
 import 'package:spendly/features/insights/presentation/services/insights_export_service.dart';
 import 'package:spendly/features/user/presentation/providers/user_profile_provider.dart';
@@ -81,6 +84,9 @@ class InsightsPage extends ConsumerWidget {
     final allocation = ref.watch(insightsAllocationProvider).valueOrNull;
     final investment = allocation?.investment ?? 0.0;
     final goalTransfer = allocation?.goalTransfer ?? 0.0;
+    final outflow = ref.watch(insightsOutflowProvider);
+    final previousOutflow = ref.watch(previousInsightsOutflowProvider);
+    final outflowTrend = ref.watch(insightsOutflowTrendProvider);
 
     final income = (incomeExpense['income'] ?? 0).toDouble();
     final expense = (incomeExpense['expense'] ?? 0).toDouble();
@@ -96,6 +102,8 @@ class InsightsPage extends ConsumerWidget {
       expense: expense,
       prevExpense: prevExpense,
       income: income,
+      investment: investment,
+      goalTransfer: goalTransfer,
       budget: monthlyBudget,
       projected: projected,
       isYearly: isYearly,
@@ -109,7 +117,7 @@ class InsightsPage extends ConsumerWidget {
       appBar: AppHeader(
         mode: AppHeaderMode.back,
         title: 'Analytics',
-        onLeadingTap: () => Navigator.of(context).maybePop(),
+        onLeadingTap: () => shellGoBack(context, ref),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -131,6 +139,18 @@ class InsightsPage extends ConsumerWidget {
             change: change,
             month: month,
             isYearly: isYearly,
+          ),
+          const SizedBox(height: 14),
+          _OutflowCard(
+            outflow: outflow,
+            previous: previousOutflow,
+            isYearly: isYearly,
+          ),
+          const SizedBox(height: 14),
+          _OutflowTrendCard(
+            trend: outflowTrend,
+            isYearly: isYearly,
+            month: month,
           ),
           const SizedBox(height: 14),
           distributionAsync.when(
@@ -257,25 +277,7 @@ class _AnalyticsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = _isDark(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: child,
-    );
+    return AppCard(radius: 22, padding: const EdgeInsets.all(16), child: child);
   }
 }
 
@@ -614,9 +616,9 @@ class _OverviewHero extends StatelessWidget {
     final rateLabel = isYearly ? '/ mo' : '/ day';
 
     final hasIncome = income > 0;
-    final savings = income - expense;
-    final ratio = hasIncome ? (savings / income) * 100 : 0.0;
-    final isOverspent = hasIncome && savings < 0;
+    final available = income - expense - investment - goalTransfer;
+    final ratio = hasIncome ? (available / income) * 100 : 0.0;
+    final isOverspent = hasIncome && available < 0;
     final savedColor = !hasIncome
         ? AppHeroColors.inkSoft
         : isOverspent
@@ -627,8 +629,8 @@ class _OverviewHero extends StatelessWidget {
     final savedText = !hasIncome
         ? 'No income logged this period'
         : isOverspent
-        ? 'Overspent ${Formatters.currencyCompact(savings.abs())}'
-        : 'Saved ${Formatters.currencyCompact(savings)} · ${ratio.toStringAsFixed(0)}% of income';
+        ? 'Over income by ${Formatters.currencyCompact(available.abs())}'
+        : 'Available ${Formatters.currencyCompact(available)} · ${ratio.toStringAsFixed(0)}% of income';
 
     final hasBudget = budget > 0;
     final comparedExpense = isYearly && monthsElapsed > 0
@@ -953,6 +955,819 @@ const _heroValueStyle = TextStyle(
   fontWeight: FontWeight.w600,
   letterSpacing: -0.1,
 );
+
+Color _softGreen(BuildContext context) =>
+    _green(context).withValues(alpha: _isDark(context) ? 0.38 : 0.42);
+
+String _formatOutflowAxis(double value) {
+  if (value <= 0) return '0';
+  if (value < 1000) {
+    return '${AppConstants.currencySymbol}${value.toStringAsFixed(0)}';
+  }
+  return '${AppConstants.currencySymbol}${(value / 1000).toStringAsFixed(1)}k';
+}
+
+// ---- Outflow (income allocation) ----
+
+class _OutflowBarSegment {
+  const _OutflowBarSegment(this.amount, this.color);
+
+  final double amount;
+  final Color color;
+}
+
+class _OutflowShareData {
+  const _OutflowShareData({
+    required this.label,
+    required this.percentText,
+    required this.color,
+    required this.tooltip,
+  });
+
+  final String label;
+  final String percentText;
+  final Color color;
+  final String tooltip;
+}
+
+class _OutflowPill extends StatelessWidget {
+  const _OutflowPill({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: AppFontSizes.overline,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _OutflowShareTile extends StatelessWidget {
+  const _OutflowShareTile({required this.data});
+
+  final _OutflowShareData data;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: data.tooltip,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: _isDark(context)
+              ? Colors.white.withValues(alpha: 0.04)
+              : context.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          border: Border.all(color: context.border.withValues(alpha: 0.55)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: data.color,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                data.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: context.textSecondary,
+                  fontSize: AppFontSizes.overlinePlus,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              data.percentText,
+              style: TextStyle(
+                color: context.textPrimary,
+                fontSize: AppFontSizes.label,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.1,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OutflowCard extends StatelessWidget {
+  const _OutflowCard({
+    required this.outflow,
+    required this.previous,
+    required this.isYearly,
+  });
+
+  final AsyncValue<OutflowBreakdown> outflow;
+  final AsyncValue<OutflowBreakdown> previous;
+  final bool isYearly;
+
+  @override
+  Widget build(BuildContext context) {
+    return outflow.when(
+      loading: () => const _CardSkeleton(height: 210),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (data) {
+        final totalOutflow = math.max(0.0, data.outflow);
+        final income = data.income;
+        final hasIncome = income > 0;
+        final hasOutflow = totalOutflow > 0;
+
+        if (!hasIncome && !hasOutflow) {
+          return _AnalyticsCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const _CardHeading(
+                  eyebrow: 'MONEY OUT',
+                  title: 'Income outflow',
+                ),
+                const SizedBox(height: 8),
+                _EmptyState(
+                  icon: AppIcons.arrowUpRight,
+                  color: _blue(context),
+                  title: 'No outflow yet',
+                  caption:
+                      'Income, spending, investments, and goal transfers for this '
+                      '${isYearly ? 'year' : 'month'} will appear here.',
+                ),
+              ],
+            ),
+          );
+        }
+
+        final ratio = hasIncome ? (totalOutflow / income) * 100 : 0.0;
+        final overIncome = hasIncome && totalOutflow > income;
+        final left = income - totalOutflow;
+        final denominator = hasIncome ? income : totalOutflow;
+        final prev = previous.valueOrNull;
+        double? change;
+        if (prev != null && prev.outflow > 0 && totalOutflow > 0) {
+          change = ((totalOutflow - prev.outflow) / prev.outflow) * 100;
+        }
+
+        final ratioText = ratio.toStringAsFixed(ratio >= 10 ? 0 : 1);
+        final pillLabel = hasIncome
+            ? '$ratioText% of income'
+            : 'No income logged';
+        final pillColor = !hasIncome
+            ? _amber(context)
+            : overIncome
+            ? _red(context)
+            : ratio >= 80
+            ? _amber(context)
+            : _purple(context);
+
+        final expenseValue = math.max(0.0, data.expense);
+        final investmentValue = math.max(0.0, data.investment);
+        final goalValue = math.max(0.0, data.goalTransfer);
+        final goalNegative = data.goalTransfer < 0;
+        final leftValue = hasIncome && left > 0 ? left : 0.0;
+        final overValue = overIncome ? totalOutflow - income : 0.0;
+        final scale = math.max(income, totalOutflow);
+        final barSegments = <_OutflowBarSegment>[
+          if (expenseValue > 0) _OutflowBarSegment(expenseValue, _red(context)),
+          if (investmentValue > 0)
+            _OutflowBarSegment(investmentValue, _blue(context)),
+          if (goalValue > 0) _OutflowBarSegment(goalValue, _purple(context)),
+          if (leftValue > 0) _OutflowBarSegment(leftValue, _softGreen(context)),
+        ];
+
+        String pct(double value) {
+          if (denominator <= 0) return '0%';
+          final share = (value / denominator) * 100;
+          return '${share.toStringAsFixed(share >= 10 ? 0 : 1)}%';
+        }
+
+        final shareWord = hasIncome ? 'of income' : 'of outflow';
+        final shares = <_OutflowShareData>[
+          _OutflowShareData(
+            label: 'Expenses',
+            percentText: pct(expenseValue),
+            color: _red(context),
+            tooltip:
+                'Expenses ${Formatters.currencyCompact(data.expense)} · '
+                '${pct(expenseValue)} $shareWord',
+          ),
+          _OutflowShareData(
+            label: 'Investments',
+            percentText: pct(investmentValue),
+            color: _blue(context),
+            tooltip:
+                'Investments ${Formatters.currencyCompact(data.investment)} · '
+                '${pct(investmentValue)} $shareWord',
+          ),
+          _OutflowShareData(
+            label: goalNegative ? 'Goal withdrawals' : 'Goals',
+            percentText: goalNegative
+                ? '-${pct(data.goalTransfer.abs())}'
+                : pct(goalValue),
+            color: _purple(context),
+            tooltip: goalNegative
+                ? 'Net goal withdrawals ${Formatters.currencyCompact(data.goalTransfer)}'
+                : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} · '
+                      '${pct(goalValue)} $shareWord',
+          ),
+          if (hasIncome)
+            overIncome
+                ? _OutflowShareData(
+                    label: 'Over income',
+                    percentText: '+${pct(overValue)}',
+                    color: _red(context),
+                    tooltip:
+                        'Over income by ${Formatters.currencyCompact(overValue)}',
+                  )
+                : _OutflowShareData(
+                    label: 'Left unspent',
+                    percentText: pct(leftValue),
+                    color: _softGreen(context),
+                    tooltip:
+                        'Left unspent ${Formatters.currencyCompact(left)} · '
+                        '${pct(leftValue)} $shareWord',
+                  ),
+        ];
+
+        final subtitle = hasIncome
+            ? overIncome
+                  ? 'Over income by ${Formatters.currencyCompact(overValue)}'
+                  : left > 0
+                  ? '${Formatters.currencyCompact(left)} left from ${Formatters.currencyCompact(income)} income'
+                  : 'All income accounted for'
+            : 'No income logged this period';
+        final subtitleColor = !hasIncome
+            ? _amber(context)
+            : overIncome
+            ? _red(context)
+            : left > 0
+            ? _green(context)
+            : _amber(context);
+
+        return _AnalyticsCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _CardHeading(
+                eyebrow: 'MONEY OUT',
+                title: 'Income outflow',
+                trailing: _OutflowPill(label: pillLabel, color: pillColor),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: AmountView(
+                        totalOutflow,
+                        formatter: Formatters.currencyCompact,
+                        style: TextStyle(
+                          color: context.textPrimary,
+                          fontSize: AppFontSizes.display,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
+                          height: 1.05,
+                        ),
+                        maskColor: context.textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      'outflow',
+                      style: TextStyle(
+                        color: context.textSecondary,
+                        fontSize: AppFontSizes.bodyPlus,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: subtitleColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: FormattedAmountText(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: subtitleColor,
+                        fontSize: AppFontSizes.captionPlus,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (change != null && change.abs() >= 0.05) ...[
+                    const SizedBox(width: 8),
+                    _DeltaChip(delta: change),
+                    const SizedBox(width: 4),
+                    Text(
+                      isYearly ? 'vs last year' : 'vs last month',
+                      style: TextStyle(
+                        color: context.textSecondary,
+                        fontSize: AppFontSizes.overline,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                child: SizedBox(
+                  height: 14,
+                  child: scale <= 0
+                      ? ColoredBox(color: _track(context))
+                      : Row(
+                          children: [
+                            for (var i = 0; i < barSegments.length; i++) ...[
+                              if (i > 0) const SizedBox(width: 2),
+                              Expanded(
+                                flex: ((barSegments[i].amount / scale) * 1000)
+                                    .round()
+                                    .clamp(1, 1000),
+                                child: ColoredBox(color: barSegments[i].color),
+                              ),
+                            ],
+                          ],
+                        ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                hasIncome ? 'SHARE OF INCOME' : 'SHARE OF OUTFLOW',
+                style: TextStyle(
+                  color: context.textSecondary,
+                  fontSize: AppFontSizes.microPlus,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.15,
+                ),
+              ),
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final tileWidth = (constraints.maxWidth - 8) / 2;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final share in shares)
+                        SizedBox(
+                          width: tileWidth,
+                          child: _OutflowShareTile(data: share),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _OutflowTrendLegend extends StatelessWidget {
+  const _OutflowTrendLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <({String label, Color color, bool isLine})>[
+      (label: 'Expenses', color: _red(context), isLine: false),
+      (label: 'Investments', color: _blue(context), isLine: false),
+      (label: 'Goals', color: _purple(context), isLine: false),
+      (
+        label: 'Income limit',
+        color: context.textSecondary.withValues(alpha: 0.45),
+        isLine: true,
+      ),
+    ];
+    return Wrap(
+      spacing: 12,
+      runSpacing: 6,
+      children: [
+        for (final item in items)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: item.isLine ? 10 : 7,
+                height: item.isLine ? 3 : 7,
+                decoration: BoxDecoration(
+                  color: item.color,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                item.label,
+                style: TextStyle(
+                  color: context.textSecondary,
+                  fontSize: AppFontSizes.overline,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _OutflowTrendCard extends StatelessWidget {
+  const _OutflowTrendCard({
+    required this.trend,
+    required this.isYearly,
+    required this.month,
+  });
+
+  final AsyncValue<List<OutflowPoint>> trend;
+  final bool isYearly;
+  final DateTime month;
+
+  @override
+  Widget build(BuildContext context) {
+    return _AnalyticsCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _CardHeading(
+            eyebrow: 'OUTFLOW TREND',
+            title: isYearly ? 'Outflow by month' : 'Outflow by week',
+          ),
+          const SizedBox(height: 10),
+          const _OutflowTrendLegend(),
+          const SizedBox(height: 12),
+          trend.when(
+            loading: () => const SizedBox(
+              height: 180,
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+            error: (_, __) => SizedBox(
+              height: 180,
+              child: Center(
+                child: Text(
+                  'Outflow trend unavailable',
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: AppFontSizes.small,
+                  ),
+                ),
+              ),
+            ),
+            data: (points) {
+              final hasAny = points.any(
+                (point) => point.income > 0 || point.outflow > 0,
+              );
+              if (!hasAny) {
+                return _EmptyState(
+                  icon: AppIcons.analytics,
+                  color: _blue(context),
+                  title: 'No outflow trend yet',
+                  caption:
+                      'Income, spending, investments, and goal transfers will show up here.',
+                );
+              }
+
+              final totalIncome = points.fold<double>(
+                0,
+                (sum, point) => sum + math.max(0.0, point.income),
+              );
+              final totalOutflow = points.fold<double>(
+                0,
+                (sum, point) => sum + math.max(0.0, point.outflow),
+              );
+              final overCount = points
+                  .where(
+                    (point) => point.income > 0 && point.outflow > point.income,
+                  )
+                  .length;
+              final periodLabel = isYearly ? 'month' : 'week';
+              final periodPlural = isYearly ? 'months' : 'weeks';
+
+              String summary;
+              Color summaryColor;
+              if (totalIncome <= 0) {
+                summary = 'No income logged for this period';
+                summaryColor = _amber(context);
+              } else {
+                final pct = (totalOutflow / totalIncome) * 100;
+                final pctText = pct.toStringAsFixed(pct >= 10 ? 0 : 1);
+                if (overCount > 0) {
+                  summary =
+                      '$pctText% of income used · $overCount ${overCount == 1 ? periodLabel : periodPlural} over income';
+                  summaryColor = _red(context);
+                } else {
+                  final left = totalIncome - totalOutflow;
+                  summary =
+                      '$pctText% of income used · ${Formatters.currencyCompact(left)} left';
+                  summaryColor = _green(context);
+                }
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FormattedAmountText(
+                    summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: summaryColor,
+                      fontSize: AppFontSizes.captionPlus,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 180,
+                    child: _OutflowBarChart(
+                      points: points,
+                      isYearly: isYearly,
+                      month: month,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OutflowBarChart extends StatelessWidget {
+  const _OutflowBarChart({
+    required this.points,
+    required this.isYearly,
+    required this.month,
+  });
+
+  final List<OutflowPoint> points;
+  final bool isYearly;
+  final DateTime month;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = points.fold<double>(0, (currentMax, point) {
+      final outflow = math.max(0.0, point.outflow);
+      return math.max(currentMax, math.max(point.income, outflow));
+    });
+    final safeMaxY = maxValue <= 0 ? 1.0 : maxValue * 1.18;
+    final rodWidth = isYearly ? 9.0 : 26.0;
+    final radius = BorderRadius.circular(isYearly ? 3 : 5);
+    final incomeTrack = context.textSecondary.withValues(
+      alpha: _isDark(context) ? 0.14 : 0.12,
+    );
+
+    BarChartRodData rodFor(OutflowPoint point) {
+      final expense = math.max(0.0, point.expense);
+      final investment = math.max(0.0, point.investment);
+      final goal = math.max(0.0, point.goalTransfer);
+      final outflow = expense + investment + goal;
+
+      final stack = <BarChartRodStackItem>[];
+      var cursor = 0.0;
+      void addSegment(double value, Color color) {
+        if (value <= 0) return;
+        stack.add(BarChartRodStackItem(cursor, cursor + value, color));
+        cursor += value;
+      }
+
+      addSegment(expense, _red(context));
+      addSegment(investment, _blue(context));
+      addSegment(goal, _purple(context));
+
+      return BarChartRodData(
+        toY: outflow,
+        width: rodWidth,
+        borderRadius: radius,
+        color: Colors.transparent,
+        rodStackItems: stack,
+        backDrawRodData: BackgroundBarChartRodData(
+          show: point.income > 0,
+          toY: point.income,
+          color: incomeTrack,
+        ),
+      );
+    }
+
+    return BarChart(
+      BarChartData(
+        minY: 0,
+        maxY: safeMaxY,
+        alignment: BarChartAlignment.spaceAround,
+        gridData: FlGridData(
+          show: true,
+          horizontalInterval: safeMaxY / 4,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: context.border.withValues(alpha: 0.55),
+            strokeWidth: 0.8,
+            dashArray: const [4, 4],
+          ),
+          drawVerticalLine: false,
+        ),
+        borderData: FlBorderData(show: false),
+        barTouchData: BarTouchData(
+          enabled: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => _isDark(context)
+                ? const Color(0xFF1D1F22)
+                : const Color(0xFFFFFFFF),
+            tooltipBorderRadius: BorderRadius.circular(14),
+            tooltipBorder: BorderSide(color: context.border),
+            tooltipPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 10,
+            ),
+            tooltipMargin: 12,
+            maxContentWidth: 220,
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
+            getTooltipItem: (group, groupIndex, rod, rodIndex) {
+              final index = group.x;
+              if (index < 0 || index >= points.length) return null;
+              return _outflowTooltip(context, points[index], isYearly, month);
+            },
+          ),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: safeMaxY / 4,
+              reservedSize: 44,
+              getTitlesWidget: (value, _) {
+                if (value <= 0) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Text(
+                    _formatOutflowAxis(value),
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: AppFontSizes.overline,
+                      fontWeight: FontWeight.w500,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: 1,
+              reservedSize: 24,
+              getTitlesWidget: (value, _) {
+                final index = value.round();
+                if (index < 0 || index >= points.length || value != index) {
+                  return const SizedBox.shrink();
+                }
+                if (isYearly && points.length > 8 && index.isOdd) {
+                  return const SizedBox.shrink();
+                }
+                final label = isYearly
+                    ? DateFormat('MMM').format(points[index].date)
+                    : 'w${index + 1}';
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: AppFontSizes.overline,
+                      fontWeight: FontWeight.w500,
+                      color: context.textSecondary,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        barGroups: [
+          for (var i = 0; i < points.length; i++)
+            BarChartGroupData(x: i, barRods: [rodFor(points[i])]),
+        ],
+      ),
+    );
+  }
+}
+
+BarTooltipItem _outflowTooltip(
+  BuildContext context,
+  OutflowPoint point,
+  bool isYearly,
+  DateTime month,
+) {
+  final expense = math.max(0.0, point.expense);
+  final investment = math.max(0.0, point.investment);
+  final goal = math.max(0.0, point.goalTransfer);
+  final outflow = expense + investment + goal;
+  final left = point.income - outflow;
+  final title = isYearly
+      ? DateFormat('MMMM yyyy').format(point.date)
+      : _weekRangeLabel(month, (point.date.day - 1) ~/ 7);
+
+  final lineStyle = TextStyle(
+    color: context.textSecondary,
+    fontSize: AppFontSizes.overlinePlus,
+    fontWeight: FontWeight.w500,
+  );
+
+  String amount(double value) => Formatters.currencyCompact(value);
+
+  return BarTooltipItem(
+    '$title\n',
+    TextStyle(
+      color: context.textSecondary,
+      fontSize: AppFontSizes.caption,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.2,
+    ),
+    textAlign: TextAlign.left,
+    children: [
+      FormattedAmountText.span(
+        'Outflow ${amount(outflow)}\n',
+        style: TextStyle(
+          color: context.textPrimary,
+          fontSize: AppFontSizes.labelPlus,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      TextSpan(text: 'Expenses  ${amount(expense)}\n', style: lineStyle),
+      TextSpan(text: 'Invested  ${amount(investment)}\n', style: lineStyle),
+      TextSpan(text: 'Goals  ${amount(goal)}\n', style: lineStyle),
+      if (point.income > 0)
+        FormattedAmountText.span(
+          left >= 0
+              ? 'Left  ${amount(left)}'
+              : 'Over income  ${amount(left.abs())}',
+          style: TextStyle(
+            color: left >= 0 ? _green(context) : _red(context),
+            fontSize: AppFontSizes.overlinePlus,
+            fontWeight: FontWeight.w700,
+          ),
+        )
+      else
+        TextSpan(text: 'No income logged', style: lineStyle),
+    ],
+  );
+}
 
 // ── Where it went (donut + legend) ────────────────────────────
 
@@ -1482,7 +2297,10 @@ class _RhythmCard extends StatelessWidget {
               child: Center(
                 child: Text(
                   'Trend unavailable',
-                  style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.small),
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: AppFontSizes.small,
+                  ),
                 ),
               ),
             ),
@@ -2143,6 +2961,8 @@ List<_Signal> _buildSignals(
   required double expense,
   required double prevExpense,
   required double income,
+  required double investment,
+  required double goalTransfer,
   required double budget,
   required double projected,
   required bool isYearly,
@@ -2223,25 +3043,25 @@ List<_Signal> _buildSignals(
   }
 
   if (income > 0) {
-    final savings = income - expense;
-    if (savings < 0) {
+    final available = income - expense - investment - goalTransfer;
+    if (available < 0) {
       signals.add(
         _Signal(
           icon: AppIcons.piggyBank,
           color: _red(context),
           text:
-              'Spending is ${Formatters.currencyCompact(savings.abs())} above income '
+              'Outflow is ${Formatters.currencyCompact(available.abs())} above income '
               'this $periodWord.',
         ),
       );
     } else {
-      final ratio = (savings / income) * 100;
+      final ratio = (available / income) * 100;
       signals.add(
         _Signal(
           icon: AppIcons.piggyBank,
           color: ratio >= 20 ? _green(context) : _amber(context),
           text:
-              'You kept ${ratio.round()}% of income '
+              'You kept ${ratio.round()}% of income after outflow '
               'this $periodWord.',
         ),
       );

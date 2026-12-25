@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:spendly/app/app_shell.dart';
@@ -16,6 +16,7 @@ import 'package:spendly/features/recurring/presentation/pages/recurring_page.dar
 import 'package:spendly/features/settings/presentation/pages/budget_page.dart';
 import 'package:spendly/features/settings/presentation/pages/notifications_page.dart';
 import 'package:spendly/features/settings/presentation/pages/settings_page.dart';
+import 'package:spendly/features/settings/presentation/pages/app_guide_page.dart';
 import 'package:spendly/features/transactions/presentation/pages/add_transaction_page.dart';
 import 'package:spendly/features/transactions/presentation/pages/calendar_page.dart';
 import 'package:spendly/features/transactions/presentation/pages/transactions_page.dart';
@@ -26,7 +27,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/splash',
     routes: [
-      GoRoute(path: '/splash', builder: (context, state) => const BootstrapPage()),
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const BootstrapPage(),
+      ),
       GoRoute(
         path: '/onboarding/profile',
         builder: (context, state) => const ProfileOnboardingPage(),
@@ -73,6 +77,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: '/settings/guide',
+        builder: (context, state) => const AppGuidePage(),
       ),
       GoRoute(
         path: '/activity',
@@ -161,4 +169,3 @@ class _BootstrapPageState extends ConsumerState<BootstrapPage> {
     );
   }
 }
-

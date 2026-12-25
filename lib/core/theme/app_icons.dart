@@ -21,6 +21,7 @@ class AppIcons {
   static const settings = LucideIcons.settings;
   static const bell = LucideIcons.bell;
   static const filter = LucideIcons.slidersHorizontal;
+  static const sort = LucideIcons.arrowUpDown;
   static const calendar = LucideIcons.calendar;
   static const chevronRight = LucideIcons.chevronRight;
   static const chevronLeft = LucideIcons.chevronLeft;
@@ -29,7 +30,7 @@ class AppIcons {
   static const camera = LucideIcons.camera;
   static const cameraOff = LucideIcons.cameraOff;
   static const notifications = LucideIcons.bell;
-  static const categories = LucideIcons.grid2x2;
+  static const categories = LucideIcons.layoutGrid;
   static const repeat = LucideIcons.repeat;
   static const download = LucideIcons.download;
   static const upload = LucideIcons.upload;

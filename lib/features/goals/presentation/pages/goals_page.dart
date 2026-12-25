@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/app/shell_navigation.dart';
 import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
@@ -19,6 +20,7 @@ import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
@@ -142,12 +144,12 @@ String _formatTimeline(int days) {
   if (days <= 0) return 'Due today';
   if (days == 1) return '1 day';
   if (days <= 30) return '$days days';
-  final months = days / 30;
-  if (months < 12) {
-    return months < 2 ? '1 month' : '${months.toStringAsFixed(1)} months';
+  final months = (days / 30).round().clamp(1, 11);
+  if (days < 365) {
+    return months == 1 ? '1 month' : '$months months';
   }
-  final years = days / 365;
-  return years < 2 ? '1 year' : '${years.toStringAsFixed(1)} years';
+  final years = (days / 365).round().clamp(1, 99);
+  return years == 1 ? '1 year' : '$years years';
 }
 
 IconData _goalIcon(GoalItem goal) =>
@@ -210,7 +212,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       appBar: AppHeader(
         mode: AppHeaderMode.back,
         title: 'Goals',
-        onLeadingTap: () => Navigator.of(context).maybePop(),
+        onLeadingTap: () => shellGoBack(context, ref),
       ),
       body: !hasAnyGoalData
           ? _EmptyState(onCreate: () => _openCreateSheet(context, actions))
@@ -2255,27 +2257,17 @@ class _UrgencyBanner extends StatelessWidget {
     final daysLeft = goal.targetDate.difference(DateTime.now()).inDays;
     final icon = _goalIcon(goal);
     final requiredPerMonth = _requiredPerMonth(goal);
-    final isDark = _isDark(context);
-    final purple = _purple(context);
-    return Container(
+    return AppCard(
+      radius: 20,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            purple.withValues(alpha: isDark ? 0.14 : 0.09),
-            purple.withValues(alpha: isDark ? 0.04 : 0.02),
-          ],
-        ),
-        border: Border.all(
-          color: purple.withValues(alpha: isDark ? 0.24 : 0.18),
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Row(
         children: [
-          AppIconBadge(icon: icon, color: purple, size: 38, iconSize: 19),
+          AppIconBadge(
+            icon: icon,
+            color: context.textPrimary,
+            size: 38,
+            iconSize: 19,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -2452,34 +2444,10 @@ class _GoalCard extends StatelessWidget {
       goal.category,
       brightness: Theme.of(context).brightness,
     );
-    final isDark = _isDark(context);
     final statusColor = _statusColor(context, status);
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              Colors.white.withValues(alpha: isDark ? 0.035 : 0),
-              context.surface,
-            ),
-            context.surface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.03),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+      radius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

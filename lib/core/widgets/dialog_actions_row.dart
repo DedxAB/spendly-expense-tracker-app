@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:spendly/core/theme/app_button_styles.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
+import 'package:spendly/core/theme/app_typography.dart';
 
 class DialogActionsRow extends StatelessWidget {
   const DialogActionsRow({
@@ -22,13 +23,23 @@ class DialogActionsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     const buttonHeight = 48.0;
+    const textStyle = TextStyle(
+      fontFamily: AppTypography.bodyFamily,
+      fontSize: AppFontSizes.body,
+      fontWeight: FontWeight.w600,
+    );
     return Row(
       children: [
         Expanded(
           child: SizedBox(
             height: buttonHeight,
             child: OutlinedButton(
-              style: AppButtonStyles.danger(context),
+              style: AppButtonStyles.danger(context).copyWith(
+                textStyle: const WidgetStatePropertyAll(textStyle),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(horizontal: 12),
+                ),
+              ),
               onPressed: onCancel,
               child: Text(cancelText),
             ),
@@ -48,6 +59,7 @@ class DialogActionsRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadii.md),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: textStyle,
               ),
               onPressed: onConfirm,
               child: Text(confirmText),

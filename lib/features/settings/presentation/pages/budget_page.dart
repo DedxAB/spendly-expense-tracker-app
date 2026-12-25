@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:spendly/app/shell_navigation.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
@@ -18,6 +19,8 @@ import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/category_icon_badge.dart';
@@ -30,11 +33,9 @@ import 'package:spendly/features/settings/presentation/providers/settings_provid
 const _kGreen = Color(0xFF38D97A);
 const _kAmber = Color(0xFFF5B83D);
 const _kRed = Color(0xFFFF5C6C);
-const _kPurple = Color(0xFF8B5CF6);
 const _kGreenLight = Color(0xFF0E9C58);
 const _kAmberLight = Color(0xFFA87409);
 const _kRedLight = Color(0xFFE03550);
-const _kPurpleLight = Color(0xFF7157D8);
 
 const _heroMetricStyle = TextStyle(
   color: AppHeroColors.ink,
@@ -62,9 +63,6 @@ Color _green(BuildContext context) => _isDark(context) ? _kGreen : _kGreenLight;
 Color _amber(BuildContext context) => _isDark(context) ? _kAmber : _kAmberLight;
 
 Color _red(BuildContext context) => _isDark(context) ? _kRed : _kRedLight;
-
-Color _purple(BuildContext context) =>
-    _isDark(context) ? _kPurple : _kPurpleLight;
 
 class BudgetPage extends ConsumerWidget {
   const BudgetPage({super.key});
@@ -122,7 +120,7 @@ class BudgetPage extends ConsumerWidget {
       appBar: AppHeader(
         mode: AppHeaderMode.back,
         title: 'Budget',
-        onLeadingTap: () => Navigator.of(context).maybePop(),
+        onLeadingTap: () => shellGoBack(context, ref),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -679,13 +677,11 @@ class _AllocationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = _isDark(context);
-    final purple = _purple(context);
     final ratio = budget <= 0
         ? 0.0
         : (allocated / budget).clamp(0.0, 1.0).toDouble();
     final unallocated = budget - allocated;
     final overAllocated = unallocated < -0.005;
-    final accent = overAllocated ? _red(context) : purple;
     final footerColor = overAllocated ? _red(context) : context.textSecondary;
     final footerAmount = unallocated.abs();
     final footerLabel = unallocated > 0.005
@@ -694,34 +690,18 @@ class _AllocationCard extends StatelessWidget {
         ? 'over-allocated'
         : null;
 
-    return Container(
+    return AppCard(
+      radius: 20,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            purple.withValues(alpha: isDark ? 0.14 : 0.09),
-            purple.withValues(alpha: isDark ? 0.04 : 0.02),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: purple.withValues(alpha: isDark ? 0.24 : 0.18),
-        ),
-      ),
       child: Column(
         children: [
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: purple.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(AppIcons.categories, size: 16, color: purple),
+              AppIconBadge(
+                icon: AppIcons.chartPie,
+                color: context.textPrimary,
+                size: 32,
+                iconSize: 16,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -788,7 +768,9 @@ class _AllocationCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ColoredBox(
-                    color: purple.withValues(alpha: isDark ? 0.16 : 0.12),
+                    color: context.border.withValues(
+                      alpha: isDark ? 0.35 : 0.45,
+                    ),
                   ),
                   if (ratio > 0)
                     FractionallySizedBox(
@@ -796,11 +778,10 @@ class _AllocationCard extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: overAllocated
-                                ? [_amber(context), _red(context)]
-                                : [purple, _green(context)],
-                          ),
+                          color: overAllocated
+                              ? _red(context)
+                              : context.textPrimary,
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
                         ),
                       ),
                     ),
@@ -854,7 +835,7 @@ class _AllocationCard extends StatelessWidget {
               Text(
                 '${(allocated / budget * 100).toStringAsFixed(0)}% of budget',
                 style: TextStyle(
-                  color: accent,
+                  color: overAllocated ? _red(context) : context.textSecondary,
                   fontSize: AppFontSizes.overlinePlus,
                   fontWeight: FontWeight.w700,
                 ),
@@ -874,35 +855,16 @@ class _EmptySpendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = _isDark(context);
-    final purple = _purple(context);
-
-    return Container(
+    return AppCard(
+      radius: 22,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            purple.withValues(alpha: isDark ? 0.10 : 0.07),
-            context.surface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
-      ),
       child: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: purple.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(AppIcons.receipt, size: 20, color: purple),
+          AppIconBadge(
+            icon: AppIcons.receipt,
+            color: context.textSecondary,
+            size: 42,
+            iconSize: 20,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -974,41 +936,19 @@ class _BudgetCategoryCard extends StatelessWidget {
         : isNear
         ? _amber(context)
         : _green(context);
-    final barColors = overBudget
-        ? [_red(context), const Color(0xFFFF8A7A)]
+    final barColor = overBudget
+        ? _red(context)
         : isNear
-        ? [_amber(context), _red(context)]
-        : [_purple(context), _green(context)];
+        ? _amber(context)
+        : context.textPrimary;
     final safePerDay = leftDays <= 0 ? 0.0 : remaining / leftDays;
 
-    return Container(
+    return AppCard(
+      radius: 22,
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-              Colors.white.withValues(alpha: isDark ? 0.035 : 0),
-              context.surface,
-            ),
-            context.surface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: overBudget
-              ? _red(context).withValues(alpha: isDark ? 0.5 : 0.45)
-              : context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.03),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+      borderColor: overBudget
+          ? _red(context).withValues(alpha: isDark ? 0.5 : 0.45)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1119,7 +1059,7 @@ class _BudgetCategoryCard extends StatelessWidget {
             const SizedBox(height: 11),
             _BudgetBar(
               value: ratio.clamp(0.0, 1.0).toDouble(),
-              colors: barColors,
+              colors: [barColor, barColor],
             ),
             const SizedBox(height: 8),
             Row(

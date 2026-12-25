@@ -135,7 +135,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.borderLight),
           textStyle: AppTypography.textTheme(
             Brightness.light,
-          ).bodySmall?.copyWith(fontWeight: FontWeight.w600),
+          ).bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.md),
           ),
@@ -289,7 +289,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.borderDark),
           textStyle: AppTypography.textTheme(
             Brightness.dark,
-          ).bodySmall?.copyWith(fontWeight: FontWeight.w600),
+          ).bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.md),
           ),
