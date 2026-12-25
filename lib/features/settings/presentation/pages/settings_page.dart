@@ -552,6 +552,19 @@ class SettingsPage extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 22),
+          const _SectionHeader('ABOUT'),
+          const SizedBox(height: AppSpacing.xs),
+          _SettingsCard(
+            children: [
+              _SettingsRow(
+                icon: Icons.help_outline_rounded,
+                title: 'How Spendly works',
+                subtitle: 'Understand pages, numbers, and privacy',
+                onTap: () => context.push('/settings/guide'),
+              ),
+            ],
+          ),
           const SizedBox(height: 26),
           SizedBox(
             width: double.infinity,

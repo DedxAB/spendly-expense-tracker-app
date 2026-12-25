@@ -50,7 +50,6 @@ class HomePage extends ConsumerWidget {
     final income = summaryData?.monthlyIncome ?? 0;
     final monthlyGoalAllocation = summaryData?.monthlyGoalAllocation ?? 0;
     final hasGoals = goals.isNotEmpty;
-    final showSavingsCard = hasGoals || monthlyGoalAllocation > 0;
     final hasInvestment = investment > 0;
 
     return Scaffold(
@@ -68,7 +67,6 @@ class HomePage extends ConsumerWidget {
           summary.when(
             data: (data) => SpendlyBlackCard(
               balance: data.availableToSpend,
-              goalAllocation: showSavingsCard ? 0 : data.monthlyGoalAllocation,
               dailyExpense: dailyExpense,
               showValues: showAmounts,
               onToggleValues: () async {
@@ -110,14 +108,11 @@ class HomePage extends ConsumerWidget {
 
               final cards = <Widget>[
                 _KpiSummaryCard(
-                  icon: todayIsZero ? Icons.south_rounded : Icons.north_rounded,
-                  accent: todayIsZero
-                      ? const Color(0xFF22C55E)
-                      : const Color(0xFFF59E0B),
-                  title: "Today's Spend",
+                  icon: Icons.north_east_rounded,
+                  accent: const Color(0xFFF97316),
+                  title: 'Spent this month',
                   value: AmountView(
-                    todaySpent,
-                    shrinkDecimals: false,
+                    summaryData?.monthlyExpense ?? 0,
                     style: TextStyle(
                       color: context.textPrimary,
                       fontSize: AppFontSizes.body,
@@ -127,11 +122,33 @@ class HomePage extends ConsumerWidget {
                     ),
                     maskColor: context.textPrimary,
                   ),
-                  footer: _KpiPlainFooter(
-                    todayIsZero ? 'No spend today \u{1F389}' : todayComparison.label,
-                    color: todayIsZero
-                        ? context.textSecondary
-                        : todayComparison.color,
+                  footer: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FormattedAmountText(
+                        'Today ${Formatters.compactCurrency(todaySpent)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: context.textSecondary,
+                          fontSize: AppFontSizes.overlinePlus,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        todayIsZero ? 'No spend today' : todayComparison.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: todayIsZero
+                              ? context.textSecondary
+                              : todayComparison.color,
+                          fontSize: AppFontSizes.overline,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                   onTap: () => context.push('/transactions'),
                 ),
@@ -142,11 +159,10 @@ class HomePage extends ConsumerWidget {
                   accent: isOver
                       ? const Color(0xFFEF4444)
                       : const Color(0xFF22C55E),
-                  title: 'Remaining',
+                  title: 'Budget left',
                   value: hasBudget
                       ? AmountView(
                           remaining,
-                          shrinkDecimals: false,
                           style: TextStyle(
                             color: isOver
                                 ? context.homeAccentRed
@@ -191,7 +207,7 @@ class HomePage extends ConsumerWidget {
                 _KpiSummaryCard(
                   icon: AppIcons.goals,
                   accent: const Color(0xFF7C3AED),
-                  title: 'Total Goals',
+                  title: 'Goals',
                   value: Text(
                     hasGoals
                         ? '${goals.length} ${goals.length == 1 ? 'goal' : 'goals'}'
@@ -219,7 +235,6 @@ class HomePage extends ConsumerWidget {
                   title: 'Invested',
                   value: AmountView(
                     investment,
-                    shrinkDecimals: false,
                     style: TextStyle(
                       color: context.textPrimary,
                       fontSize: AppFontSizes.body,
@@ -287,17 +302,19 @@ class HomePage extends ConsumerWidget {
                   openPeople == 0) {
                 return const SizedBox.shrink();
               }
-              return _LendBorrowCard(
-                toReceive: lend.totalToReceive,
-                toPay: lend.totalToPay,
-                openPeople: openPeople,
-                onTap: () => context.push('/lend'),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: _LendBorrowCard(
+                  toReceive: lend.totalToReceive,
+                  toPay: lend.totalToPay,
+                  openPeople: openPeople,
+                  onTap: () => context.push('/lend'),
+                ),
               );
             },
             loading: () => const SizedBox.shrink(),
             error: (_, __) => const SizedBox.shrink(),
           ),
-          const SizedBox(height: 18),
           recurringRules.when(
             data: (rules) {
               final active = rules.where((r) => r.isActive).toList();
@@ -310,7 +327,7 @@ class HomePage extends ConsumerWidget {
                 (a, b) => a.nextDueDate.isBefore(b.nextDueDate) ? a : b,
               );
               return Padding(
-                padding: const EdgeInsets.only(bottom: 18),
+                padding: const EdgeInsets.only(bottom: 14),
                 child: _RecurringBanner(
                   count: active.length,
                   total: total,
@@ -326,7 +343,7 @@ class HomePage extends ConsumerWidget {
           recent.when(
             data: (items) {
               return HomeSurfaceCard(
-                borderRadius: AppRadii.lg,
+                borderRadius: AppRadii.xl,
                 padding: const EdgeInsets.only(top: 12, bottom: 6),
                 child: Column(
                   children: [
@@ -362,7 +379,7 @@ class HomePage extends ConsumerWidget {
               );
             },
             loading: () => HomeSurfaceCard(
-              borderRadius: AppRadii.lg,
+              borderRadius: AppRadii.xl,
               padding: const EdgeInsets.only(top: 12, bottom: 20),
               child: Column(
                 children: [
@@ -381,7 +398,7 @@ class HomePage extends ConsumerWidget {
               ),
             ),
             error: (e, _) => HomeSurfaceCard(
-              borderRadius: AppRadii.lg,
+              borderRadius: AppRadii.xl,
               padding: const EdgeInsets.only(top: 12, bottom: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,15 +561,15 @@ class _KpiSummaryCard extends StatelessWidget {
 
     return HomeSurfaceCard(
       onTap: onTap,
-      borderRadius: 20,
-      padding: const EdgeInsets.all(12),
+      borderRadius: 18,
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 9),
       backgroundColor: bg,
       borderColor: border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _KpiIconBadge(icon: icon, accent: accent),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             title,
             maxLines: 1,
@@ -564,7 +581,7 @@ class _KpiSummaryCard extends StatelessWidget {
               letterSpacing: 0.1,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           DefaultTextStyle.merge(
             style: TextStyle(
               color: context.textPrimary,
@@ -575,8 +592,11 @@ class _KpiSummaryCard extends StatelessWidget {
             ),
             child: value,
           ),
-          const SizedBox(height: 8),
-          footer,
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 32,
+            child: Align(alignment: Alignment.centerLeft, child: footer),
+          ),
         ],
       ),
     );
@@ -592,14 +612,14 @@ class _KpiIconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 32,
-      height: 32,
+      width: 28,
+      height: 28,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(9),
         color: accent.withValues(alpha: 0.12),
         border: Border.all(color: accent.withValues(alpha: 0.14)),
       ),
-      child: Icon(icon, size: 15, color: accent),
+      child: Icon(icon, size: 14, color: accent),
     );
   }
 }
@@ -801,9 +821,9 @@ class _LendAmount extends StatelessWidget {
             amount,
             style: TextStyle(
               color: amountColor,
-              fontSize: AppFontSizes.displayLg,
+              fontSize: AppFontSizes.largeHeading,
               fontWeight: FontWeight.w700,
-              letterSpacing: -0.5,
+              letterSpacing: -0.4,
               height: 1,
             ),
             maskColor: amountColor,

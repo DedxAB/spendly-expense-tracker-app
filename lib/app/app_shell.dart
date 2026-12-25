@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:spendly/app/shell_navigation.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/features/goals/presentation/providers/goals_provider.dart';
@@ -71,7 +72,7 @@ class AppShell extends ConsumerWidget {
       bottomNavigationBar: AppBottomNav(
         items: items,
         currentIndex: selectedIndex,
-        onTap: (index) => context.go(_destinations[index].path),
+        onTap: (index) => shellGoToTab(context, ref, _destinations[index].path),
         addTooltip: isGoals
             ? 'Create goal or emergency fund'
             : 'Add expense - long-press for type',

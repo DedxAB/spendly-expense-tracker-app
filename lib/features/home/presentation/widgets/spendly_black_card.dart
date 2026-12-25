@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
-import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 
@@ -13,7 +12,6 @@ class SpendlyBlackCard extends StatelessWidget {
     required this.balance,
     required this.showValues,
     required this.onToggleValues,
-    this.goalAllocation = 0,
     this.onTap,
     this.dailyExpense = const [],
   });
@@ -21,7 +19,6 @@ class SpendlyBlackCard extends StatelessWidget {
   final double balance;
   final bool showValues;
   final VoidCallback onToggleValues;
-  final double goalAllocation;
   final VoidCallback? onTap;
   final List<double> dailyExpense;
 
@@ -134,57 +131,38 @@ class SpendlyBlackCard extends StatelessWidget {
                             ],
                           ),
                           const Spacer(),
-                          if (goalAllocation > 0)
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: AmountView(
-                                goalAllocation,
-                                formatter: (v) =>
-                                    '${Formatters.currencyCompact(v)} allocated to goals',
-                                style: TextStyle(
-                                  color: AppColors.gold.withValues(alpha: 0.92),
-                                  fontSize: AppFontSizes.captionPlus,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                maskColor: AppColors.gold.withValues(
-                                  alpha: 0.92,
-                                ),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(9, 5, 6, 5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.pill,
                               ),
-                            )
-                          else
-                            Container(
-                              padding: const EdgeInsets.fromLTRB(9, 5, 6, 5),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.pill,
-                                ),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.10),
-                                ),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'View details',
-                                    style: TextStyle(
-                                      color: AppHeroColors.ink,
-                                      fontSize: AppFontSizes.overlinePlus,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.1,
-                                    ),
-                                  ),
-                                  SizedBox(width: 2),
-                                  Icon(
-                                    AppIcons.chevronRight,
-                                    size: 12,
-                                    color: AppHeroColors.ink,
-                                  ),
-                                ],
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.10),
                               ),
                             ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'View details',
+                                  style: TextStyle(
+                                    color: AppHeroColors.ink,
+                                    fontSize: AppFontSizes.overlinePlus,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.1,
+                                  ),
+                                ),
+                                SizedBox(width: 2),
+                                Icon(
+                                  AppIcons.chevronRight,
+                                  size: 12,
+                                  color: AppHeroColors.ink,
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),

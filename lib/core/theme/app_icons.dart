@@ -21,6 +21,7 @@ class AppIcons {
   static const settings = LucideIcons.settings;
   static const bell = LucideIcons.bell;
   static const filter = LucideIcons.slidersHorizontal;
+  static const sort = LucideIcons.arrowUpDown;
   static const calendar = LucideIcons.calendar;
   static const chevronRight = LucideIcons.chevronRight;
   static const chevronLeft = LucideIcons.chevronLeft;

@@ -57,9 +57,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<String?> getAppFlag(String key) async {
-    final row = await (select(appFlags)
-          ..where((tbl) => tbl.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (select(
+      appFlags,
+    )..where((tbl) => tbl.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
@@ -348,9 +348,9 @@ class AppDatabase extends _$AppDatabase {
   Future<void> seedDefaultCategoriesIfNeeded() async {
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final seed in defaultCategories) {
-      final existing = await (select(categories)
-            ..where((tbl) => tbl.id.equals(seed.id)))
-          .getSingleOrNull();
+      final existing = await (select(
+        categories,
+      )..where((tbl) => tbl.id.equals(seed.id))).getSingleOrNull();
       if (existing != null) continue;
       await into(categories).insert(
         CategoriesCompanion.insert(
@@ -367,7 +367,10 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
-  Stream<List<Transaction>> watchRecentTransactions({int limit = 5, String? excludeCategoryId}) {
+  Stream<List<Transaction>> watchRecentTransactions({
+    int limit = 5,
+    String? excludeCategoryId,
+  }) {
     final query = (select(transactions)
       ..where((tbl) => tbl.isDeleted.equals(false))
       ..orderBy([(tbl) => OrderingTerm.desc(tbl.date)])
@@ -822,9 +825,9 @@ class AppDatabase extends _$AppDatabase {
     final cutoff = DateTime.now()
         .subtract(const Duration(days: 3))
         .millisecondsSinceEpoch;
-    await (delete(activityEvents)
-          ..where((tbl) => tbl.occurredAt.isSmallerThanValue(cutoff)))
-        .go();
+    await (delete(
+      activityEvents,
+    )..where((tbl) => tbl.occurredAt.isSmallerThanValue(cutoff))).go();
   }
 
   Stream<List<AppUsageDay>> watchRecentAppUsageDays({int days = 4}) {
@@ -899,18 +902,14 @@ class AppDatabase extends _$AppDatabase {
   /// never came from the wallet, so they must not reduce "available to spend".
   /// Negative manual rows are withdrawals and add money back to their month.
   Stream<double> watchMonthlyGoalAllocation(DateTime month) {
-    final start = DateTime(month.year, month.month, 1).millisecondsSinceEpoch;
-    final end = DateTime(
-      month.year,
-      month.month + 1,
-      1,
-    ).millisecondsSinceEpoch;
-    final query = select(goalContributions)
-      ..where((tbl) => tbl.isDeleted.equals(false))
-      ..where((tbl) => tbl.source.equals(GoalContributionSource.manual.value))
-      ..where((tbl) => tbl.effectiveDate.isBiggerOrEqualValue(start))
-      ..where((tbl) => tbl.effectiveDate.isSmallerThanValue(end));
-    return query.watch().map((rows) {
+    final start = DateTime(month.year, month.month, 1);
+    final end = DateTime(month.year, month.month + 1, 1);
+    return watchGoalAllocationBetween(start, end);
+  }
+
+  /// Sums manual goal contributions whose effective date is in [start, end).
+  Stream<double> watchGoalAllocationBetween(DateTime start, DateTime end) {
+    return watchManualGoalContributionsBetween(start, end).map((rows) {
       return rows.fold<double>(0, (sum, row) {
         final amount = row.amountPaise > 0
             ? Money.fromPaise(row.amountPaise)
@@ -918,6 +917,22 @@ class AppDatabase extends _$AppDatabase {
         return sum + amount;
       });
     });
+  }
+
+  /// Active manual goal contributions (and withdrawals) with an effective
+  /// date in [start, end).
+  Stream<List<GoalContribution>> watchManualGoalContributionsBetween(
+    DateTime start,
+    DateTime end,
+  ) {
+    final startMs = start.millisecondsSinceEpoch;
+    final endMs = end.millisecondsSinceEpoch;
+    final query = select(goalContributions)
+      ..where((tbl) => tbl.isDeleted.equals(false))
+      ..where((tbl) => tbl.source.equals(GoalContributionSource.manual.value))
+      ..where((tbl) => tbl.effectiveDate.isBiggerOrEqualValue(startMs))
+      ..where((tbl) => tbl.effectiveDate.isSmallerThanValue(endMs));
+    return query.watch();
   }
 
   Stream<List<GoalContribution>> watchGoalContributions(String goalId) {

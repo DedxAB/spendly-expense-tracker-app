@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:spendly/app/shell_navigation.dart';
 import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
@@ -142,12 +143,12 @@ String _formatTimeline(int days) {
   if (days <= 0) return 'Due today';
   if (days == 1) return '1 day';
   if (days <= 30) return '$days days';
-  final months = days / 30;
-  if (months < 12) {
-    return months < 2 ? '1 month' : '${months.toStringAsFixed(1)} months';
+  final months = (days / 30).round().clamp(1, 11);
+  if (days < 365) {
+    return months == 1 ? '1 month' : '$months months';
   }
-  final years = days / 365;
-  return years < 2 ? '1 year' : '${years.toStringAsFixed(1)} years';
+  final years = (days / 365).round().clamp(1, 99);
+  return years == 1 ? '1 year' : '$years years';
 }
 
 IconData _goalIcon(GoalItem goal) =>
@@ -210,7 +211,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       appBar: AppHeader(
         mode: AppHeaderMode.back,
         title: 'Goals',
-        onLeadingTap: () => Navigator.of(context).maybePop(),
+        onLeadingTap: () => shellGoBack(context, ref),
       ),
       body: !hasAnyGoalData
           ? _EmptyState(onCreate: () => _openCreateSheet(context, actions))

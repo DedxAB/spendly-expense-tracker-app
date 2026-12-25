@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:spendly/app/shell_navigation.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/core/constants/app_constants.dart';
 import 'package:spendly/core/constants/app_enums.dart';
@@ -18,6 +19,7 @@ import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_bottom_nav.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
+import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/category_icon_badge.dart';
@@ -122,7 +124,7 @@ class BudgetPage extends ConsumerWidget {
       appBar: AppHeader(
         mode: AppHeaderMode.back,
         title: 'Budget',
-        onLeadingTap: () => Navigator.of(context).maybePop(),
+        onLeadingTap: () => shellGoBack(context, ref),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -714,14 +716,11 @@ class _AllocationCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: purple.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(AppIcons.categories, size: 16, color: purple),
+              AppIconBadge(
+                icon: AppIcons.chartPie,
+                color: purple,
+                size: 32,
+                iconSize: 16,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -895,14 +894,11 @@ class _EmptySpendingCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: purple.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(AppIcons.receipt, size: 20, color: purple),
+          AppIconBadge(
+            icon: AppIcons.receipt,
+            color: purple,
+            size: 42,
+            iconSize: 20,
           ),
           const SizedBox(width: 12),
           Expanded(
