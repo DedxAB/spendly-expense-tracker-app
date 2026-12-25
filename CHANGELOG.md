@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.1.2] - 2026-12-26
+
+### Improvements
+
+- **Consistent card style**: Normal cards across Goals, History, Calendar, Recurring, Lend, Budget, Analytics, and Home now share one centralized surface style (subtle gradient, border, shadow) via `AppCard`; colored/semantic accents are preserved.
+- **Budget page polish**: Reduced decorative purple/gradient coloring on budget cards and progress bars in favor of neutral surfaces with semantic over/near-budget colors.
+- **Goals urgency card**: Nearest-deadline card toned down to the neutral card style with a neutral icon.
+- **Dialog/button consistency**: Dialog action buttons (Cancel/Confirm) and themed outlined/filled buttons now use consistent typography across the app.
+- **Dark-mode icon chrome**: Top icon buttons (back/settings/notifications) use a softer dark-mode glass shine.
+- **Category icon**: Settings Categories shortcut uses a clearer grid icon.
+
+### Fixed
+
+- **Recurring edit date**: Editing a recurring rule's date now updates the next due date shown on the card (instead of keeping the old next-due value).
+- **Home KPI overflow**: "Spent this month" KPI footer made resilient to prevent a 1px overflow on Android screens.
+
 ## [2.1.1] - 2026-12-23
 
 ### Improvements
