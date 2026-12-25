@@ -91,7 +91,7 @@ class RecurringPage extends ConsumerWidget {
     CardType selectedCardType = existing?.cardType ?? CardType.debit;
     RecurringFrequency selectedFrequency =
         existing?.frequency ?? RecurringFrequency.monthly;
-    DateTime selectedStartDate = existing?.startDate ?? DateTime.now();
+    DateTime selectedStartDate = existing?.nextDueDate ?? DateTime.now();
 
     bool formAttempted = false;
 
@@ -233,7 +233,9 @@ class RecurringPage extends ConsumerWidget {
                       decoration: const InputDecoration(hintText: 'Add note'),
                     ),
                     const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Start Date'),
+                    _ModalFieldLabel(
+                      existing == null ? 'Start Date' : 'Next due date',
+                    ),
                     const SizedBox(height: 4),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -284,8 +286,8 @@ class RecurringPage extends ConsumerWidget {
                     note: noteController.text.trim().isEmpty
                         ? null
                         : noteController.text.trim(),
-                    startDate: selectedStartDate,
-                    nextDueDate: existing?.nextDueDate ?? selectedStartDate,
+                    startDate: existing?.startDate ?? selectedStartDate,
+                    nextDueDate: selectedStartDate,
                     createdAt: existing?.createdAt ?? now,
                     updatedAt: now,
                     isActive: existing?.isActive ?? true,

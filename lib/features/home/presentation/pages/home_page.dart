@@ -593,8 +593,8 @@ class _KpiSummaryCard extends StatelessWidget {
             child: value,
           ),
           const SizedBox(height: 6),
-          SizedBox(
-            height: 32,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 34),
             child: Align(alignment: Alignment.centerLeft, child: footer),
           ),
         ],
