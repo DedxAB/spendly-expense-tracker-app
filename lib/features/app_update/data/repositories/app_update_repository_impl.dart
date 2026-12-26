@@ -18,7 +18,7 @@ class AppUpdateRepositoryImpl implements AppUpdateRepository {
   static const _releaseUrlKey = 'update_release_url';
   static const _skippedVersionKey = 'update_skipped_version';
 
-  static const _checkInterval = Duration(hours: 24);
+  static const _checkInterval = Duration(hours: 12);
   static const _requestTimeout = Duration(seconds: 8);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);

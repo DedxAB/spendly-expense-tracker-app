@@ -76,8 +76,20 @@ class SettingsPage extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xs),
                 SizedBox(
                   width: double.infinity,
+                  height: 48,
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(dialogContext, 2),
+                    style: AppButtonStyles.danger(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                     child: const Text('Logout anyway'),
                   ),
                 ),
@@ -791,73 +803,89 @@ class SettingsPage extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  style: AppButtonStyles.danger(context).copyWith(
-                    minimumSize: WidgetStatePropertyAll(const Size(0, 48)),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  ),
-                  child: const Text('Close'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () async {
-                    if (!dialogContext.mounted) return;
-                    Navigator.pop(dialogContext);
-                    final tempDir = await getTemporaryDirectory();
-                    final timestamp = DateTime.now();
-                    final fileName =
-                        'spendly_backup_'
-                        '${timestamp.year}-'
-                        '${timestamp.month.toString().padLeft(2, '0')}-'
-                        '${timestamp.day.toString().padLeft(2, '0')}.json';
-                    final tempFile = File('${tempDir.path}/$fileName');
-                    await tempFile.writeAsString(payload, flush: true);
-                    await SharePlus.instance.share(
-                      ShareParams(
-                        files: [
-                          XFile(tempFile.path, mimeType: 'application/json'),
-                        ],
-                        subject: 'Spendly Backup',
-                        text: 'Spendly data backup - $fileName',
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    style: AppButtonStyles.danger(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    );
-                  },
-                  style: AppButtonStyles.primary(context).copyWith(
-                    minimumSize: WidgetStatePropertyAll(const Size(0, 48)),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.save_alt, size: 18),
-                      SizedBox(width: 4),
-                      Text('Save'),
-                    ],
+                    ),
+                    child: const Text('Close'),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.xs),
               Expanded(
-                child: FilledButton(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: payload));
-                    Navigator.pop(dialogContext);
-                    showAppToast(context, 'JSON copied to clipboard');
-                  },
-                  style: AppButtonStyles.primary(context).copyWith(
-                    minimumSize: WidgetStatePropertyAll(const Size(0, 48)),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: () async {
+                      if (!dialogContext.mounted) return;
+                      Navigator.pop(dialogContext);
+                      final tempDir = await getTemporaryDirectory();
+                      final timestamp = DateTime.now();
+                      final fileName =
+                          'spendly_backup_'
+                          '${timestamp.year}-'
+                          '${timestamp.month.toString().padLeft(2, '0')}-'
+                          '${timestamp.day.toString().padLeft(2, '0')}.json';
+                      final tempFile = File('${tempDir.path}/$fileName');
+                      await tempFile.writeAsString(payload, flush: true);
+                      await SharePlus.instance.share(
+                        ShareParams(
+                          files: [
+                            XFile(tempFile.path, mimeType: 'application/json'),
+                          ],
+                          subject: 'Spendly Backup',
+                          text: 'Spendly data backup - $fileName',
+                        ),
+                      );
+                    },
+                    style: AppButtonStyles.primary(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Save'),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.copy, size: 18),
-                      SizedBox(width: 4),
-                      Text('Copy'),
-                    ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: payload));
+                      Navigator.pop(dialogContext);
+                      showAppToast(context, 'JSON copied to clipboard');
+                    },
+                    style: AppButtonStyles.primary(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Copy'),
                   ),
                 ),
               ),

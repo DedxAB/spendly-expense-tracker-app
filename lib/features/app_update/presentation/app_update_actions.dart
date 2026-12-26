@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:spendly/core/theme/app_button_styles.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
+import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
@@ -88,8 +90,20 @@ Future<bool> _backupBeforeUpdate(BuildContext context, WidgetRef ref) async {
           const SizedBox(height: AppSpacing.xs),
           SizedBox(
             width: double.infinity,
+            height: 48,
             child: OutlinedButton(
               onPressed: () => Navigator.pop(dialogContext, 2),
+              style: AppButtonStyles.danger(context).copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                textStyle: const WidgetStatePropertyAll(
+                  TextStyle(
+                    fontFamily: AppTypography.bodyFamily,
+                    fontSize: AppFontSizes.body,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
               child: const Text('Update anyway'),
             ),
           ),

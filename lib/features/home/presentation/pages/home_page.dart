@@ -495,9 +495,9 @@ class _SectionHeader extends StatelessWidget {
           child: Text(
             title,
             style: AppTypography.sectionTitle(context).copyWith(
-              fontSize: AppFontSizes.subhead,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
+              fontSize: AppFontSizes.bodyLarge,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.1,
             ),
           ),
         ),
@@ -516,12 +516,12 @@ class _SectionHeader extends StatelessWidget {
               Text(
                 'View all',
                 style: TextStyle(
-                  fontSize: AppFontSizes.body,
+                  fontSize: AppFontSizes.label,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               SizedBox(width: 2),
-              Icon(AppIcons.chevronRight, size: 16),
+              Icon(AppIcons.chevronRight, size: 14),
             ],
           ),
         ),
