@@ -5,6 +5,7 @@ import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/widgets/category_icon_badge.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
+import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_glass_fab.dart';
@@ -45,32 +46,29 @@ class CategoriesPage extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
+        builder: (context, setState) => AppDialog(
           title: Text(existing == null ? 'Add Category' : 'Edit Category'),
-          content: SizedBox(
-            width: AppModalSizes.dialogContentWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _ModalFieldLabel('Category Name'),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: nameController,
-                  autofocus: existing == null,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. Food, Salary',
-                  ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _ModalFieldLabel('Category Name'),
+              const SizedBox(height: 6),
+              TextField(
+                controller: nameController,
+                autofocus: existing == null,
+                decoration: const InputDecoration(
+                  hintText: 'e.g. Food, Salary',
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                const _ModalFieldLabel('Category Type'),
-                const SizedBox(height: 6),
-                _CategoryTypeSegment(
-                  selected: type,
-                  onChanged: (value) => setState(() => type = value),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const _ModalFieldLabel('Category Type'),
+              const SizedBox(height: 6),
+              _CategoryTypeSegment(
+                selected: type,
+                onChanged: (value) => setState(() => type = value),
+              ),
+            ],
           ),
           actions: [
             DialogActionsRow(

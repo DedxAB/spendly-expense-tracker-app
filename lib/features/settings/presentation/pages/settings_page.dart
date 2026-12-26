@@ -19,6 +19,7 @@ import 'package:spendly/core/widgets/app_avatar.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
+import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/app_modal_surface.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
@@ -60,13 +61,10 @@ class SettingsPage extends ConsumerWidget {
           if (!context.mounted) return;
           final decision = await showDialog<int>(
             context: context,
-            builder: (dialogContext) => AlertDialog(
+            builder: (dialogContext) => AppDialog(
               title: const Text('Backup failed'),
-              content: const SizedBox(
-                width: AppModalSizes.dialogContentWidth,
-                child: Text(
-                  'Could not create latest backup before logout. What do you want to do?',
-                ),
+              content: const Text(
+                'Could not create latest backup before logout. What do you want to do?',
               ),
               actions: [
                 DialogActionsRow(
@@ -78,8 +76,20 @@ class SettingsPage extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.xs),
                 SizedBox(
                   width: double.infinity,
+                  height: 48,
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(dialogContext, 2),
+                    style: AppButtonStyles.danger(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                     child: const Text('Logout anyway'),
                   ),
                 ),
@@ -152,115 +162,100 @@ class SettingsPage extends ConsumerWidget {
       useRootNavigator: true,
       builder: (dialogContext) {
         final rootNav = Navigator.of(dialogContext, rootNavigator: true);
-        final theme = Theme.of(dialogContext);
-        final surfaceColor = theme.colorScheme.surface;
         final infoColor = const Color(0xFF5B7FBF);
 
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          backgroundColor: surfaceColor,
-          surfaceTintColor: Colors.transparent,
-          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-          contentPadding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        return AppDialog(
           title: const Text('Restore from Google Drive?'),
-          content: SizedBox(
-            width: 400,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              _RestoreInfoRow(
+                label: 'Backup created on',
+                value: DateFormat('dd MMM yyyy, hh:mm a').format(backupDate),
+                icon: Icons.cloud_download_outlined,
+              ),
+              const SizedBox(height: 8),
+              _RestoreInfoRow(
+                label: 'Your last backup',
+                value: lastLocalBackup != null
+                    ? DateFormat('dd MMM yyyy, hh:mm a').format(lastLocalBackup)
+                    : 'Never',
+                icon: Icons.history,
+              ),
+              if (isDifferentDevice) ...[
                 const SizedBox(height: 8),
                 _RestoreInfoRow(
-                  label: 'Backup created on',
-                  value: DateFormat('dd MMM yyyy, hh:mm a').format(backupDate),
-                  icon: Icons.cloud_download_outlined,
-                ),
-                const SizedBox(height: 8),
-                _RestoreInfoRow(
-                  label: 'Your last backup',
-                  value: lastLocalBackup != null
-                      ? DateFormat(
-                          'dd MMM yyyy, hh:mm a',
-                        ).format(lastLocalBackup)
-                      : 'Never',
-                  icon: Icons.history,
-                ),
-                if (isDifferentDevice) ...[
-                  const SizedBox(height: 8),
-                  _RestoreInfoRow(
-                    label: 'Source device',
-                    value: 'Different device',
-                    icon: Icons.devices_other,
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2F6F46).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFF2F6F46).withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.shield_outlined,
-                        color: const Color(0xFF2F6F46),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'A local snapshot of your current data is saved '
-                          'before restoring. Your Drive backup will not be '
-                          'overwritten.',
-                          style: TextStyle(
-                            color: const Color(0xFF2F6F46),
-                            fontSize: AppFontSizes.body,
-                            fontWeight: FontWeight.w500,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: infoColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: infoColor.withValues(alpha: 0.2)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.info_outline, color: infoColor, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Current local data will be replaced with '
-                          'the Drive backup contents.',
-                          style: TextStyle(
-                            color: infoColor,
-                            fontSize: AppFontSizes.body,
-                            fontWeight: FontWeight.w500,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  label: 'Source device',
+                  value: 'Different device',
+                  icon: Icons.devices_other,
                 ),
               ],
-            ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2F6F46).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFF2F6F46).withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.shield_outlined,
+                      color: const Color(0xFF2F6F46),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'A local snapshot of your current data is saved '
+                        'before restoring. Your Drive backup will not be '
+                        'overwritten.',
+                        style: TextStyle(
+                          color: const Color(0xFF2F6F46),
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w500,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: infoColor.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: infoColor.withValues(alpha: 0.2)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, color: infoColor, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Current local data will be replaced with '
+                        'the Drive backup contents.',
+                        style: TextStyle(
+                          color: infoColor,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w500,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           actions: [
             DialogActionsRow(
@@ -798,86 +793,99 @@ class SettingsPage extends ConsumerWidget {
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppDialog(
         title: const Text('Export JSON'),
-        content: SizedBox(
-          width: AppModalSizes.dialogContentWidth,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 300),
-            child: SingleChildScrollView(child: SelectableText(payload)),
-          ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 300),
+          child: SingleChildScrollView(child: SelectableText(payload)),
         ),
         actions: [
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  style: AppButtonStyles.danger(context).copyWith(
-                    minimumSize: WidgetStatePropertyAll(const Size(0, 48)),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  ),
-                  child: const Text('Close'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () async {
-                    if (!dialogContext.mounted) return;
-                    Navigator.pop(dialogContext);
-                    final tempDir = await getTemporaryDirectory();
-                    final timestamp = DateTime.now();
-                    final fileName =
-                        'spendly_backup_'
-                        '${timestamp.year}-'
-                        '${timestamp.month.toString().padLeft(2, '0')}-'
-                        '${timestamp.day.toString().padLeft(2, '0')}.json';
-                    final tempFile = File('${tempDir.path}/$fileName');
-                    await tempFile.writeAsString(payload, flush: true);
-                    await SharePlus.instance.share(
-                      ShareParams(
-                        files: [
-                          XFile(tempFile.path, mimeType: 'application/json'),
-                        ],
-                        subject: 'Spendly Backup',
-                        text: 'Spendly data backup - $fileName',
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    style: AppButtonStyles.danger(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    );
-                  },
-                  style: AppButtonStyles.primary(context).copyWith(
-                    minimumSize: WidgetStatePropertyAll(const Size(0, 48)),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.save_alt, size: 18),
-                      SizedBox(width: 4),
-                      Text('Save'),
-                    ],
+                    ),
+                    child: const Text('Close'),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.xs),
               Expanded(
-                child: FilledButton(
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: payload));
-                    Navigator.pop(dialogContext);
-                    showAppToast(context, 'JSON copied to clipboard');
-                  },
-                  style: AppButtonStyles.primary(context).copyWith(
-                    minimumSize: WidgetStatePropertyAll(const Size(0, 48)),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: () async {
+                      if (!dialogContext.mounted) return;
+                      Navigator.pop(dialogContext);
+                      final tempDir = await getTemporaryDirectory();
+                      final timestamp = DateTime.now();
+                      final fileName =
+                          'spendly_backup_'
+                          '${timestamp.year}-'
+                          '${timestamp.month.toString().padLeft(2, '0')}-'
+                          '${timestamp.day.toString().padLeft(2, '0')}.json';
+                      final tempFile = File('${tempDir.path}/$fileName');
+                      await tempFile.writeAsString(payload, flush: true);
+                      await SharePlus.instance.share(
+                        ShareParams(
+                          files: [
+                            XFile(tempFile.path, mimeType: 'application/json'),
+                          ],
+                          subject: 'Spendly Backup',
+                          text: 'Spendly data backup - $fileName',
+                        ),
+                      );
+                    },
+                    style: AppButtonStyles.primary(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Save'),
                   ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.copy, size: 18),
-                      SizedBox(width: 4),
-                      Text('Copy'),
-                    ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: payload));
+                      Navigator.pop(dialogContext);
+                      showAppToast(context, 'JSON copied to clipboard');
+                    },
+                    style: AppButtonStyles.primary(context).copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                      padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                      textStyle: const WidgetStatePropertyAll(
+                        TextStyle(
+                          fontFamily: AppTypography.bodyFamily,
+                          fontSize: AppFontSizes.body,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Copy'),
                   ),
                 ),
               ),
@@ -892,62 +900,59 @@ class SettingsPage extends ConsumerWidget {
     final controller = TextEditingController();
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppDialog(
         title: const Text('Import JSON'),
-        content: SizedBox(
-          width: AppModalSizes.dialogContentWidth,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.folder_open, size: 18),
-                  onPressed: () async {
-                    final result = await FilePicker.pickFiles(
-                      type: FileType.custom,
-                      allowedExtensions: ['json'],
-                      withData: true,
-                    );
-                    if (result == null || result.files.isEmpty) return;
-                    final bytes = result.files.first.bytes;
-                    if (bytes == null) return;
-                    controller.text = utf8.decode(bytes);
-                    if (!dialogContext.mounted) return;
-                  },
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  label: const Text('Choose JSON file'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.folder_open, size: 18),
+                onPressed: () async {
+                  final result = await FilePicker.pickFiles(
+                    type: FileType.custom,
+                    allowedExtensions: ['json'],
+                    withData: true,
+                  );
+                  if (result == null || result.files.isEmpty) return;
+                  final bytes = result.files.first.bytes;
+                  if (bytes == null) return;
+                  controller.text = utf8.decode(bytes);
+                  if (!dialogContext.mounted) return;
+                },
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                label: const Text('Choose JSON file'),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'or paste below',
+                style: TextStyle(fontSize: AppFontSizes.label),
+              ),
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 300),
+              child: TextField(
+                controller: controller,
+                maxLines: null,
+                textAlignVertical: TextAlignVertical.top,
+                decoration: const InputDecoration(
+                  hintText: 'Paste your exported JSON here',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                  contentPadding: EdgeInsets.all(12),
+                ),
+                style: const TextStyle(
+                  fontSize: AppFontSizes.body,
+                  fontFamily: 'monospace',
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'or paste below',
-                  style: TextStyle(fontSize: AppFontSizes.label),
-                ),
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 300),
-                child: TextField(
-                  controller: controller,
-                  maxLines: null,
-                  textAlignVertical: TextAlignVertical.top,
-                  decoration: const InputDecoration(
-                    hintText: 'Paste your exported JSON here',
-                    border: OutlineInputBorder(),
-                    alignLabelWithHint: true,
-                    contentPadding: EdgeInsets.all(12),
-                  ),
-                  style: const TextStyle(
-                    fontSize: AppFontSizes.body,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
         actions: [
           DialogActionsRow(

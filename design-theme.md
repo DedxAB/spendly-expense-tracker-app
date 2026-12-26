@@ -1,6 +1,6 @@
 # Spendly Design Theme Audit
 
-Last updated: 2026-11-10
+Last updated: 2026-12-27
 Owner: Product + Engineering
 
 ## Purpose
@@ -66,9 +66,10 @@ Audit status:
 - Status: Partial adoption
 
 ### Dialogs
-- Use: app-level `AlertDialog` theme + `DialogActionsRow`
-- Status: Partial adoption
-- Follow-up: remove custom `Theme(...)` wrappers in legacy dialogs
+- Use: `AppDialog` (`lib/core/widgets/app_dialog.dart`) as the standard dialog shell + `DialogActionsRow` for actions
+- Shared helpers: `showAppDeleteConfirmDialog`, `showAppTextInputDialog` for common cases
+- Status: Partial adoption (major raw dialogs migrated to `AppDialog`)
+- Follow-up: fold remaining bespoke dialog helpers onto `AppDialog` where practical; avoid raw `AlertDialog` styling
 
 ### Bottom Sheets
 - Use: `AppModalSurface` + token spacing
@@ -101,7 +102,7 @@ Legend:
 | Categories | Partial | Partial | Partial | Partial | Partial | Partial |
 | Recurring | Partial | Partial | Partial | Partial | Partial | Partial |
 | Lend list | Partial | Pass | Partial | Partial | Partial | Partial |
-| Lend detail | Partial | Partial | Partial | Needs Work | Partial | Needs Work |
+| Lend detail | Partial | Partial | Partial | Partial | Partial | Partial |
 
 ## Audit Checklist (Use Per PR)
 - Typography uses `textTheme` styles where possible
@@ -117,7 +118,7 @@ Legend:
 ## Known Drift Backlog
 1. Replace remaining `Icons.*` usages with `AppIcons` mappings.
 2. Replace repeated inline `TextStyle` blocks with semantic `textTheme` styles.
-3. Remove legacy custom dialog themes and use global dialog tokens.
+3. Keep dialog UX consistent by using `AppDialog` + `DialogActionsRow`; migrate any remaining raw `AlertDialog` shells.
 4. Normalize `BorderRadius.zero` usage to token radii where appropriate.
 5. Reduce hardcoded `Color(0xFF...)` references in feature screens.
 

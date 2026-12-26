@@ -27,13 +27,19 @@ Color _categoryIconColor(
   };
 }
 
-String _transactionTitle(TransactionEntity tx, Map<String, CategoryEntity> categoryById) {
+String _transactionTitle(
+  TransactionEntity tx,
+  Map<String, CategoryEntity> categoryById,
+) {
   return tx.note?.trim().isNotEmpty == true
       ? tx.note!.trim()
       : (categoryById[tx.categoryId]?.name ?? tx.categoryId);
 }
 
-String _transactionSubtitle(TransactionEntity tx, Map<String, CategoryEntity> categoryById) {
+String _transactionSubtitle(
+  TransactionEntity tx,
+  Map<String, CategoryEntity> categoryById,
+) {
   return categoryById[tx.categoryId]?.name ?? tx.categoryId;
 }
 
@@ -154,7 +160,7 @@ class TransactionRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.textPrimary,
@@ -244,7 +250,8 @@ class _AmountWithSign extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPositive = type == TransactionType.income ||
+    final isPositive =
+        type == TransactionType.income ||
         (type == TransactionType.investment && amount < 0);
     final sign = isPositive ? '+' : '-';
     final absAmount = amount.abs();
@@ -262,13 +269,13 @@ class _AmountWithSign extends StatelessWidget {
         const SizedBox(width: 1),
         AmountView(
           absAmount,
-          style: AppTypography.amount(context, fontSize: AppFontSizes.subhead).copyWith(
-            color: textColor,
-          ),
+          style: AppTypography.amount(
+            context,
+            fontSize: AppFontSizes.subhead,
+          ).copyWith(color: textColor),
           maskColor: textColor,
         ),
       ],
     );
   }
 }
-

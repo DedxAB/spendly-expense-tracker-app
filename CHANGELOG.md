@@ -16,11 +16,17 @@
 - **Lend/Borrow statement**: Person statements redesigned with net/lent/borrowed/settlement summary cards, balance mix bar, open and closed entry tables, settlement-to-entry mapping, takeaways and a clean empty state; exported through "Share statement".
 - **Analytics report**: Added an in-app report preview with "Share PDF report" and rebuilt the PDF around outflow composition, category breakdown, spending rhythm, payment mix, budget check and takeaways.
 - **Analytics charts**: Rhythm chart now supports `Weekly | Daily` (month view) with a Groww-style scrub (drag/tap anywhere to select a point), a fixed selected-point header (amount + delta + day/week context) and `View` drill-down to filtered transactions. Outflow trend tooltip is positioned above bars and can be triggered by tapping anywhere in a bar column.
+- **Dialog consistency**: Dialogs across Settings, Lend/Borrow, Categories, Recurring, Goals, and app update now share one styled dialog shell (`AppDialog`) for consistent shape, spacing, and actions.
+- **Home section header**: "Recent Transactions" / "View all" typography toned down for a calmer hierarchy.
 
 ### Fixed
 
 - **Recurring edit date**: Editing a recurring rule's date now updates the next due date shown on the card (instead of keeping the old next-due value).
 - **Home KPI overflow**: "Spent this month" KPI footer made resilient to prevent a 1px overflow on Android screens.
+- **Analytics PDF export**: Report PDF now includes investments, goal contributions, and payment-mix data (previously omitted from the share/export payload).
+- **Lend/Borrow statement direction**: Statement wording is now recipient-facing for sharing ("Lent to you" / "Borrowed from you" / "You owe" / "Owed to you").
+- **Export JSON dialog**: Action button text/size normalized to match other dialog actions.
+- **Update check cadence**: Automatic update check cache interval reduced from 24h to 12h (manual check still forces).
 
 ## [2.1.1] - 2026-12-23
 
