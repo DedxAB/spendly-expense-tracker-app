@@ -21,6 +21,7 @@ import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/app_card.dart';
+import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
@@ -3161,118 +3162,90 @@ class _AmountWithNoteDialogState extends State<_AmountWithNoteDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-      ),
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      surfaceTintColor: Colors.transparent,
-      titlePadding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.xs,
-      ),
-      contentPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        0,
-        AppSpacing.sm,
-        AppSpacing.sm,
-      ),
-      actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        0,
-        AppSpacing.sm,
-        AppSpacing.sm,
-      ),
-      title: Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-      content: SizedBox(
-        width: AppModalSizes.dialogContentWidth,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.hint != null) ...[
-              Text(
-                widget.hint!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+    return AppDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.hint != null) ...[
+            Text(
+              widget.hint!,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: 8),
-            ],
-            TextField(
-              controller: _amountController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              autofocus: true,
-              decoration: const InputDecoration(hintText: 'Amount'),
             ),
-            if (_formAttempted && _amountController.text.trim().isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text(
-                  'Amount is required',
-                  style: TextStyle(
-                    color: Colors.red,
-                    fontSize: AppFontSizes.label,
-                  ),
+            const SizedBox(height: 8),
+          ],
+          TextField(
+            controller: _amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'Amount'),
+          ),
+          if (_formAttempted && _amountController.text.trim().isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text(
+                'Amount is required',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontSize: AppFontSizes.label,
                 ),
               ),
-            if (widget.showMonth) ...[
-              const SizedBox(height: 14),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'MONTH',
-                  style: TextStyle(
-                    color: context.textSecondary,
-                    fontSize: AppFontSizes.caption,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.2,
-                  ),
+            ),
+          if (widget.showMonth) ...[
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'MONTH',
+                style: TextStyle(
+                  color: context.textSecondary,
+                  fontSize: AppFontSizes.caption,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.2,
                 ),
               ),
-              const SizedBox(height: 7),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _MonthChoice(
-                    label: 'This month',
-                    selected: _isCurrentMonth,
-                    onTap: () => _selectMonth(_currentMonth),
-                  ),
-                  _MonthChoice(
-                    label: 'Last month',
-                    selected: _isPreviousMonth,
-                    onTap: () => _selectMonth(_previousMonth),
-                  ),
-                  _MonthChoice(
-                    label: _isCustomMonth ? _monthLabel(_month) : 'Pick month',
-                    selected: _isCustomMonth,
-                    onTap: _pickMonth,
-                  ),
-                ],
-              ),
-              if (widget.monthEffect != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  '${widget.monthEffect} ${_monthLabel(_month)}.',
-                  style: TextStyle(
-                    color: context.textSecondary,
-                    fontSize: AppFontSizes.small,
-                  ),
+            ),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _MonthChoice(
+                  label: 'This month',
+                  selected: _isCurrentMonth,
+                  onTap: () => _selectMonth(_currentMonth),
+                ),
+                _MonthChoice(
+                  label: 'Last month',
+                  selected: _isPreviousMonth,
+                  onTap: () => _selectMonth(_previousMonth),
+                ),
+                _MonthChoice(
+                  label: _isCustomMonth ? _monthLabel(_month) : 'Pick month',
+                  selected: _isCustomMonth,
+                  onTap: _pickMonth,
                 ),
               ],
-            ],
-            const SizedBox(height: 12),
-            TextField(
-              controller: _noteController,
-              decoration: const InputDecoration(hintText: 'Reason (optional)'),
             ),
+            if (widget.monthEffect != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${widget.monthEffect} ${_monthLabel(_month)}.',
+                style: TextStyle(
+                  color: context.textSecondary,
+                  fontSize: AppFontSizes.small,
+                ),
+              ),
+            ],
           ],
-        ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _noteController,
+            decoration: const InputDecoration(hintText: 'Reason (optional)'),
+          ),
+        ],
       ),
       actions: [
         DialogActionsRow(

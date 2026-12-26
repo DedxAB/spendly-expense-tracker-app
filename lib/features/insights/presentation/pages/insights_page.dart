@@ -185,12 +185,224 @@ class InsightsPage extends ConsumerWidget {
             _SignalsCard(signals: signals),
           ],
           const SizedBox(height: 14),
-          _ExportReportTile(onPressed: () => _exportPdf(context, ref)),
+          _ReportCard(onTap: () => _openReportSheet(context, ref)),
           const SizedBox(height: AppSpacing.md),
         ],
       ),
     );
   }
+}
+
+Future<void> _openReportSheet(BuildContext context, WidgetRef ref) async {
+  final month = ref.read(insightsSelectedMonthProvider);
+  final isYearly =
+      ref.read(insightsViewModeProvider) == InsightsViewMode.yearly;
+  final outflow = ref.read(insightsOutflowProvider).valueOrNull;
+  final periodLabel = isYearly
+      ? 'Year ${month.year}'
+      : DateFormat('MMMM yyyy').format(month);
+
+  var generating = false;
+  await showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setSheetState) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(sheetContext).colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            14,
+            20,
+            20 + MediaQuery.viewPaddingOf(sheetContext).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: sheetContext.border.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  AppIconBadge(
+                    icon: AppIcons.share,
+                    color: _purple(sheetContext),
+                    size: 40,
+                    iconSize: 19,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Analytics report',
+                          style: TextStyle(
+                            color: sheetContext.textPrimary,
+                            fontSize: AppFontSizes.title,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$periodLabel  \u2022  PDF statement',
+                          style: TextStyle(
+                            color: sheetContext.textSecondary,
+                            fontSize: AppFontSizes.captionPlus,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _ReportPreviewStat(
+                      label: 'Income',
+                      value: Formatters.compactCurrency(outflow?.income ?? 0),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ReportPreviewStat(
+                      label: 'Outflow',
+                      value: Formatters.compactCurrency(outflow?.outflow ?? 0),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ReportPreviewStat(
+                      label: 'Available',
+                      value: Formatters.compactCurrency(outflow?.left ?? 0),
+                      color: (outflow?.left ?? 0) < 0
+                          ? _red(sheetContext)
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'INCLUDED IN THIS REPORT',
+                style: TextStyle(
+                  color: sheetContext.textSecondary,
+                  fontSize: AppFontSizes.overline,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ...const [
+                'Income, outflow & available to spend',
+                'Outflow split: expenses, investments & goals',
+                'Category breakdown with share bars',
+                'Spending rhythm & payment mix',
+                'Budget check & plain-language takeaways',
+              ].map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 15,
+                        color: _green(sheetContext),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          item,
+                          style: TextStyle(
+                            color: sheetContext.textPrimary,
+                            fontSize: AppFontSizes.captionPlus,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Generated on your device and shared through Android - save to Files or send anywhere.',
+                style: TextStyle(
+                  color: sheetContext.textSecondary,
+                  fontSize: AppFontSizes.caption,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton(
+                        onPressed: generating
+                            ? null
+                            : () => Navigator.pop(sheetContext),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton.icon(
+                        onPressed: generating
+                            ? null
+                            : () async {
+                                setSheetState(() => generating = true);
+                                await _exportPdf(context, ref);
+                                if (sheetContext.mounted) {
+                                  Navigator.pop(sheetContext);
+                                }
+                              },
+                        icon: generating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(AppIcons.share, size: 16),
+                        label: Text(
+                          generating ? 'Preparing PDF...' : 'Share PDF report',
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
 }
 
 Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
@@ -207,6 +419,14 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
     final budget = ref.read(monthlyBudgetProvider);
     final projected = ref.read(projectedExpenseProvider).valueOrNull ?? 0.0;
     final trend = ref.read(dailyTrendProvider).valueOrNull ?? const [];
+    final outflow =
+        ref.read(insightsOutflowProvider).valueOrNull ??
+        await ref.read(insightsOutflowProvider.future);
+    final paymentMode =
+        ref.read(paymentModeBreakdownProvider).valueOrNull ??
+        await ref
+            .read(paymentModeBreakdownProvider.future)
+            .catchError((_) => const <String, double>{});
 
     final userProfile = ref.read(userProfileProvider).valueOrNull;
     final userName = userProfile != null && userProfile.name.trim().isNotEmpty
@@ -242,10 +462,12 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
       userName: userName,
       income: incomeVal,
       expense: expenseVal,
+      investment: outflow?.investment ?? 0,
+      goalTransfer: outflow?.goalTransfer ?? 0,
       prevExpense: prevExpenseVal,
       changePercent: change,
       distribution: distribution,
-      paymentMode: const {},
+      paymentMode: paymentMode,
       budget: budget,
       projected: projected,
       trend: trend,
@@ -3034,7 +3256,7 @@ class _PaymentMixCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const _CardHeading(eyebrow: 'PAYMENT MIX', title: 'How you pay'),
-          const SizedBox(height: 14),
+          const SizedBox(height: 4),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.pill),
             child: SizedBox(
@@ -3336,10 +3558,10 @@ class _SignalsCard extends StatelessWidget {
 
 // ── Export tile ───────────────────────────────────────────────
 
-class _ExportReportTile extends StatelessWidget {
-  const _ExportReportTile({required this.onPressed});
+class _ReportCard extends StatelessWidget {
+  const _ReportCard({required this.onTap});
 
-  final VoidCallback onPressed;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -3352,7 +3574,7 @@ class _ExportReportTile extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onPressed,
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           child: Row(
@@ -3372,7 +3594,7 @@ class _ExportReportTile extends StatelessWidget {
                   ),
                   border: Border.all(color: accent.withValues(alpha: 0.2)),
                 ),
-                child: Icon(AppIcons.download, size: 16, color: accent),
+                child: Icon(AppIcons.share, size: 16, color: accent),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -3380,7 +3602,7 @@ class _ExportReportTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Download PDF report',
+                      'Share PDF report',
                       style: TextStyle(
                         color: context.textPrimary,
                         fontSize: AppFontSizes.labelPlus,
@@ -3390,7 +3612,7 @@ class _ExportReportTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Share or save this period',
+                      'Preview and share this period',
                       style: TextStyle(
                         color: context.textSecondary,
                         fontSize: AppFontSizes.caption,
@@ -3413,7 +3635,53 @@ class _ExportReportTile extends StatelessWidget {
   }
 }
 
-// ── Helpers ───────────────────────────────────────────────────
+class _ReportPreviewStat extends StatelessWidget {
+  const _ReportPreviewStat({
+    required this.label,
+    required this.value,
+    this.color,
+  });
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: context.surfaceAlt,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: context.border.withValues(alpha: 0.65)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              color: context.textSecondary,
+              fontSize: AppFontSizes.micro,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color ?? context.textPrimary,
+              fontSize: AppFontSizes.label,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 List<_TrendChartPoint> _buildTrendChartPoints(
   List<InsightPoint> points,

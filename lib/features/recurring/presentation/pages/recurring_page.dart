@@ -11,6 +11,7 @@ import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
+import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_card.dart';
@@ -100,164 +101,157 @@ class RecurringPage extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
-          return AlertDialog(
-            insetPadding: const EdgeInsets.symmetric(
-              horizontal: AppModalSizes.horizontalInset,
-              vertical: AppModalSizes.verticalInset,
-            ),
+          return AppDialog(
             title: Text(existing == null ? 'Add Recurring' : 'Edit Recurring'),
-            content: SizedBox(
-              width: AppModalSizes.dialogContentWidth,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _ModalFieldLabel('Title', required: true),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: titleController,
-                      decoration: const InputDecoration(
-                        hintText: 'e.g. Netflix, Rent',
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _ModalFieldLabel('Title', required: true),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. Netflix, Rent',
+                    ),
+                  ),
+                  if (formAttempted && titleController.text.trim().isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Title is required',
+                        style: TextStyle(
+                          color: _red(context),
+                          fontSize: AppFontSizes.small,
+                        ),
                       ),
                     ),
-                    if (formAttempted && titleController.text.trim().isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          'Title is required',
-                          style: TextStyle(
-                            color: _red(context),
-                            fontSize: AppFontSizes.small,
-                          ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Amount', required: true),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: amountController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      prefixText: '${AppConstants.currencySymbol} ',
+                      hintText: '0.00',
+                    ),
+                  ),
+                  if (formAttempted &&
+                      (Money.tryParse(amountController.text.trim()) == null ||
+                          Money.tryParse(amountController.text.trim())! <= 0))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Amount is required',
+                        style: TextStyle(
+                          color: _red(context),
+                          fontSize: AppFontSizes.small,
                         ),
                       ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Amount', required: true),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: amountController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Category'),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<CategoryEntity>(
+                    dropdownColor: context.surface,
+                    initialValue: selectedCategory,
+                    decoration: const InputDecoration(),
+                    items: categories
+                        .map(
+                          (c) =>
+                              DropdownMenuItem(value: c, child: Text(c.name)),
+                        )
+                        .toList(growable: false),
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => selectedCategory = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Frequency'),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<RecurringFrequency>(
+                    dropdownColor: context.surface,
+                    initialValue: selectedFrequency,
+                    decoration: const InputDecoration(),
+                    items: const [
+                      DropdownMenuItem(
+                        value: RecurringFrequency.daily,
+                        child: Text('Daily'),
                       ),
-                      decoration: const InputDecoration(
-                        prefixText: '${AppConstants.currencySymbol} ',
-                        hintText: '0.00',
+                      DropdownMenuItem(
+                        value: RecurringFrequency.weekly,
+                        child: Text('Weekly'),
                       ),
-                    ),
-                    if (formAttempted &&
-                        (Money.tryParse(amountController.text.trim()) == null ||
-                            Money.tryParse(amountController.text.trim())! <= 0))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          'Amount is required',
-                          style: TextStyle(
-                            color: _red(context),
-                            fontSize: AppFontSizes.small,
-                          ),
-                        ),
+                      DropdownMenuItem(
+                        value: RecurringFrequency.monthly,
+                        child: Text('Monthly'),
                       ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Category'),
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<CategoryEntity>(
-                      dropdownColor: context.surface,
-                      initialValue: selectedCategory,
-                      decoration: const InputDecoration(),
-                      items: categories
-                          .map(
-                            (c) =>
-                                DropdownMenuItem(value: c, child: Text(c.name)),
-                          )
-                          .toList(growable: false),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => selectedCategory = value);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Frequency'),
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<RecurringFrequency>(
-                      dropdownColor: context.surface,
-                      initialValue: selectedFrequency,
-                      decoration: const InputDecoration(),
-                      items: const [
-                        DropdownMenuItem(
-                          value: RecurringFrequency.daily,
-                          child: Text('Daily'),
-                        ),
-                        DropdownMenuItem(
-                          value: RecurringFrequency.weekly,
-                          child: Text('Weekly'),
-                        ),
-                        DropdownMenuItem(
-                          value: RecurringFrequency.monthly,
-                          child: Text('Monthly'),
-                        ),
-                        DropdownMenuItem(
-                          value: RecurringFrequency.yearly,
-                          child: Text('Yearly'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => selectedFrequency = value);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Account'),
-                    const SizedBox(height: 6),
-                    _PaymentModeSegment(
-                      selected: selectedPaymentMode,
-                      onChanged: (value) {
-                        setState(() => selectedPaymentMode = value);
-                      },
-                    ),
-                    if (selectedPaymentMode == PaymentMode.card) ...[
-                      const SizedBox(height: 8),
-                      _CardTypeSegment(
-                        selected: selectedCardType,
-                        onChanged: (value) {
-                          setState(() => selectedCardType = value);
-                        },
+                      DropdownMenuItem(
+                        value: RecurringFrequency.yearly,
+                        child: Text('Yearly'),
                       ),
                     ],
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Note (optional)'),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: noteController,
-                      decoration: const InputDecoration(hintText: 'Add note'),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _ModalFieldLabel(
-                      existing == null ? 'Start Date' : 'Next due date',
-                    ),
-                    const SizedBox(height: 4),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(Formatters.date(selectedStartDate)),
-                      trailing: const Icon(AppIcons.calendar),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: selectedStartDate,
-                          firstDate: DateTime(AppConstants.earliestYear),
-                          lastDate: DateTime.now().add(
-                            const Duration(days: 3650),
-                          ),
-                        );
-                        if (picked != null) {
-                          setState(() => selectedStartDate = picked);
-                        }
+                    onChanged: (value) {
+                      if (value != null) {
+                        setState(() => selectedFrequency = value);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Account'),
+                  const SizedBox(height: 6),
+                  _PaymentModeSegment(
+                    selected: selectedPaymentMode,
+                    onChanged: (value) {
+                      setState(() => selectedPaymentMode = value);
+                    },
+                  ),
+                  if (selectedPaymentMode == PaymentMode.card) ...[
+                    const SizedBox(height: 8),
+                    _CardTypeSegment(
+                      selected: selectedCardType,
+                      onChanged: (value) {
+                        setState(() => selectedCardType = value);
                       },
                     ),
                   ],
-                ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Note (optional)'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: noteController,
+                    decoration: const InputDecoration(hintText: 'Add note'),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _ModalFieldLabel(
+                    existing == null ? 'Start Date' : 'Next due date',
+                  ),
+                  const SizedBox(height: 4),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(Formatters.date(selectedStartDate)),
+                    trailing: const Icon(AppIcons.calendar),
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: selectedStartDate,
+                        firstDate: DateTime(AppConstants.earliestYear),
+                        lastDate: DateTime.now().add(
+                          const Duration(days: 3650),
+                        ),
+                      );
+                      if (picked != null) {
+                        setState(() => selectedStartDate = picked);
+                      }
+                    },
+                  ),
+                ],
               ),
             ),
             actions: [

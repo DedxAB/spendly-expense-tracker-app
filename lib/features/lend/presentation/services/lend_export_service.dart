@@ -52,9 +52,9 @@ Future<void> saveAndShareLendHistory({
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path, mimeType: 'application/pdf')],
-        subject: '${AppConstants.appName} statement for $personName',
+        subject: '${AppConstants.appName} account statement for $personName',
         text:
-            'Lend & Borrow account statement from ${AppConstants.appName} for $personName.',
+            '${AppConstants.appName} account statement for $personName — sharing the current balance and entry details.',
       ),
     );
   } catch (_) {
@@ -113,9 +113,9 @@ Future<Uint8List> generateLendStatementPdf({
       .length;
 
   final netLabel = net > 0
-      ? 'You get back'
-      : net < 0
       ? 'You owe'
+      : net < 0
+      ? 'Owed to you'
       : activeEntries.isEmpty
       ? 'All settled'
       : 'Balanced out';
@@ -246,16 +246,16 @@ Future<Uint8List> generateLendStatementPdf({
             caption: netLabel,
           ),
           PdfMetric(
-            label: 'Lent (open)',
+            label: 'Lent to you',
             value: Formatters.rawCurrency(totalLent),
             color: PdfReportTheme.green,
-            caption: _plural(openLentCount, 'entry', 'entries'),
+            caption: _plural(openLentCount, 'open entry', 'open entries'),
           ),
           PdfMetric(
-            label: 'Borrowed (open)',
+            label: 'Borrowed from you',
             value: Formatters.rawCurrency(totalBorrowed),
             color: PdfReportTheme.red,
-            caption: _plural(openBorrowedCount, 'entry', 'entries'),
+            caption: _plural(openBorrowedCount, 'open entry', 'open entries'),
           ),
           PdfMetric(
             label: 'Settlements',
@@ -387,13 +387,13 @@ pw.Widget _buildBalanceCard({
         pw.SizedBox(height: 12),
         legendRow(
           color: PdfReportTheme.green,
-          label: 'You lent',
+          label: 'Lent to you',
           value: totalLent,
         ),
         pw.SizedBox(height: 6),
         legendRow(
           color: PdfReportTheme.red,
-          label: 'You borrowed',
+          label: 'Borrowed from you',
           value: totalBorrowed,
         ),
       ],
@@ -554,12 +554,10 @@ List<String> _buildTakeaways({
           : 'No open entries remain.',
     );
   } else if (net > 0) {
-    points.add(
-      '$personName owes you ${Formatters.rawCurrency(net)} across $openCount.',
-    );
+    points.add('You owe ${Formatters.rawCurrency(net)} across $openCount.');
   } else if (net < 0) {
     points.add(
-      'You owe $personName ${Formatters.rawCurrency(net.abs())} across $openCount.',
+      '${Formatters.rawCurrency(net.abs())} is owed to you across $openCount.',
     );
   } else {
     points.add('Open lent and borrowed amounts balance out to zero.');

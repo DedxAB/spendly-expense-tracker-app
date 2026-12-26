@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/widgets/app_toast.dart';
+import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/features/app_update/app_update_constants.dart';
 import 'package:spendly/features/cloud_sync/presentation/providers/cloud_sync_provider.dart';
@@ -71,7 +72,7 @@ Future<bool> _backupBeforeUpdate(BuildContext context, WidgetRef ref) async {
 
     final decision = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppDialog(
         title: const Text('Backup failed'),
         content: const Text(
           'Could not back up before updating. A normal update keeps your '
@@ -105,18 +106,19 @@ class _UpdateBackupDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
+    return const PopScope(
       canPop: false,
-      child: AlertDialog(
+      child: AppDialog(
+        contentWidth: null,
         content: Row(
-          children: const [
+          children: [
             SizedBox(
               width: 20,
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             SizedBox(width: 16),
-            Expanded(child: Text('Backing up before update…')),
+            Expanded(child: Text('Backing up before update...')),
           ],
         ),
       ),

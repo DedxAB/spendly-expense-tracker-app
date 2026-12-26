@@ -12,6 +12,7 @@ import 'package:spendly/core/theme/app_typography.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/core/utils/money.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
+import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_glass_fab.dart';
@@ -150,71 +151,68 @@ class LendPersonDetailPage extends ConsumerWidget {
     final settleResult = await showDialog<_SettleDialogResult>(
       context: context,
       builder: (_) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
+        builder: (context, setState) => AppDialog(
           title: const Text('Settle Amount'),
-          content: SizedBox(
-            width: AppModalSizes.dialogContentWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _ModalFieldLabel('Amount', required_: true),
-                const SizedBox(height: 6),
-                TextField(
-                  controller: amountController,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: '0.00',
-                    helperText:
-                        'Remaining ${Formatters.currency(remainingAmount)}',
-                  ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _ModalFieldLabel('Amount', required_: true),
+              const SizedBox(height: 6),
+              TextField(
+                controller: amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
-                if (formAttempted && amountController.text.trim().isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      'Amount is required',
-                      style: TextStyle(
-                        color: _red(context),
-                        fontSize: AppFontSizes.label,
-                      ),
+                decoration: InputDecoration(
+                  hintText: '0.00',
+                  helperText:
+                      'Remaining ${Formatters.currency(remainingAmount)}',
+                ),
+              ),
+              if (formAttempted && amountController.text.trim().isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Amount is required',
+                    style: TextStyle(
+                      color: _red(context),
+                      fontSize: AppFontSizes.label,
                     ),
                   ),
-                if (formAttempted &&
-                    (Money.tryParse(amountController.text.trim()) ?? 0) >
-                        remainingAmount)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      'Amount cannot exceed the remaining '
-                      '${Formatters.currency(remainingAmount)}',
-                      style: TextStyle(
-                        color: _red(context),
-                        fontSize: AppFontSizes.label,
-                      ),
+                ),
+              if (formAttempted &&
+                  (Money.tryParse(amountController.text.trim()) ?? 0) >
+                      remainingAmount)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Amount cannot exceed the remaining '
+                    '${Formatters.currency(remainingAmount)}',
+                    style: TextStyle(
+                      color: _red(context),
+                      fontSize: AppFontSizes.label,
                     ),
                   ),
-                const SizedBox(height: AppSpacing.sm),
-                const _ModalFieldLabel('Settlement Date'),
-                const SizedBox(height: 4),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(Formatters.date(selectedDate)),
-                  trailing: const Icon(AppIcons.calendar),
-                  onTap: () async {
-                    final picked = await _pickSettlementDate(
-                      context,
-                      selectedDate,
-                    );
-                    if (picked != null) {
-                      setState(() => selectedDate = picked);
-                    }
-                  },
                 ),
-              ],
-            ),
+              const SizedBox(height: AppSpacing.sm),
+              const _ModalFieldLabel('Settlement Date'),
+              const SizedBox(height: 4),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(Formatters.date(selectedDate)),
+                trailing: const Icon(AppIcons.calendar),
+                onTap: () async {
+                  final picked = await _pickSettlementDate(
+                    context,
+                    selectedDate,
+                  );
+                  if (picked != null) {
+                    setState(() => selectedDate = picked);
+                  }
+                },
+              ),
+            ],
           ),
           actions: [
             DialogActionsRow(
@@ -266,112 +264,103 @@ class LendPersonDetailPage extends ConsumerWidget {
       final result = await showDialog<_EntryDialogResult>(
         context: context,
         builder: (_) => StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
-            title: Text(
-              isEditing ? 'Edit Entry' : 'Add Entry',
-              style: const TextStyle(
-                fontSize: AppFontSizes.largeHeading,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            content: SizedBox(
-              width: AppModalSizes.dialogContentWidth,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _ModalFieldLabel('Entry Type'),
-                    const SizedBox(height: 6),
-                    SizedBox(
-                      width: AppModalSizes.dialogContentWidth,
-                      child: SegmentedButton<LendEntryType>(
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(
-                            value: LendEntryType.lent,
-                            label: Text('Lent'),
-                          ),
-                          ButtonSegment(
-                            value: LendEntryType.borrowed,
-                            label: Text('Borrowed'),
-                          ),
-                        ],
-                        selected: {selectedType},
-                        onSelectionChanged: (value) {
-                          setState(() => selectedType = value.first);
-                        },
-                        style: SegmentedButton.styleFrom(
-                          foregroundColor: context.textSecondary,
-                          selectedForegroundColor: Theme.of(
-                            context,
-                          ).colorScheme.onPrimary,
-                          backgroundColor: context.surface,
-                          selectedBackgroundColor: Theme.of(
-                            context,
-                          ).colorScheme.primary,
-                          side: BorderSide(color: context.border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AppRadii.md),
-                          ),
+          builder: (context, setState) => AppDialog(
+            title: Text(isEditing ? 'Edit Entry' : 'Add Entry'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _ModalFieldLabel('Entry Type'),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: AppModalSizes.dialogContentWidth,
+                    child: SegmentedButton<LendEntryType>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: LendEntryType.lent,
+                          label: Text('Lent'),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Amount', required_: true),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: amountController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        prefixText: '\u20B9 ',
-                        hintText: '0.00',
-                      ),
-                    ),
-                    if (formAttempted && amountController.text.trim().isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          'Amount is required',
-                          style: TextStyle(
-                            color: _red(context),
-                            fontSize: AppFontSizes.label,
-                          ),
+                        ButtonSegment(
+                          value: LendEntryType.borrowed,
+                          label: Text('Borrowed'),
                         ),
-                      ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Note (optional)'),
-                    const SizedBox(height: 6),
-                    TextField(
-                      controller: noteController,
-                      decoration: const InputDecoration(hintText: 'Add note'),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    const _ModalFieldLabel('Date'),
-                    const SizedBox(height: 4),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(Formatters.date(selectedDate)),
-                      trailing: const Icon(AppIcons.calendar),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate: selectedDate,
-                          firstDate: DateTime(AppConstants.earliestYear),
-                          lastDate: DateTime.now().add(
-                            const Duration(days: 3650),
-                          ),
-                          builder: (context, child) => child!,
-                        );
-                        if (picked != null) {
-                          setState(() => selectedDate = picked);
-                        }
+                      ],
+                      selected: {selectedType},
+                      onSelectionChanged: (value) {
+                        setState(() => selectedType = value.first);
                       },
+                      style: SegmentedButton.styleFrom(
+                        foregroundColor: context.textSecondary,
+                        selectedForegroundColor: Theme.of(
+                          context,
+                        ).colorScheme.onPrimary,
+                        backgroundColor: context.surface,
+                        selectedBackgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.primary,
+                        side: BorderSide(color: context.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadii.md),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Amount', required_: true),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: amountController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      prefixText: '\u20B9 ',
+                      hintText: '0.00',
+                    ),
+                  ),
+                  if (formAttempted && amountController.text.trim().isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Amount is required',
+                        style: TextStyle(
+                          color: _red(context),
+                          fontSize: AppFontSizes.label,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Note (optional)'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: noteController,
+                    decoration: const InputDecoration(hintText: 'Add note'),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const _ModalFieldLabel('Date'),
+                  const SizedBox(height: 4),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(Formatters.date(selectedDate)),
+                    trailing: const Icon(AppIcons.calendar),
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: selectedDate,
+                        firstDate: DateTime(AppConstants.earliestYear),
+                        lastDate: DateTime.now().add(
+                          const Duration(days: 3650),
+                        ),
+                        builder: (context, child) => child!,
+                      );
+                      if (picked != null) {
+                        setState(() => selectedDate = picked);
+                      }
+                    },
+                  ),
+                ],
               ),
             ),
             actions: [
