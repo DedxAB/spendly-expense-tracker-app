@@ -275,7 +275,7 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
   }
 }
 
-// â”€â”€ Shared chrome â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Shared chrome ─────────────────────────────────────────────
 
 class _AnalyticsCard extends StatelessWidget {
   const _AnalyticsCard({required this.child});
@@ -360,7 +360,7 @@ class _CardSkeleton extends StatelessWidget {
   }
 }
 
-// â”€â”€ Period bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Period bar ────────────────────────────────────────────────
 
 class _PeriodBar extends ConsumerWidget {
   const _PeriodBar({required this.month, required this.isYearly});
@@ -578,7 +578,7 @@ class _ViewSegment extends StatelessWidget {
   }
 }
 
-// â”€â”€ Overview hero â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Overview hero ─────────────────────────────────────────────
 
 class _OverviewHero extends StatelessWidget {
   const _OverviewHero({
@@ -637,8 +637,8 @@ class _OverviewHero extends StatelessWidget {
     final willExceed = hasBudget && projectedTotal > projectionBudget;
 
     final eyebrow = isYearly
-        ? 'OVERVIEW Â· ${month.year}'
-        : 'OVERVIEW Â· ${DateFormat('MMMM').format(month).toUpperCase()}';
+        ? 'OVERVIEW · ${month.year}'
+        : 'OVERVIEW · ${DateFormat('MMMM').format(month).toUpperCase()}';
 
     return AppEditorialHero(
       child: Column(
@@ -802,7 +802,7 @@ class _OverviewHero extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  isYearly ? 'Budget Â· avg / mo' : 'Budget',
+                  isYearly ? 'Budget · avg / mo' : 'Budget',
                   style: const TextStyle(
                     color: AppHeroColors.inkSoft,
                     fontSize: AppFontSizes.captionPlus,
@@ -1134,7 +1134,7 @@ class _OutflowCard extends StatelessWidget {
             percentText: pct(expenseValue),
             color: _red(context),
             tooltip:
-                'Expenses ${Formatters.currencyCompact(data.expense)} Â· '
+                'Expenses ${Formatters.currencyCompact(data.expense)} · '
                 '${pct(expenseValue)} $shareWord',
           ),
           _OutflowShareData(
@@ -1142,7 +1142,7 @@ class _OutflowCard extends StatelessWidget {
             percentText: pct(investmentValue),
             color: _blue(context),
             tooltip:
-                'Investments ${Formatters.currencyCompact(data.investment)} Â· '
+                'Investments ${Formatters.currencyCompact(data.investment)} · '
                 '${pct(investmentValue)} $shareWord',
           ),
           _OutflowShareData(
@@ -1153,7 +1153,7 @@ class _OutflowCard extends StatelessWidget {
             color: _purple(context),
             tooltip: goalNegative
                 ? 'Net goal withdrawals ${Formatters.currencyCompact(data.goalTransfer)}'
-                : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} Â· '
+                : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} · '
                       '${pct(goalValue)} $shareWord',
           ),
           if (hasIncome)
@@ -1170,7 +1170,7 @@ class _OutflowCard extends StatelessWidget {
                     percentText: pct(leftValue),
                     color: _softGreen(context),
                     tooltip:
-                        'Left unspent ${Formatters.currencyCompact(left)} Â· '
+                        'Left unspent ${Formatters.currencyCompact(left)} · '
                         '${pct(leftValue)} $shareWord',
                   ),
         ];
@@ -2168,7 +2168,7 @@ class _DeltaChip extends StatelessWidget {
   }
 }
 
-// â”€â”€ Rhythm (trend) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Rhythm (trend) ────────────────────────────────────────────
 
 enum _TrendMode { daily, weekly }
 
@@ -3125,7 +3125,7 @@ class _PayLegend extends StatelessWidget {
   }
 }
 
-// â”€â”€ Signals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Signals ───────────────────────────────────────────────────
 
 class _Signal {
   const _Signal({required this.icon, required this.color, required this.text});
@@ -3177,7 +3177,7 @@ List<_Signal> _buildSignals(
       _Signal(
         icon: AppIcons.sparkles,
         color: _purple(context),
-        text: 'First $periodWord of tracked spending â€” nice start.',
+        text: 'First $periodWord of tracked spending ─ nice start.',
       ),
     );
   }
@@ -3334,7 +3334,7 @@ class _SignalsCard extends StatelessWidget {
   }
 }
 
-// â”€â”€ Export tile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Export tile ───────────────────────────────────────────────
 
 class _ExportReportTile extends StatelessWidget {
   const _ExportReportTile({required this.onPressed});
@@ -3413,7 +3413,7 @@ class _ExportReportTile extends StatelessWidget {
   }
 }
 
-// â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Helpers ───────────────────────────────────────────────────
 
 List<_TrendChartPoint> _buildTrendChartPoints(
   List<InsightPoint> points,
@@ -3525,7 +3525,7 @@ int _daysInWeekBucket(int daysInMonth, int weekIndex) {
   return math.max(0, endDay - startDay + 1);
 }
 
-// â”€â”€ Data classes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Data classes ──────────────────────────────────────────────
 
 class _TrendChartPoint {
   const _TrendChartPoint({
