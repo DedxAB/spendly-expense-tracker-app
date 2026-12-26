@@ -2938,7 +2938,7 @@ class _TrendChart extends StatelessWidget {
               for (var i = 0; i < chartPoints.length; i++)
                 FlSpot(i.toDouble(), chartPoints[i].value),
             ],
-            isCurved: !daily,
+            isCurved: true,
             curveSmoothness: 0.28,
             preventCurveOverShooting: true,
             color: accent,
