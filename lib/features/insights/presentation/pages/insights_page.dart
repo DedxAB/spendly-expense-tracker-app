@@ -5,6 +5,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:spendly/features/transactions/presentation/providers/transactions_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/app/shell_navigation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -205,8 +207,6 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
     final budget = ref.read(monthlyBudgetProvider);
     final projected = ref.read(projectedExpenseProvider).valueOrNull ?? 0.0;
     final trend = ref.read(dailyTrendProvider).valueOrNull ?? const [];
-    final yearlyBars =
-        ref.read(yearlyIncomeVsExpenseProvider).valueOrNull ?? const [];
 
     final userProfile = ref.read(userProfileProvider).valueOrNull;
     final userName = userProfile != null && userProfile.name.trim().isNotEmpty
@@ -215,13 +215,19 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
 
     final service = InsightsExportService();
 
-    final lucideData = await rootBundle.load('assets/fonts/lucide/Lucide.ttf');
-    final lucideFont = pw.Font.ttf(lucideData);
-
-    final baseFontData = await rootBundle.load(
-      'assets/fonts/general_sans/GeneralSans-Regular.ttf',
+    final lucideFont = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/lucide/Lucide.ttf'),
     );
-    final baseFont = pw.Font.ttf(baseFontData);
+    final baseFont = pw.Font.ttf(
+      await rootBundle.load(
+        'assets/fonts/general_sans/GeneralSans-Regular.ttf',
+      ),
+    );
+    final boldFont = pw.Font.ttf(
+      await rootBundle.load(
+        'assets/fonts/general_sans/GeneralSans-Semibold.ttf',
+      ),
+    );
 
     final incomeVal = (incomeExpense['income'] ?? 0).toDouble();
     final expenseVal = (incomeExpense['expense'] ?? 0).toDouble();
@@ -243,22 +249,23 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
       budget: budget,
       projected: projected,
       trend: trend,
-      yearlyBars: yearlyBars,
       lucideFont: lucideFont,
       baseFont: baseFont,
+      boldFont: boldFont,
     );
 
     final tempDir = await getTemporaryDirectory();
     final fileName =
-        'Spendly_Report_${DateFormat('yyyy-MM').format(month)}.pdf';
+        '${AppConstants.appName}_Analytics_${DateFormat('yyyy-MM').format(month)}.pdf';
     final tempFile = File('${tempDir.path}/$fileName');
     await tempFile.writeAsBytes(pdfBytes);
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(tempFile.path, mimeType: 'application/pdf')],
-        subject: 'Spendly Report',
+        subject:
+            '${AppConstants.appName} Analytics Report \u2014 ${DateFormat('MMMM yyyy').format(month)}',
         text:
-            'Spendly Analytics Report - ${DateFormat('MMMM yyyy').format(month)}',
+            'Your ${AppConstants.appName} Analytics report for ${DateFormat('MMMM yyyy').format(month)}.',
       ),
     );
   } catch (e) {
@@ -268,7 +275,7 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
   }
 }
 
-// ── Shared chrome ─────────────────────────────────────────────
+// â”€â”€ Shared chrome â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _AnalyticsCard extends StatelessWidget {
   const _AnalyticsCard({required this.child});
@@ -353,7 +360,7 @@ class _CardSkeleton extends StatelessWidget {
   }
 }
 
-// ── Period bar ────────────────────────────────────────────────
+// â”€â”€ Period bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _PeriodBar extends ConsumerWidget {
   const _PeriodBar({required this.month, required this.isYearly});
@@ -571,7 +578,7 @@ class _ViewSegment extends StatelessWidget {
   }
 }
 
-// ── Overview hero ─────────────────────────────────────────────
+// â”€â”€ Overview hero â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _OverviewHero extends StatelessWidget {
   const _OverviewHero({
@@ -615,23 +622,6 @@ class _OverviewHero extends StatelessWidget {
         : (daysElapsed <= 0 ? 0.0 : expense / daysElapsed);
     final rateLabel = isYearly ? '/ mo' : '/ day';
 
-    final hasIncome = income > 0;
-    final available = income - expense - investment - goalTransfer;
-    final ratio = hasIncome ? (available / income) * 100 : 0.0;
-    final isOverspent = hasIncome && available < 0;
-    final savedColor = !hasIncome
-        ? AppHeroColors.inkSoft
-        : isOverspent
-        ? AppHeroColors.red
-        : ratio >= 20
-        ? AppHeroColors.green
-        : AppHeroColors.amber;
-    final savedText = !hasIncome
-        ? 'No income logged this period'
-        : isOverspent
-        ? 'Over income by ${Formatters.currencyCompact(available.abs())}'
-        : 'Available ${Formatters.currencyCompact(available)} · ${ratio.toStringAsFixed(0)}% of income';
-
     final hasBudget = budget > 0;
     final comparedExpense = isYearly && monthsElapsed > 0
         ? expense / monthsElapsed
@@ -647,8 +637,8 @@ class _OverviewHero extends StatelessWidget {
     final willExceed = hasBudget && projectedTotal > projectionBudget;
 
     final eyebrow = isYearly
-        ? 'OVERVIEW · ${month.year}'
-        : 'OVERVIEW · ${DateFormat('MMMM').format(month).toUpperCase()}';
+        ? 'OVERVIEW Â· ${month.year}'
+        : 'OVERVIEW Â· ${DateFormat('MMMM').format(month).toUpperCase()}';
 
     return AppEditorialHero(
       child: Column(
@@ -713,32 +703,6 @@ class _OverviewHero extends StatelessWidget {
                   style: TextStyle(
                     color: AppHeroColors.inkSoft,
                     fontSize: AppFontSizes.bodyPlus,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: savedColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: FormattedAmountText(
-                  savedText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: savedColor,
-                    fontSize: AppFontSizes.captionPlus,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -838,7 +802,7 @@ class _OverviewHero extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  isYearly ? 'Budget · avg / mo' : 'Budget',
+                  isYearly ? 'Budget Â· avg / mo' : 'Budget',
                   style: const TextStyle(
                     color: AppHeroColors.inkSoft,
                     fontSize: AppFontSizes.captionPlus,
@@ -1170,7 +1134,7 @@ class _OutflowCard extends StatelessWidget {
             percentText: pct(expenseValue),
             color: _red(context),
             tooltip:
-                'Expenses ${Formatters.currencyCompact(data.expense)} · '
+                'Expenses ${Formatters.currencyCompact(data.expense)} Â· '
                 '${pct(expenseValue)} $shareWord',
           ),
           _OutflowShareData(
@@ -1178,7 +1142,7 @@ class _OutflowCard extends StatelessWidget {
             percentText: pct(investmentValue),
             color: _blue(context),
             tooltip:
-                'Investments ${Formatters.currencyCompact(data.investment)} · '
+                'Investments ${Formatters.currencyCompact(data.investment)} Â· '
                 '${pct(investmentValue)} $shareWord',
           ),
           _OutflowShareData(
@@ -1189,7 +1153,7 @@ class _OutflowCard extends StatelessWidget {
             color: _purple(context),
             tooltip: goalNegative
                 ? 'Net goal withdrawals ${Formatters.currencyCompact(data.goalTransfer)}'
-                : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} · '
+                : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} Â· '
                       '${pct(goalValue)} $shareWord',
           ),
           if (hasIncome)
@@ -1206,7 +1170,7 @@ class _OutflowCard extends StatelessWidget {
                     percentText: pct(leftValue),
                     color: _softGreen(context),
                     tooltip:
-                        'Left unspent ${Formatters.currencyCompact(left)} · '
+                        'Left unspent ${Formatters.currencyCompact(left)} Â· '
                         '${pct(leftValue)} $shareWord',
                   ),
         ];
@@ -1215,7 +1179,7 @@ class _OutflowCard extends StatelessWidget {
             ? overIncome
                   ? 'Over income by ${Formatters.currencyCompact(overValue)}'
                   : left > 0
-                  ? '${Formatters.currencyCompact(left)} left from ${Formatters.currencyCompact(income)} income'
+                  ? 'Available ${Formatters.currencyCompact(left)} \u00b7 ${(left / income * 100).toStringAsFixed(0)}% of income'
                   : 'All income accounted for'
             : 'No income logged this period';
         final subtitleColor = !hasIncome
@@ -1272,7 +1236,7 @@ class _OutflowCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Row(
                 children: [
                   Container(
@@ -1311,11 +1275,11 @@ class _OutflowCard extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadii.pill),
                 child: SizedBox(
-                  height: 14,
+                  height: 12,
                   child: scale <= 0
                       ? ColoredBox(color: _track(context))
                       : Row(
@@ -1333,7 +1297,7 @@ class _OutflowCard extends StatelessWidget {
                         ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               Text(
                 hasIncome ? 'SHARE OF INCOME' : 'SHARE OF OUTFLOW',
                 style: TextStyle(
@@ -1343,7 +1307,7 @@ class _OutflowCard extends StatelessWidget {
                   letterSpacing: 1.15,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final tileWidth = (constraints.maxWidth - 8) / 2;
@@ -1438,7 +1402,7 @@ class _OutflowTrendCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const _OutflowTrendLegend(),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           trend.when(
             loading: () => const SizedBox(
               height: 180,
@@ -1476,65 +1440,13 @@ class _OutflowTrendCard extends StatelessWidget {
                 );
               }
 
-              final totalIncome = points.fold<double>(
-                0,
-                (sum, point) => sum + math.max(0.0, point.income),
-              );
-              final totalOutflow = points.fold<double>(
-                0,
-                (sum, point) => sum + math.max(0.0, point.outflow),
-              );
-              final overCount = points
-                  .where(
-                    (point) => point.income > 0 && point.outflow > point.income,
-                  )
-                  .length;
-              final periodLabel = isYearly ? 'month' : 'week';
-              final periodPlural = isYearly ? 'months' : 'weeks';
-
-              String summary;
-              Color summaryColor;
-              if (totalIncome <= 0) {
-                summary = 'No income logged for this period';
-                summaryColor = _amber(context);
-              } else {
-                final pct = (totalOutflow / totalIncome) * 100;
-                final pctText = pct.toStringAsFixed(pct >= 10 ? 0 : 1);
-                if (overCount > 0) {
-                  summary =
-                      '$pctText% of income used · $overCount ${overCount == 1 ? periodLabel : periodPlural} over income';
-                  summaryColor = _red(context);
-                } else {
-                  final left = totalIncome - totalOutflow;
-                  summary =
-                      '$pctText% of income used · ${Formatters.currencyCompact(left)} left';
-                  summaryColor = _green(context);
-                }
-              }
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FormattedAmountText(
-                    summary,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: summaryColor,
-                      fontSize: AppFontSizes.captionPlus,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 180,
-                    child: _OutflowBarChart(
-                      points: points,
-                      isYearly: isYearly,
-                      month: month,
-                    ),
-                  ),
-                ],
+              return SizedBox(
+                height: 180,
+                child: _OutflowBarChart(
+                  points: points,
+                  isYearly: isYearly,
+                  month: month,
+                ),
               );
             },
           ),
@@ -1618,6 +1530,12 @@ class _OutflowBarChart extends StatelessWidget {
         borderData: FlBorderData(show: false),
         barTouchData: BarTouchData(
           enabled: true,
+          handleBuiltInTouches: true,
+          allowTouchBarBackDraw: true,
+          touchExtraThreshold: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 200,
+          ),
           touchTooltipData: BarTouchTooltipData(
             getTooltipColor: (_) => _isDark(context)
                 ? const Color(0xFF1D1F22)
@@ -1628,7 +1546,8 @@ class _OutflowBarChart extends StatelessWidget {
               horizontal: 12,
               vertical: 10,
             ),
-            tooltipMargin: 12,
+            tooltipMargin: 8,
+            direction: TooltipDirection.top,
             maxContentWidth: 220,
             fitInsideHorizontally: true,
             fitInsideVertically: true,
@@ -2249,9 +2168,11 @@ class _DeltaChip extends StatelessWidget {
   }
 }
 
-// ── Rhythm (trend) ────────────────────────────────────────────
+// â”€â”€ Rhythm (trend) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-class _RhythmCard extends StatelessWidget {
+enum _TrendMode { daily, weekly }
+
+class _RhythmCard extends ConsumerStatefulWidget {
   const _RhythmCard({
     required this.trend,
     required this.isYearly,
@@ -2265,9 +2186,53 @@ class _RhythmCard extends StatelessWidget {
   final DateTime month;
 
   @override
+  ConsumerState<_RhythmCard> createState() => _RhythmCardState();
+}
+
+class _RhythmCardState extends ConsumerState<_RhythmCard> {
+  _TrendMode _mode = _TrendMode.weekly;
+  int? _selectedIndex;
+
+  void _setMode(_TrendMode mode) {
+    if (_mode == mode) return;
+    setState(() {
+      _mode = mode;
+      _selectedIndex = null;
+    });
+  }
+
+  DateTimeRange _rangeForPoint(_TrendChartPoint point) {
+    if (widget.isYearly) {
+      final d = point.date!;
+      return DateTimeRange(
+        start: DateTime(d.year, d.month, 1),
+        end: DateTime(d.year, d.month + 1, 0, 23, 59, 59),
+      );
+    }
+    if (_mode == _TrendMode.daily) {
+      final d = point.date!;
+      return DateTimeRange(
+        start: DateTime(d.year, d.month, d.day),
+        end: DateTime(d.year, d.month, d.day, 23, 59, 59),
+      );
+    }
+    return DateTimeRange(start: point.rangeStart!, end: point.rangeEnd!);
+  }
+
+  void _openTransactions(_TrendChartPoint point) {
+    final range = _rangeForPoint(point);
+    ref
+        .read(transactionFilterProvider.notifier)
+        .setCustomRange(range.start, range.end);
+    context.push('/transactions');
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final points = trend.valueOrNull ?? const <InsightPoint>[];
-    final chartPoints = _buildTrendChartPoints(points, isYearly);
+    final trend = widget.trend;
+    final isYearly = widget.isYearly;
+    final budget = widget.budget;
+    final month = widget.month;
 
     return _AnalyticsCard(
       child: Column(
@@ -2275,10 +2240,12 @@ class _RhythmCard extends StatelessWidget {
         children: [
           _CardHeading(
             eyebrow: 'RHYTHM',
-            title: isYearly ? 'Month by month' : 'Week by week',
-            trailing: chartPoints.length >= 2
-                ? _TrendPill(points: points, isYearly: isYearly)
-                : null,
+            title: isYearly
+                ? 'Month by month'
+                : (_mode == _TrendMode.daily ? 'Day by day' : 'Week by week'),
+            trailing: isYearly
+                ? null
+                : _GranularityToggle(mode: _mode, onChanged: _setMode),
           ),
           const SizedBox(height: 14),
           trend.when(
@@ -2305,7 +2272,13 @@ class _RhythmCard extends StatelessWidget {
               ),
             ),
             data: (data) {
-              final built = _buildTrendChartPoints(data, isYearly);
+              final daily = !isYearly && _mode == _TrendMode.daily;
+              final built = _buildTrendChartPoints(
+                data,
+                isYearly,
+                month: month,
+                daily: daily,
+              );
               if (built.isEmpty) {
                 return _EmptyState(
                   icon: AppIcons.analytics,
@@ -2313,18 +2286,54 @@ class _RhythmCard extends StatelessWidget {
                   title: 'No spending trend yet',
                   caption: isYearly
                       ? 'Log expenses to see how your months compare.'
-                      : 'Log expenses to see your weekly rhythm.',
+                      : 'Log expenses to see your spending rhythm.',
                 );
               }
+              int? activeIndex = _selectedIndex;
+              if (activeIndex != null &&
+                  (activeIndex < 0 || activeIndex >= built.length)) {
+                activeIndex = null;
+              }
+              if (activeIndex == null) {
+                for (var i = built.length - 1; i >= 0; i--) {
+                  if (built[i].value > 0) {
+                    activeIndex = i;
+                    break;
+                  }
+                }
+                activeIndex ??= built.length - 1;
+              }
+              final activePoint = built[activeIndex];
+              final peak = built.reduce((a, b) => a.value >= b.value ? a : b);
+              final activeCount = built.where((p) => p.value > 0).length;
+              final activeLabel = isYearly
+                  ? 'ACTIVE MONTHS'
+                  : (daily ? 'ACTIVE DAYS' : 'ACTIVE WEEKS');
+              final peakLabel = isYearly
+                  ? 'PEAK MONTH'
+                  : (daily ? 'PEAK DAY' : 'PEAK WEEK');
+
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _SelectedPointDetail(
+                    point: activePoint,
+                    previous: activeIndex > 0 ? built[activeIndex - 1] : null,
+                    onView: () => _openTransactions(activePoint),
+                    hint: _selectedIndex == null
+                        ? 'Tap or drag to explore'
+                        : 'Drag across chart',
+                  ),
+                  const SizedBox(height: 18),
                   SizedBox(
                     height: 190,
                     child: _TrendChart(
-                      points: data,
+                      chartPoints: built,
                       isYearly: isYearly,
+                      daily: daily,
                       budget: budget,
+                      selectedIndex: activeIndex,
+                      onSelected: (i) => setState(() => _selectedIndex = i),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -2334,8 +2343,8 @@ class _RhythmCard extends StatelessWidget {
                         child: _SnapshotTile(
                           icon: AppIcons.activity,
                           color: _purple(context),
-                          label: isYearly ? 'ACTIVE MONTHS' : 'ACTIVE WEEKS',
-                          value: built.length.toString(),
+                          label: activeLabel,
+                          value: activeCount.toString(),
                           caption: 'with spend',
                         ),
                       ),
@@ -2344,11 +2353,9 @@ class _RhythmCard extends StatelessWidget {
                         child: _SnapshotTile(
                           icon: AppIcons.flame,
                           color: _amber(context),
-                          label: isYearly ? 'PEAK MONTH' : 'PEAK WEEK',
+                          label: peakLabel,
                           valueWidget: AmountView(
-                            built
-                                .reduce((a, b) => a.value >= b.value ? a : b)
-                                .value,
+                            peak.value,
                             formatter: Formatters.currencyCompact,
                             style: TextStyle(
                               color: context.textPrimary,
@@ -2358,9 +2365,7 @@ class _RhythmCard extends StatelessWidget {
                             ),
                             maskColor: context.textPrimary,
                           ),
-                          caption: built
-                              .reduce((a, b) => a.value >= b.value ? a : b)
-                              .label,
+                          caption: peak.shortLabel,
                         ),
                       ),
                     ],
@@ -2375,45 +2380,284 @@ class _RhythmCard extends StatelessWidget {
   }
 }
 
-class _TrendPill extends StatelessWidget {
-  const _TrendPill({required this.points, required this.isYearly});
+class _GranularityToggle extends StatelessWidget {
+  const _GranularityToggle({required this.mode, required this.onChanged});
 
-  final List<InsightPoint> points;
-  final bool isYearly;
+  final _TrendMode mode;
+  final ValueChanged<_TrendMode> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final chartPoints = _buildTrendChartPoints(points, isYearly);
-    if (chartPoints.length < 2) return const SizedBox.shrink();
-    final first = chartPoints.first.value;
-    final last = chartPoints.last.value;
-    final diff = last - first;
-    if (diff.abs() < 0.01) return const SizedBox.shrink();
-    final up = diff > 0;
-    final pct = first > 0 ? (diff / first * 100).abs() : 100.0;
-    final color = up ? _red(context) : _green(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: context.surfaceAlt,
         borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        border: Border.all(color: context.border.withValues(alpha: 0.75)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            up ? AppIcons.trendingUp : AppIcons.trendingDown,
-            size: 11,
-            color: color,
+          _GranularityChip(
+            label: 'Weekly',
+            selected: mode == _TrendMode.weekly,
+            onTap: () => onChanged(_TrendMode.weekly),
           ),
-          const SizedBox(width: 3),
+          _GranularityChip(
+            label: 'Daily',
+            selected: mode == _TrendMode.daily,
+            onTap: () => onChanged(_TrendMode.daily),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GranularityChip extends StatelessWidget {
+  const _GranularityChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _purple(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.14) : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? color : context.textSecondary,
+            fontSize: AppFontSizes.caption,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectedPointDetail extends StatelessWidget {
+  const _SelectedPointDetail({
+    required this.point,
+    required this.onView,
+    this.previous,
+    this.hint,
+  });
+
+  final _TrendChartPoint point;
+  final _TrendChartPoint? previous;
+  final VoidCallback onView;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _purple(context);
+    final delta = _delta(context);
+    final avg = point.daysInPeriod > 1
+        ? point.value / point.daysInPeriod
+        : null;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: context.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppRadii.md),
+        border: Border.all(color: context.border.withValues(alpha: 0.75)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  point.title.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: AppFontSizes.overlinePlus,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.9,
+                  ),
+                ),
+              ),
+              if (hint != null)
+                Text(
+                  hint!,
+                  style: TextStyle(
+                    color: context.textSecondary.withValues(alpha: 0.75),
+                    fontSize: AppFontSizes.overline,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AmountView(
+                      point.value,
+                      formatter: Formatters.currencyCompact,
+                      style: TextStyle(
+                        color: context.textPrimary,
+                        fontSize: AppFontSizes.largeHeading,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                        height: 1.0,
+                      ),
+                      maskColor: context.textPrimary,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        if (delta != null)
+                          _MiniPill(
+                            label: delta.label,
+                            color: delta.color,
+                            icon: delta.icon,
+                          ),
+                        if (avg != null)
+                          _MiniPill(
+                            label: '${Formatters.currencyCompact(avg)}/day avg',
+                            color: context.textSecondary,
+                          ),
+                        if (point.periodLabel != 'Daily spend' &&
+                            point.periodLabel != 'Monthly spend')
+                          _MiniPill(
+                            label: point.periodLabel,
+                            color: context.textSecondary,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: onView,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'View',
+                        style: TextStyle(
+                          color: color,
+                          fontSize: AppFontSizes.caption,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(AppIcons.chevronRight, size: 13, color: color),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  _DeltaPill? _delta(BuildContext context) {
+    if (previous == null) return null;
+    final prev = previous!.value;
+    final curr = point.value;
+    if (prev <= 0 && curr <= 0) return null;
+    if (prev <= 0) {
+      return _DeltaPill(
+        label: 'New spend',
+        color: _amber(context),
+        icon: AppIcons.trendingUp,
+      );
+    }
+    final pct = ((curr - prev) / prev) * 100;
+    if (pct.abs() < 0.5) {
+      return _DeltaPill(
+        label: 'No change',
+        color: context.textSecondary,
+        icon: null,
+      );
+    }
+    final up = pct > 0;
+    return _DeltaPill(
+      label: '${up ? '+' : ''}${pct.toStringAsFixed(0)}% vs prev',
+      color: up ? _red(context) : _green(context),
+      icon: up ? AppIcons.trendingUp : AppIcons.trendingDown,
+    );
+  }
+}
+
+class _DeltaPill {
+  const _DeltaPill({
+    required this.label,
+    required this.color,
+    required this.icon,
+  });
+  final String label;
+  final Color color;
+  final IconData? icon;
+}
+
+class _MiniPill extends StatelessWidget {
+  const _MiniPill({required this.label, required this.color, this.icon});
+  final String label;
+  final Color color;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 10, color: color),
+            const SizedBox(width: 3),
+          ],
           Text(
-            '${up ? '+' : '-'}${pct.toStringAsFixed(0)}% vs start',
+            label,
             style: TextStyle(
               color: color,
               fontSize: AppFontSizes.overline,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -2515,31 +2759,35 @@ class _SnapshotTile extends StatelessWidget {
 
 class _TrendChart extends StatelessWidget {
   const _TrendChart({
-    required this.points,
+    required this.chartPoints,
     required this.isYearly,
-    this.budget = 0,
+    required this.daily,
+    required this.budget,
+    required this.selectedIndex,
+    required this.onSelected,
   });
 
-  final List<InsightPoint> points;
+  final List<_TrendChartPoint> chartPoints;
   final bool isYearly;
+  final bool daily;
   final double budget;
+  final int? selectedIndex;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    final chartPoints = _buildTrendChartPoints(points, isYearly);
-    if (chartPoints.isEmpty) {
-      return const SizedBox.shrink();
-    }
+    if (chartPoints.isEmpty) return const SizedBox.shrink();
 
     final maxY = chartPoints.map((e) => e.value).fold<double>(0, math.max);
-    final budgetPerPeriod = isYearly ? budget : (budget / 4);
+    final budgetPerPeriod = isYearly
+        ? 0.0
+        : (daily ? (budget / math.max(1, chartPoints.length)) : (budget / 4));
     final overallMax = [
       maxY,
       if (budgetPerPeriod > 0) budgetPerPeriod,
     ].fold<double>(0, math.max);
     final safeMaxY = overallMax <= 0 ? 1.0 : overallMax * 1.2;
     final accent = _purple(context);
-    final accentSoft = _blue(context);
 
     return LineChart(
       LineChartData(
@@ -2547,6 +2795,7 @@ class _TrendChart extends StatelessWidget {
         maxX: math.max(0, chartPoints.length - 1).toDouble(),
         minY: 0,
         maxY: safeMaxY,
+        clipData: const FlClipData.all(),
         gridData: FlGridData(
           show: true,
           horizontalInterval: safeMaxY / 4,
@@ -2564,7 +2813,7 @@ class _TrendChart extends StatelessWidget {
               HorizontalLine(
                 y: budgetPerPeriod,
                 color: _amber(context),
-                strokeWidth: 1.3,
+                strokeWidth: 1.1,
                 dashArray: const [5, 4],
                 label: HorizontalLineLabel(
                   show: true,
@@ -2581,37 +2830,36 @@ class _TrendChart extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           enabled: true,
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => _isDark(context)
-                ? const Color(0xFF1D1F22)
-                : const Color(0xFFFFFFFF),
-            tooltipBorderRadius: BorderRadius.circular(14),
-            tooltipBorder: BorderSide(color: context.border),
-            tooltipPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
-            tooltipMargin: 12,
-            maxContentWidth: 190,
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipItems: (touchedSpots) => touchedSpots.map((spot) {
-              final index = spot.x.round();
-              if (index < 0 || index >= chartPoints.length) return null;
-              return _tooltipItem(context, chartPoints, index);
-            }).toList(),
-          ),
+          handleBuiltInTouches: true,
+          touchSpotThreshold: 40,
+          touchCallback: (event, response) {
+            final spots = response?.lineBarSpots;
+            if (spots == null || spots.isEmpty) return;
+            final index = spots.first.x.round().clamp(
+              0,
+              chartPoints.length - 1,
+            );
+            if (event is FlTapDownEvent ||
+                event is FlTapUpEvent ||
+                event is FlPanStartEvent ||
+                event is FlPanUpdateEvent ||
+                event is FlLongPressStart ||
+                event is FlLongPressMoveUpdate) {
+              onSelected(index);
+            }
+          },
+          touchTooltipData: LineTouchTooltipData(getTooltipItems: (_) => []),
           getTouchedSpotIndicator: (barData, spotIndexes) {
-            return spotIndexes.map((index) {
+            return spotIndexes.map((_) {
               return TouchedSpotIndicatorData(
                 FlLine(
-                  color: context.border,
+                  color: context.textSecondary.withValues(alpha: 0.45),
                   strokeWidth: 1,
                   dashArray: const [4, 4],
                 ),
                 FlDotData(
                   show: true,
-                  getDotPainter: (spot, percent, barData, index) =>
+                  getDotPainter: (spot, percent, barData, i) =>
                       FlDotCirclePainter(
                         radius: 5,
                         color: context.surface,
@@ -2633,19 +2881,19 @@ class _TrendChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              reservedSize: 42,
               interval: safeMaxY / 4,
-              reservedSize: 44,
-              getTitlesWidget: (value, _) {
-                if (value <= 0) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(right: 6),
+              getTitlesWidget: (value, meta) {
+                if (value == 0) return const SizedBox.shrink();
+                return SideTitleWidget(
+                  meta: meta,
+                  space: 6,
                   child: Text(
                     _formatAxisAmount(value),
-                    textAlign: TextAlign.right,
                     style: TextStyle(
-                      fontSize: AppFontSizes.overline,
-                      fontWeight: FontWeight.w500,
                       color: context.textSecondary,
+                      fontSize: AppFontSizes.micro,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 );
@@ -2655,24 +2903,28 @@ class _TrendChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              reservedSize: 26,
               interval: 1,
-              reservedSize: 24,
-              getTitlesWidget: (value, _) {
-                final i = value.round();
-                if (i < 0 || i >= chartPoints.length || value != i) {
+              getTitlesWidget: (value, meta) {
+                final index = value.round();
+                if (index < 0 || index >= chartPoints.length) {
                   return const SizedBox.shrink();
                 }
-                if (chartPoints.length > 8 && i.isOdd) {
-                  return const SizedBox.shrink();
+                if (daily) {
+                  final day = chartPoints[index].date?.day ?? (index + 1);
+                  final last = chartPoints.last.date?.day ?? chartPoints.length;
+                  final show = day == 1 || day == last || day % 5 == 0;
+                  if (!show) return const SizedBox.shrink();
                 }
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                return SideTitleWidget(
+                  meta: meta,
+                  space: 8,
                   child: Text(
-                    chartPoints[i].label,
+                    chartPoints[index].label,
                     style: TextStyle(
-                      fontSize: AppFontSizes.overline,
-                      fontWeight: FontWeight.w500,
                       color: context.textSecondary,
+                      fontSize: AppFontSizes.micro,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 );
@@ -2686,22 +2938,37 @@ class _TrendChart extends StatelessWidget {
               for (var i = 0; i < chartPoints.length; i++)
                 FlSpot(i.toDouble(), chartPoints[i].value),
             ],
-            isCurved: true,
+            isCurved: !daily,
             curveSmoothness: 0.28,
             preventCurveOverShooting: true,
-            gradient: LinearGradient(colors: [accent, accentSoft]),
-            barWidth: 3,
+            color: accent,
+            barWidth: 2.6,
             isStrokeCapRound: true,
+            showingIndicators: [
+              if (selectedIndex != null &&
+                  selectedIndex! >= 0 &&
+                  selectedIndex! < chartPoints.length)
+                selectedIndex!,
+            ],
             dotData: FlDotData(
               show: true,
-              checkToShowDot: (spot, barData) => spot.y == maxY && maxY > 0,
-              getDotPainter: (spot, percent, barData, index) =>
-                  FlDotCirclePainter(
-                    radius: 4,
-                    color: accent,
-                    strokeWidth: 2,
-                    strokeColor: context.surface,
-                  ),
+              getDotPainter: (spot, percent, barData, index) {
+                final isSelected = index == selectedIndex;
+                if (daily && !isSelected) {
+                  return FlDotCirclePainter(
+                    radius: 0,
+                    color: Colors.transparent,
+                    strokeWidth: 0,
+                    strokeColor: Colors.transparent,
+                  );
+                }
+                return FlDotCirclePainter(
+                  radius: isSelected ? 4.5 : 3,
+                  color: context.surface,
+                  strokeWidth: 2,
+                  strokeColor: accent,
+                );
+              },
             ),
             belowBarData: BarAreaData(
               show: true,
@@ -2709,7 +2976,7 @@ class _TrendChart extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  accent.withValues(alpha: 0.22),
+                  accent.withValues(alpha: 0.20),
                   accent.withValues(alpha: 0.0),
                 ],
               ),
@@ -2717,106 +2984,19 @@ class _TrendChart extends StatelessWidget {
           ),
         ],
       ),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
     );
-  }
-
-  LineTooltipItem _tooltipItem(
-    BuildContext context,
-    List<_TrendChartPoint> chartPoints,
-    int index,
-  ) {
-    final point = chartPoints[index];
-    final average = point.daysInPeriod <= 0
-        ? 0.0
-        : point.value / point.daysInPeriod;
-    final comparison = _comparison(context, chartPoints, index);
-
-    return LineTooltipItem(
-      '${point.title}\n',
-      TextStyle(
-        color: context.textSecondary,
-        fontSize: AppFontSizes.caption,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.2,
-      ),
-      textAlign: TextAlign.left,
-      children: [
-        FormattedAmountText.span(
-          '${Formatters.currencyCompact(point.value)} spent\n',
-          style: TextStyle(
-            color: context.textPrimary,
-            fontSize: AppFontSizes.labelPlus,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        FormattedAmountText.span(
-          '${point.periodLabel} · ${Formatters.currencyCompact(average)}/day',
-          style: TextStyle(
-            color: context.textSecondary,
-            fontSize: AppFontSizes.overlinePlus,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        if (comparison != null)
-          TextSpan(
-            text: '\n${comparison.text}',
-            style: TextStyle(
-              color: comparison.color,
-              fontSize: AppFontSizes.overlinePlus,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-      ],
-    );
-  }
-
-  _TrendComparison? _comparison(
-    BuildContext context,
-    List<_TrendChartPoint> chartPoints,
-    int index,
-  ) {
-    if (index == 0) return null;
-
-    final current = chartPoints[index].value;
-    final previous = chartPoints[index - 1].value;
-    final previousLabel = isYearly ? 'previous month' : 'previous week';
-    if (previous <= 0 && current <= 0) {
-      return _TrendComparison(
-        text: 'same as $previousLabel',
-        color: context.textSecondary,
-      );
-    }
-    if (previous <= 0) {
-      return _TrendComparison(
-        text: 'from no spend in $previousLabel',
-        color: _red(context),
-      );
-    }
-
-    final chg = ((current - previous) / previous) * 100;
-    if (chg.abs() < 0.05) {
-      return _TrendComparison(
-        text: 'same as $previousLabel',
-        color: context.textSecondary,
-      );
-    }
-    final direction = chg > 0 ? '\u25B2' : '\u25BC';
-    return _TrendComparison(
-      text: '$direction ${chg.abs().toStringAsFixed(0)}% vs $previousLabel',
-      color: chg > 0 ? _red(context) : _green(context),
-    );
-  }
-
-  String _formatAxisAmount(double value) {
-    if (value <= 0) return '0';
-    if (value < 1000) {
-      return '${AppConstants.currencySymbol}${value.toStringAsFixed(0)}';
-    }
-    return '${AppConstants.currencySymbol}${(value / 1000).toStringAsFixed(1)}k';
   }
 }
 
-// ── Payment mix ───────────────────────────────────────────────
+String _formatAxisAmount(double value) {
+  if (value <= 0) return '0';
+  if (value < 1000) {
+    return '${AppConstants.currencySymbol}${value.toStringAsFixed(0)}';
+  }
+  return '${AppConstants.currencySymbol}${(value / 1000).toStringAsFixed(1)}k';
+}
 
 class _PaymentMixCard extends StatelessWidget {
   const _PaymentMixCard({required this.breakdown, required this.expense});
@@ -2945,7 +3125,7 @@ class _PayLegend extends StatelessWidget {
   }
 }
 
-// ── Signals ───────────────────────────────────────────────────
+// â”€â”€ Signals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _Signal {
   const _Signal({required this.icon, required this.color, required this.text});
@@ -2997,7 +3177,7 @@ List<_Signal> _buildSignals(
       _Signal(
         icon: AppIcons.sparkles,
         color: _purple(context),
-        text: 'First $periodWord of tracked spending — nice start.',
+        text: 'First $periodWord of tracked spending â€” nice start.',
       ),
     );
   }
@@ -3154,7 +3334,7 @@ class _SignalsCard extends StatelessWidget {
   }
 }
 
-// ── Export tile ───────────────────────────────────────────────
+// â”€â”€ Export tile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _ExportReportTile extends StatelessWidget {
   const _ExportReportTile({required this.onPressed});
@@ -3233,12 +3413,14 @@ class _ExportReportTile extends StatelessWidget {
   }
 }
 
-// ── Helpers ───────────────────────────────────────────────────
+// â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 List<_TrendChartPoint> _buildTrendChartPoints(
   List<InsightPoint> points,
-  bool isYearly,
-) {
+  bool isYearly, {
+  DateTime? month,
+  bool daily = false,
+}) {
   if (points.isEmpty) return const [];
 
   if (isYearly) {
@@ -3247,6 +3429,7 @@ List<_TrendChartPoint> _buildTrendChartPoints(
         if (point.value > 0)
           _TrendChartPoint(
             label: DateFormat('MMM').format(point.date),
+            shortLabel: DateFormat('MMM').format(point.date),
             title: DateFormat('MMMM yyyy').format(point.date),
             periodLabel: 'Monthly spend',
             daysInPeriod: DateTime(
@@ -3255,12 +3438,41 @@ List<_TrendChartPoint> _buildTrendChartPoints(
               0,
             ).day,
             value: point.value,
+            date: point.date,
           ),
     ];
   }
 
-  final month = points.first.date;
-  final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+  final monthDate = month ?? points.first.date;
+  final daysInMonth = DateTime(monthDate.year, monthDate.month + 1, 0).day;
+
+  if (daily) {
+    final totals = List<double>.filled(daysInMonth, 0);
+    for (final point in points) {
+      final day = point.date.day;
+      if (day >= 1 && day <= daysInMonth) {
+        totals[day - 1] += point.value;
+      }
+    }
+    return [
+      for (var i = 0; i < totals.length; i++)
+        () {
+          final date = DateTime(monthDate.year, monthDate.month, i + 1);
+          return _TrendChartPoint(
+            label: '${i + 1}',
+            shortLabel: DateFormat('d MMM').format(date),
+            title: DateFormat('EEE, d MMM yyyy').format(date),
+            periodLabel: 'Daily spend',
+            daysInPeriod: 1,
+            value: totals[i],
+            date: date,
+            rangeStart: DateTime(date.year, date.month, date.day),
+            rangeEnd: DateTime(date.year, date.month, date.day, 23, 59, 59),
+          );
+        }(),
+    ];
+  }
+
   final weekCount = ((daysInMonth - 1) ~/ 7) + 1;
   final totals = List<double>.filled(weekCount, 0);
 
@@ -3274,13 +3486,28 @@ List<_TrendChartPoint> _buildTrendChartPoints(
   return [
     for (var i = 0; i < totals.length; i++)
       if (totals[i] > 0)
-        _TrendChartPoint(
-          label: 'w${i + 1}',
-          title: 'Week ${i + 1}',
-          periodLabel: _weekRangeLabel(month, i),
-          daysInPeriod: _daysInWeekBucket(daysInMonth, i),
-          value: totals[i],
-        ),
+        () {
+          final startDay = (i * 7) + 1;
+          final endDay = math.min(startDay + 6, daysInMonth);
+          return _TrendChartPoint(
+            label: 'W${i + 1}',
+            shortLabel: 'W${i + 1}',
+            title: 'Week ${i + 1}',
+            periodLabel: _weekRangeLabel(monthDate, i),
+            daysInPeriod: _daysInWeekBucket(daysInMonth, i),
+            value: totals[i],
+            date: DateTime(monthDate.year, monthDate.month, startDay),
+            rangeStart: DateTime(monthDate.year, monthDate.month, startDay),
+            rangeEnd: DateTime(
+              monthDate.year,
+              monthDate.month,
+              endDay,
+              23,
+              59,
+              59,
+            ),
+          );
+        }(),
   ];
 }
 
@@ -3298,26 +3525,28 @@ int _daysInWeekBucket(int daysInMonth, int weekIndex) {
   return math.max(0, endDay - startDay + 1);
 }
 
-// ── Data classes ──────────────────────────────────────────────
+// â”€â”€ Data classes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _TrendChartPoint {
   const _TrendChartPoint({
     required this.label,
+    required this.shortLabel,
     required this.title,
     required this.periodLabel,
     required this.daysInPeriod,
     required this.value,
+    this.date,
+    this.rangeStart,
+    this.rangeEnd,
   });
 
   final String label;
+  final String shortLabel;
   final String title;
   final String periodLabel;
   final int daysInPeriod;
   final double value;
-}
-
-class _TrendComparison {
-  const _TrendComparison({required this.text, required this.color});
-  final String text;
-  final Color color;
+  final DateTime? date;
+  final DateTime? rangeStart;
+  final DateTime? rangeEnd;
 }

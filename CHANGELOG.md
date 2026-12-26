@@ -10,6 +10,12 @@
 - **Dialog/button consistency**: Dialog action buttons (Cancel/Confirm) and themed outlined/filled buttons now use consistent typography across the app.
 - **Dark-mode icon chrome**: Top icon buttons (back/settings/notifications) use a softer dark-mode glass shine.
 - **Category icon**: Settings Categories shortcut uses a clearer grid icon.
+- **Recurring card**: Removed the Active/Paused text label and softened the green toggle track for a calmer, less noisy card.
+- **Shared PDF report template**: Analytics reports and Lend/Borrow statements now use one reusable editorial PDF layout (`PdfReportTemplate`) with a Spendly masthead lockup, consistent header, equal-height KPI cards, bars, aligned tables, section rhythm, page numbers and footer, plus true Semibold headings, print-grade gain/loss contrast, PDF document metadata and pagination-safe tables that repeat headers on continuation chunks.
+- **PDF typography**: Exports use General Sans Regular/Semibold across headings, figures, tables and footers with larger minimum text sizes, clearer line spacing, darker semantic green/red text for readability, and breathing room around running headers and footers.
+- **Lend/Borrow statement**: Person statements redesigned with net/lent/borrowed/settlement summary cards, balance mix bar, open and closed entry tables, settlement-to-entry mapping, takeaways and a clean empty state; exported through "Share statement".
+- **Analytics report**: Added an in-app report preview with "Share PDF report" and rebuilt the PDF around outflow composition, category breakdown, spending rhythm, payment mix, budget check and takeaways.
+- **Analytics charts**: Rhythm chart now supports `Weekly | Daily` (month view) with a Groww-style scrub (drag/tap anywhere to select a point), a fixed selected-point header (amount + delta + day/week context) and `View` drill-down to filtered transactions. Outflow trend tooltip is positioned above bars and can be triggered by tapping anywhere in a bar column.
 
 ### Fixed
 

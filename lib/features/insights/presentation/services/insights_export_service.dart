@@ -3,12 +3,14 @@ import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:spendly/core/theme/app_design_tokens.dart';
+import 'package:spendly/core/constants/app_constants.dart';
+import 'package:spendly/core/pdf/pdf_report_template.dart';
 import 'package:spendly/core/utils/formatters.dart';
 import 'package:spendly/features/insights/domain/entities/expense_slice.dart';
-import 'package:spendly/features/insights/domain/entities/income_expense_bar.dart';
 import 'package:spendly/features/insights/domain/entities/insight_point.dart';
 
+/// Builds a clean, editorial PDF statement for an Analytics period using the
+/// shared [PdfReportTemplate].
 class InsightsExportService {
   Future<Uint8List> exportPdf({
     required DateTime month,
@@ -16,6 +18,8 @@ class InsightsExportService {
     String? userName,
     required double income,
     required double expense,
+    double investment = 0,
+    double goalTransfer = 0,
     double prevExpense = 0,
     required double? changePercent,
     required List<ExpenseSlice> distribution,
@@ -23,95 +27,166 @@ class InsightsExportService {
     required double budget,
     required double projected,
     required List<InsightPoint> trend,
-    required List<IncomeExpenseBar> yearlyBars,
     pw.Font? lucideFont,
     pw.Font? baseFont,
+    pw.Font? boldFont,
   }) async {
-    final pdf = pw.Document();
-
     final periodLabel = isYearly
         ? 'Year ${month.year}'
         : DateFormat('MMMM yyyy').format(month);
+    final pdf = pw.Document(
+      title: '${AppConstants.appName} Analytics Report \u2014 $periodLabel',
+      author: AppConstants.appName,
+      creator: AppConstants.appName,
+      producer: AppConstants.appName,
+      subject: 'Analytics report for $periodLabel',
+    );
+    final tpl = PdfReportTemplate(
+      baseFont: baseFont,
+      boldFont: boldFont,
+      lucideFont: lucideFont,
+    );
+    final outflow = expense + investment + goalTransfer;
+    final available = income - outflow;
+    final savingsRate = income <= 0
+        ? 0.0
+        : (available / income * 100).clamp(-100, 100).toDouble();
+    final expenseChange =
+        changePercent ??
+        (prevExpense > 0 ? (expense - prevExpense) / prevExpense * 100 : null);
 
-    pw.TextStyle style({
-      double? fontSize,
-      pw.FontWeight? fontWeight,
-      PdfColor? color,
-      pw.Font? font,
-    }) =>
-        pw.TextStyle(
-          fontSize: fontSize,
-          fontWeight: fontWeight,
-          color: color,
-          font: font ?? baseFont,
-        );
-
-    final titleStyle = style(
-      fontSize: AppFontSizes.largeHeading,
-      fontWeight: pw.FontWeight.bold,
-      color: PdfColors.black,
-    );
-    final subtitleStyle = style(
-      fontSize: AppFontSizes.bodyLarge,
-      color: PdfColors.grey600,
-    );
-    final sectionTitleStyle = style(
-      fontSize: AppFontSizes.title,
-      fontWeight: pw.FontWeight.bold,
-      color: PdfColors.black,
-    );
-    final bodyStyle = style(fontSize: AppFontSizes.small, color: PdfColors.black);
-    final valueStyle = style(
-      fontSize: AppFontSizes.bodyLarge,
-      fontWeight: pw.FontWeight.bold,
-      color: PdfColors.black,
-    );
-    final headerCellStyle = style(
-      fontSize: AppFontSizes.caption,
-      fontWeight: pw.FontWeight.bold,
-      color: PdfColors.white,
-    );
-    final cellStyle = style(fontSize: AppFontSizes.caption, color: PdfColors.black);
+    final body = tpl.text(size: 10);
+    final muted = tpl.text(size: 9.5, color: PdfReportTheme.muted);
+    final cellStyle = tpl.text(size: 9.5);
+    final valueStyle = tpl.text(size: 13, weight: pw.FontWeight.bold);
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(40),
+        margin: const pw.EdgeInsets.all(PdfReportTemplate.pageMargin),
+        header: (context) => context.pageNumber == 1
+            ? pw.SizedBox.shrink()
+            : tpl.runningHeader(periodLabel, kind: 'Analytics report'),
+        footer: (context) => tpl.pageFooter(context),
         build: (context) => [
-          _buildHeader(periodLabel, userName, titleStyle, subtitleStyle),
-          pw.SizedBox(height: 24),
-          _buildSummaryRow(income, expense, valueStyle, bodyStyle),
-          pw.SizedBox(height: 24),
-          _buildSectionTitle(
-            isYearly ? 'Monthly Burn Rate' : 'Daily Burn Rate',
-            sectionTitleStyle,
+          tpl.header(
+            eyebrow: 'Analytics report',
+            title: periodLabel,
+            subtitle: userName != null && userName.trim().isNotEmpty
+                ? 'Prepared for ${userName.trim()}'
+                : 'Personal finance summary',
           ),
-          pw.SizedBox(height: 8),
-          _buildBurnRateSection(expense, projected, month, isYearly, valueStyle, bodyStyle),
-          pw.SizedBox(height: 24),
-          _buildSectionTitle('Category Breakdown', sectionTitleStyle),
-          pw.SizedBox(height: 8),
-          _buildCategoryTable(distribution, bodyStyle, headerCellStyle, cellStyle, valueStyle, lucideFont),
-          pw.SizedBox(height: 24),
-          _buildSectionTitle('Spending Trend', sectionTitleStyle),
-          pw.SizedBox(height: 8),
-          _buildTrendSnapshot(trend, isYearly, bodyStyle, valueStyle),
-          if (paymentMode.isNotEmpty && paymentMode.values.any((v) => v > 0)) ...[
-            pw.SizedBox(height: 24),
-            _buildSectionTitle('Payment Method', sectionTitleStyle),
-            pw.SizedBox(height: 8),
-            _buildPaymentModeTable(paymentMode, bodyStyle, headerCellStyle, cellStyle),
+          pw.SizedBox(height: 16),
+          tpl.metricCards([
+            PdfMetric(label: 'Income', value: Formatters.rawCurrency(income)),
+            PdfMetric(
+              label: 'Total outflow',
+              value: Formatters.rawCurrency(outflow),
+            ),
+            PdfMetric(
+              label: 'Available to spend',
+              value: Formatters.rawCurrency(available),
+              color: available < 0 ? PdfReportTheme.red : PdfReportTheme.green,
+              caption: income > 0
+                  ? '${savingsRate.toStringAsFixed(0)}% of income'
+                  : null,
+            ),
+            PdfMetric(
+              label: isYearly ? 'Vs last year' : 'Vs last month',
+              value: expenseChange == null
+                  ? '\u2014'
+                  : '${expenseChange >= 0 ? '+' : ''}${expenseChange.toStringAsFixed(1)}%',
+              color: expenseChange == null
+                  ? PdfReportTheme.muted
+                  : expenseChange > 0
+                  ? PdfReportTheme.red
+                  : PdfReportTheme.green,
+              caption: expenseChange == null
+                  ? 'No prior data'
+                  : expenseChange >= 0
+                  ? 'Expenses higher'
+                  : 'Expenses lower',
+            ),
+          ]),
+          pw.SizedBox(height: PdfReportTemplate.sectionGap),
+          tpl.section(
+            eyebrow: 'Outflow composition',
+            title: 'Where your money went',
+            child: _buildOutflowSection(
+              tpl: tpl,
+              income: income,
+              expense: expense,
+              investment: investment,
+              goalTransfer: goalTransfer,
+              outflow: outflow,
+              body: body,
+              muted: muted,
+            ),
+          ),
+          pw.SizedBox(height: PdfReportTemplate.sectionGap),
+          _buildCategoryTable(
+            tpl: tpl,
+            distribution: distribution,
+            body: body,
+            cellStyle: cellStyle,
+          ),
+          pw.SizedBox(height: PdfReportTemplate.sectionGap),
+          tpl.section(
+            eyebrow: 'Spending rhythm',
+            title: isYearly ? 'Monthly pace' : 'Weekly pace',
+            child: _buildRhythmSection(
+              tpl: tpl,
+              trend: trend,
+              isYearly: isYearly,
+              body: body,
+              muted: muted,
+              valueStyle: valueStyle,
+            ),
+          ),
+          if (paymentMode.isNotEmpty &&
+              paymentMode.values.any((v) => v > 0)) ...[
+            pw.SizedBox(height: PdfReportTemplate.sectionGap),
+            tpl.section(
+              eyebrow: 'Payment mix',
+              title: 'How you paid',
+              child: _buildPaymentMix(
+                tpl: tpl,
+                paymentMode: paymentMode,
+                body: body,
+              ),
+            ),
           ],
           if (budget > 0) ...[
-            pw.SizedBox(height: 24),
-            _buildSectionTitle('Budget Overview', sectionTitleStyle),
-            pw.SizedBox(height: 8),
-            _buildBudgetSection(expense, budget, projected, bodyStyle, valueStyle),
+            pw.SizedBox(height: PdfReportTemplate.sectionGap),
+            tpl.section(
+              eyebrow: 'Budget',
+              title: 'Monthly limit check',
+              child: _buildBudgetSection(
+                tpl: tpl,
+                expense: expense,
+                budget: budget,
+                projected: projected,
+                body: body,
+              ),
+            ),
           ],
-          pw.SizedBox(height: 24),
-          _buildSummaryText(income, expense, prevExpense, changePercent, budget, projected, bodyStyle),
-          pw.SizedBox(height: 32),
-          _buildFooter(bodyStyle),
+          pw.SizedBox(height: PdfReportTemplate.sectionGap),
+          tpl.section(
+            eyebrow: 'Takeaways',
+            title: 'The short version',
+            child: tpl.bulletList(
+              _buildTakeaways(
+                income: income,
+                expense: expense,
+                outflow: outflow,
+                available: available,
+                prevExpense: prevExpense,
+                changePercent: changePercent,
+                budget: budget,
+                distribution: distribution,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -119,232 +194,474 @@ class InsightsExportService {
     return pdf.save();
   }
 
-  pw.Widget _buildHeader(
-    String periodLabel,
-    String? userName,
-    pw.TextStyle titleStyle,
-    pw.TextStyle subtitleStyle,
-  ) {
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: pw.CrossAxisAlignment.end,
+  pw.Widget _buildOutflowSection({
+    required PdfReportTemplate tpl,
+    required double income,
+    required double expense,
+    required double investment,
+    required double goalTransfer,
+    required double outflow,
+    required pw.TextStyle body,
+    required pw.TextStyle muted,
+  }) {
+    if (outflow <= 0) {
+      return tpl.card(
+        pw.Text('No outflow recorded for this period.', style: muted),
+        expand: true,
+      );
+    }
+
+    final parts = <Map<String, dynamic>>[
+      {'label': 'Expenses', 'value': expense, 'color': PdfReportTheme.purple},
+      {
+        'label': 'Investments',
+        'value': investment,
+        'color': PdfReportTheme.blue,
+      },
+      {
+        'label': 'Goal contributions',
+        'value': goalTransfer,
+        'color': PdfReportTheme.gold,
+      },
+    ];
+
+    return tpl.card(
+      pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          tpl.stackedBar([
+            for (final part in parts)
+              PdfBarSegment(
+                weight: part['value'] as double,
+                color: part['color'] as PdfColor,
+              ),
+          ]),
+          pw.SizedBox(height: 12),
+          ...parts.map((part) {
+            final value = part['value'] as double;
+            final shareOfOutflow = (value / outflow * 100);
+            final shareOfIncome = income > 0 ? (value / income * 100) : null;
+            return pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 7),
+              child: pw.Row(
+                children: [
+                  pw.Container(
+                    width: 7,
+                    height: 7,
+                    decoration: pw.BoxDecoration(
+                      color: part['color'] as PdfColor,
+                      shape: pw.BoxShape.circle,
+                    ),
+                  ),
+                  pw.SizedBox(width: 8),
+                  pw.Expanded(
+                    child: pw.Text(part['label'] as String, style: body),
+                  ),
+                  pw.SizedBox(width: 10),
+                  pw.SizedBox(
+                    width: 82,
+                    child: pw.Text(
+                      Formatters.rawCurrency(value),
+                      style: body.copyWith(fontWeight: pw.FontWeight.bold),
+                      textAlign: pw.TextAlign.right,
+                    ),
+                  ),
+                  pw.SizedBox(width: 10),
+                  pw.SizedBox(
+                    width: 104,
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      children: [
+                        pw.Text(
+                          '${shareOfOutflow.toStringAsFixed(0)}% of outflow',
+                          style: muted.copyWith(fontSize: 8.5),
+                          textAlign: pw.TextAlign.right,
+                        ),
+                        if (shareOfIncome != null)
+                          pw.Text(
+                            '${shareOfIncome.toStringAsFixed(0)}% of income',
+                            style: muted.copyWith(fontSize: 8.2),
+                            textAlign: pw.TextAlign.right,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          pw.Divider(color: PdfReportTheme.line, height: 1),
+          pw.SizedBox(height: 6),
+          tpl.keyValueRow(
+            'Total outflow',
+            '${Formatters.rawCurrency(outflow)}${income > 0 ? '  (${(outflow / income * 100).toStringAsFixed(0)}% of income)' : ''}',
+            valueColor: PdfReportTheme.ink,
+          ),
+        ],
+      ),
+    );
+  }
+
+  pw.Widget _buildCategoryTable({
+    required PdfReportTemplate tpl,
+    required List<ExpenseSlice> distribution,
+    required pw.TextStyle body,
+    required pw.TextStyle cellStyle,
+  }) {
+    final sorted = [...distribution]
+      ..sort((a, b) => b.total.compareTo(a.total));
+    final total = sorted.fold<double>(0, (s, e) => s + e.total);
+    if (sorted.isEmpty) {
+      return tpl.section(
+        eyebrow: 'Category breakdown',
+        title: 'Top spending categories',
+        child: tpl.card(
+          pw.Text('No category spending recorded.', style: body),
+          expand: true,
+        ),
+      );
+    }
+
+    final rows = [
+      for (final slice in sorted)
+        pw.TableRow(
           children: [
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
+            pw.Padding(
+              padding: const pw.EdgeInsets.fromLTRB(8, 7, 8, 5),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  _categoryCell(slice, cellStyle, tpl.iconFont),
+                  pw.SizedBox(height: 4),
+                  pw.Container(
+                    height: 2.5,
+                    width: (total <= 0 ? 0 : (slice.total / total) * 180),
+                    decoration: pw.BoxDecoration(
+                      color: _parsePdfColor(slice.color),
+                      borderRadius: const pw.BorderRadius.all(
+                        pw.Radius.circular(2),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            tpl.tableCell(
+              Formatters.rawCurrency(slice.total),
+              cellStyle.copyWith(fontWeight: pw.FontWeight.bold),
+              pw.TextAlign.right,
+            ),
+            tpl.tableCell(
+              total <= 0
+                  ? '0.0%'
+                  : '${(slice.total / total * 100).toStringAsFixed(1)}%',
+              cellStyle.copyWith(color: PdfReportTheme.muted),
+              pw.TextAlign.right,
+            ),
+          ],
+        ),
+    ];
+
+    return tpl.tableSection(
+      eyebrow: 'Category breakdown',
+      title: 'Top spending categories',
+      headers: const ['Category', 'Amount', 'Share'],
+      columnFlex: const {0: 4.6, 1: 2.1, 2: 1.2},
+      rows: rows,
+      rowsPerChunk: 10,
+      firstRowsPerChunk: 5,
+      footerCells: [
+        tpl.tableCell(
+          'Total expenses',
+          body.copyWith(fontWeight: pw.FontWeight.bold),
+          pw.TextAlign.left,
+        ),
+        tpl.tableCell(
+          Formatters.rawCurrency(total),
+          body.copyWith(fontWeight: pw.FontWeight.bold),
+          pw.TextAlign.right,
+        ),
+        tpl.tableCell(
+          '100%',
+          body.copyWith(fontWeight: pw.FontWeight.bold),
+          pw.TextAlign.right,
+        ),
+      ],
+    );
+  }
+
+  pw.Widget _buildRhythmSection({
+    required PdfReportTemplate tpl,
+    required List<InsightPoint> trend,
+    required bool isYearly,
+    required pw.TextStyle body,
+    required pw.TextStyle muted,
+    required pw.TextStyle valueStyle,
+  }) {
+    final buckets = _aggregateTrend(trend, isYearly);
+    if (buckets.isEmpty) {
+      return pw.Text(
+        'No spending trend available for this period.',
+        style: muted,
+      );
+    }
+
+    final max = buckets.fold<double>(0, (m, b) => b.value > m ? b.value : m);
+    final peak = buckets.fold<_AggregatedPoint>(
+      buckets.first,
+      (a, b) => a.value >= b.value ? a : b,
+    );
+
+    return tpl.card(
+      pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Row(
+            children: [
+              pw.Text(
+                'Peak ${isYearly ? 'month' : 'week'}: ${peak.label}',
+                style: body.copyWith(fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Spacer(),
+              pw.Text(
+                Formatters.rawCurrency(peak.value),
+                style: valueStyle.copyWith(color: PdfReportTheme.purple),
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 12),
+          pw.SizedBox(
+            height: 92,
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
               children: [
-                pw.Text('Spendly', style: titleStyle.copyWith(fontSize: AppFontSizes.largeDisplay)),
-                if (userName != null) ...[
-                  pw.SizedBox(height: 2),
-                  pw.Text(userName, style: subtitleStyle.copyWith(fontSize: AppFontSizes.label)),
+                for (final bucket in buckets) ...[
+                  pw.Expanded(
+                    child: pw.Padding(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 2),
+                      child: pw.Column(
+                        mainAxisAlignment: pw.MainAxisAlignment.end,
+                        children: [
+                          pw.Container(
+                            height: max <= 0
+                                ? 4.0
+                                : (bucket.value / max * 64).clamp(4.0, 64.0),
+                            decoration: pw.BoxDecoration(
+                              color: bucket == peak
+                                  ? PdfReportTheme.purple
+                                  : PdfReportTheme.line,
+                              borderRadius: const pw.BorderRadius.vertical(
+                                top: pw.Radius.circular(3),
+                              ),
+                            ),
+                          ),
+                          pw.SizedBox(height: 5),
+                          pw.Text(
+                            bucket.label,
+                            style: muted.copyWith(fontSize: 8.2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ],
             ),
-            pw.Text(
-              'Analytics Report',
-              style: subtitleStyle.copyWith(fontSize: AppFontSizes.title, color: PdfColors.grey700),
-            ),
-          ],
-        ),
-        pw.Divider(thickness: 2, color: PdfColors.black),
-        pw.SizedBox(height: 12),
-        pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [
-            pw.Text('Period: $periodLabel', style: subtitleStyle),
-            pw.Text(
-              'Generated: ${DateFormat('dd MMM yyyy').format(DateTime.now())}',
-              style: subtitleStyle,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _buildSummaryRow(
-    double income,
-    double expense,
-    pw.TextStyle valueStyle,
-    pw.TextStyle bodyStyle,
-  ) {
-    final savingsRate =
-        income <= 0 ? 0.0 : ((income - expense) / income * 100).clamp(0, 100);
-    return pw.Row(
-      mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
-      children: [
-        _summaryCard('Income', Formatters.rawCurrency(income), valueStyle, bodyStyle),
-        _summaryCard('Expense', Formatters.rawCurrency(expense), valueStyle, bodyStyle),
-        _summaryCard(
-          'Saved',
-          '${savingsRate.toStringAsFixed(0)}%',
-          valueStyle.copyWith(
-            color: savingsRate >= 20
-                ? PdfColors.green700
-                : savingsRate > 0
-                    ? PdfColors.orange700
-                    : PdfColors.red700,
           ),
-          bodyStyle,
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _summaryCard(
-    String label,
-    String value,
-    pw.TextStyle valueStyle,
-    pw.TextStyle bodyStyle,
-  ) {
-    return pw.Container(
-      padding: const pw.EdgeInsets.all(12),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
-      ),
-      child: pw.Column(
-        children: [
-          pw.Text(label.toUpperCase(), style: bodyStyle.copyWith(fontSize: AppFontSizes.caption, color: PdfColors.grey600)),
-          pw.SizedBox(height: 6),
-          pw.Text(value, style: valueStyle),
         ],
       ),
     );
   }
 
-  pw.Widget _buildSummaryText(
-    double income,
-    double expense,
-    double prevExpense,
-    double? changePercent,
-    double budget,
-    double projected,
-    pw.TextStyle bodyStyle,
-  ) {
-    final parts = <String>[];
+  pw.Widget _buildPaymentMix({
+    required PdfReportTemplate tpl,
+    required Map<String, double> paymentMode,
+    required pw.TextStyle body,
+  }) {
+    final items = <Map<String, dynamic>>[
+      {
+        'label': 'UPI',
+        'pct': paymentMode['upi'] ?? 0,
+        'color': PdfReportTheme.purple,
+      },
+      {
+        'label': 'Card',
+        'pct': paymentMode['card'] ?? 0,
+        'color': PdfReportTheme.blue,
+      },
+      {
+        'label': 'Cash',
+        'pct': paymentMode['cash'] ?? 0,
+        'color': PdfReportTheme.green,
+      },
+    ].where((e) => (e['pct'] as double) > 0).toList();
+    if (items.isEmpty) return pw.SizedBox.shrink();
 
-    if (expense > 0) {
-      final change = changePercent ?? (prevExpense > 0
-          ? ((expense - prevExpense) / prevExpense * 100)
-          : null);
-      if (change != null) {
-        final dir = change >= 0 ? 'increased' : 'decreased';
-        parts.add(
-          'Spending $dir by ${change.abs().toStringAsFixed(1)}% '
-          'compared to the previous period.',
-        );
-      }
-    }
-
-    if (income > 0) {
-      final savingsRate = ((income - expense) / income * 100).clamp(0, 100);
-      if (savingsRate > 0) {
-        final adj = savingsRate >= 20
-            ? 'strong'
-            : savingsRate >= 10
-                ? 'moderate'
-                : 'modest';
-        parts.add(
-          'You saved $adj ${savingsRate.toStringAsFixed(0)}% of your income.',
-        );
-      } else if (expense > income) {
-        parts.add('Expenses exceeded income this period.');
-      }
-    }
-
-    if (budget > 0 && expense > 0) {
-      final pct = (expense / budget * 100).clamp(0, 100);
-      final remaining = budget - expense;
-      if (remaining > 0) {
-        parts.add(
-          'You have used ${pct.toStringAsFixed(0)}% of your budget '
-          '(${Formatters.rawCurrency(remaining)} remaining).',
-        );
-      } else {
-        parts.add(
-          'You exceeded your budget by '
-          '${Formatters.rawCurrency(remaining.abs())}.',
-        );
-      }
-    }
-
-    if (expense <= 0) {
-      parts.add('No spending recorded for this period.');
-    }
-
-    if (parts.isEmpty) return pw.SizedBox.shrink();
-
-    return pw.Container(
-      padding: const pw.EdgeInsets.all(14),
-      decoration: pw.BoxDecoration(
-        color: PdfColors.grey100,
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
-      ),
-      child: pw.Column(
+    return tpl.card(
+      pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('Summary', style: bodyStyle.copyWith(
-            fontWeight: pw.FontWeight.bold,
-            fontSize: AppFontSizes.body,
-          )),
-          pw.SizedBox(height: 6),
-          ...parts.map((p) => pw.Padding(
-            padding: const pw.EdgeInsets.only(bottom: 4),
-            child: pw.Text('\u2022 $p', style: bodyStyle),
-          )),
+          tpl.stackedBar([
+            for (final item in items)
+              PdfBarSegment(
+                weight: item['pct'] as double,
+                color: item['color'] as PdfColor,
+              ),
+          ]),
+          pw.SizedBox(height: 10),
+          pw.Row(
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                pw.Expanded(
+                  child: pw.Row(
+                    children: [
+                      pw.Container(
+                        width: 7,
+                        height: 7,
+                        decoration: pw.BoxDecoration(
+                          color: items[i]['color'] as PdfColor,
+                          shape: pw.BoxShape.circle,
+                        ),
+                      ),
+                      pw.SizedBox(width: 6),
+                      pw.Text(
+                        '${items[i]['label']}  ${(items[i]['pct'] as double).toStringAsFixed(0)}%',
+                        style: body.copyWith(fontSize: 9.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );
   }
 
-  pw.Widget _buildBurnRateSection(
-    double expense,
-    double projected,
-    DateTime month,
-    bool isYearly,
-    pw.TextStyle valueStyle,
-    pw.TextStyle bodyStyle,
-  ) {
-    final now = DateTime.now();
-    final isCurrentYear = month.year == now.year;
-    final isCurrentMonth = isCurrentYear && month.month == now.month;
+  pw.Widget _buildBudgetSection({
+    required PdfReportTemplate tpl,
+    required double expense,
+    required double budget,
+    required double projected,
+    required pw.TextStyle body,
+  }) {
+    final pct = budget <= 0 ? 0.0 : (expense / budget * 100);
+    final remaining = budget - expense;
+    final isOver = remaining < 0;
+    final barColor = isOver
+        ? PdfReportTheme.red
+        : pct >= 80
+        ? PdfReportTheme.gold
+        : PdfReportTheme.green;
 
-    String avgLabel;
-    double avgValue;
-    String title;
-    String projectedLabel;
-    double displayProjected;
+    return tpl.card(
+      pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          tpl.keyValueRow(
+            'Monthly budget',
+            Formatters.rawCurrency(budget),
+            valueColor: PdfReportTheme.ink,
+          ),
+          pw.SizedBox(height: 10),
+          tpl.stackedBar([
+            PdfBarSegment(weight: pct.clamp(0, 100), color: barColor),
+            PdfBarSegment(
+              weight: (100 - pct.clamp(0, 100)).clamp(0, 100).toDouble(),
+              color: PdfReportTheme.line,
+            ),
+          ], height: 8),
+          pw.SizedBox(height: 9),
+          pw.Row(
+            children: [
+              pw.Text(
+                'Used ${pct.toStringAsFixed(0)}%',
+                style: body.copyWith(fontWeight: pw.FontWeight.bold),
+              ),
+              pw.SizedBox(width: 12),
+              pw.Text(
+                isOver
+                    ? 'Over by ${Formatters.rawCurrency(remaining.abs())}'
+                    : '${Formatters.rawCurrency(remaining)} left',
+                style: body.copyWith(
+                  color: isOver ? PdfReportTheme.red : PdfReportTheme.green,
+                  fontWeight: pw.FontWeight.bold,
+                ),
+              ),
+              if (projected > 0) ...[
+                pw.Spacer(),
+                pw.Text(
+                  'Projected ${Formatters.rawCurrency(projected)}',
+                  style: tpl.text(size: 9.5, color: PdfReportTheme.muted),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-    if (isYearly) {
-      final monthsElapsed = isCurrentYear ? now.month : 12;
-      avgValue = monthsElapsed <= 0 ? 0.0 : expense / monthsElapsed;
-      avgLabel = 'Avg / Month';
-      title = 'Total Year';
-      displayProjected = monthsElapsed <= 0 ? 0.0 : (expense / monthsElapsed) * 12;
-      projectedLabel = 'Projected EoY';
-    } else {
-      final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-      final daysElapsed = isCurrentMonth ? now.day : daysInMonth;
-      avgValue = daysElapsed <= 0 ? 0.0 : expense / daysElapsed;
-      avgLabel = 'Avg / Day';
-      title = 'Total Month';
-      displayProjected = projected;
-      projectedLabel = 'Projected';
+  List<String> _buildTakeaways({
+    required double income,
+    required double expense,
+    required double outflow,
+    required double available,
+    required double prevExpense,
+    required double? changePercent,
+    required double budget,
+    required List<ExpenseSlice> distribution,
+  }) {
+    final points = <String>[];
+
+    if (income > 0) {
+      final pct = (outflow / income * 100).toStringAsFixed(0);
+      points.add(
+        available >= 0
+            ? 'Outflows used $pct% of income, leaving ${Formatters.rawCurrency(available)}.'
+            : 'Outflows used $pct% of income and exceeded it by ${Formatters.rawCurrency(available.abs())}.',
+      );
+    } else if (outflow > 0) {
+      points.add('Total outflow was ${Formatters.rawCurrency(outflow)}.');
     }
 
-    return pw.Row(
-      mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
-      children: [
-        _summaryCard(title, Formatters.rawCurrency(expense), valueStyle, bodyStyle),
-        _summaryCard(avgLabel, Formatters.rawCurrency(avgValue), valueStyle, bodyStyle),
-        if (displayProjected > 0)
-          _summaryCard(projectedLabel, Formatters.rawCurrency(displayProjected), valueStyle, bodyStyle),
-      ],
-    );
+    final change =
+        changePercent ??
+        (prevExpense > 0
+            ? ((expense - prevExpense) / prevExpense * 100)
+            : null);
+    if (change != null && expense > 0) {
+      points.add(
+        'Expenses ${change >= 0 ? 'rose' : 'fell'} ${change.abs().toStringAsFixed(1)}% versus the previous period.',
+      );
+    }
+
+    if (distribution.isNotEmpty) {
+      final sorted = [...distribution]
+        ..sort((a, b) => b.total.compareTo(a.total));
+      final top = sorted.first;
+      final share = expense > 0
+          ? (top.total / expense * 100).toStringAsFixed(0)
+          : '0';
+      points.add(
+        '${top.category} was your largest expense category at ${Formatters.rawCurrency(top.total)} ($share% of expenses).',
+      );
+    }
+
+    if (budget > 0) {
+      final pct = (expense / budget * 100).toStringAsFixed(0);
+      points.add(
+        expense <= budget
+            ? 'You used $pct% of your monthly budget.'
+            : 'You went ${Formatters.rawCurrency(expense - budget)} over your monthly budget ($pct% used).',
+      );
+    }
+
+    if (points.isEmpty) {
+      points.add('No activity recorded for this period.');
+    }
+    return points;
   }
 
   List<_AggregatedPoint> _aggregateTrend(
@@ -379,135 +696,8 @@ class InsightsExportService {
     return [
       for (var i = 0; i < totals.length; i++)
         if (totals[i] > 0)
-          _AggregatedPoint(
-            label: 'w${i + 1}',
-            value: totals[i],
-          ),
+          _AggregatedPoint(label: 'W${i + 1}', value: totals[i]),
     ];
-  }
-
-  pw.Widget _buildTrendSnapshot(
-    List<InsightPoint> trend,
-    bool isYearly,
-    pw.TextStyle bodyStyle,
-    pw.TextStyle valueStyle,
-  ) {
-    final aggregated = _aggregateTrend(trend, isYearly);
-    if (aggregated.isEmpty) {
-      return pw.Text('No trend data available.', style: bodyStyle);
-    }
-
-    final activeBuckets = aggregated.length;
-    final peak = aggregated.fold<_AggregatedPoint>(
-      aggregated.first,
-      (a, b) => a.value >= b.value ? a : b,
-    );
-    return pw.Row(
-      mainAxisAlignment: pw.MainAxisAlignment.spaceEvenly,
-      children: [
-        _snapshotTile(
-          isYearly ? 'Active Months' : 'Active Weeks',
-          activeBuckets.toString(),
-          bodyStyle,
-          valueStyle,
-        ),
-        _snapshotTile(
-          'Peak ${isYearly ? 'Month' : 'Week'}',
-          Formatters.rawCurrency(peak.value),
-          bodyStyle,
-          valueStyle,
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _snapshotTile(
-    String label,
-    String value,
-    pw.TextStyle bodyStyle,
-    pw.TextStyle valueStyle,
-  ) {
-    return pw.Container(
-      padding: const pw.EdgeInsets.all(10),
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: PdfColors.grey300),
-        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
-      ),
-      child: pw.Column(
-        children: [
-          pw.Text(label.toUpperCase(), style: bodyStyle.copyWith(fontSize: AppFontSizes.caption, color: PdfColors.grey600)),
-          pw.SizedBox(height: 4),
-          pw.Text(value, style: valueStyle),
-        ],
-      ),
-    );
-  }
-
-  pw.Widget _buildCategoryTable(
-    List<ExpenseSlice> distribution,
-    pw.TextStyle bodyStyle,
-    pw.TextStyle headerCellStyle,
-    pw.TextStyle cellStyle,
-    pw.TextStyle valueStyle,
-    pw.Font? lucideFont,
-  ) {
-    final sorted = [...distribution]..sort((a, b) => b.total.compareTo(a.total));
-    final total = sorted.fold<double>(0, (s, e) => s + e.total);
-
-    return pw.Table(
-      border: pw.TableBorder.all(color: PdfColors.grey300),
-      columnWidths: {
-        0: const pw.FlexColumnWidth(3),
-        1: const pw.FlexColumnWidth(1),
-        2: const pw.FlexColumnWidth(1),
-      },
-      children: [
-        pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.grey800),
-          children: [
-            _tableCell('Category', headerCellStyle, pw.TextAlign.left),
-            _tableCell('Amount', headerCellStyle, pw.TextAlign.right),
-            _tableCell('%', headerCellStyle, pw.TextAlign.right),
-          ],
-        ),
-        ...sorted.map(
-          (slice) {
-            final pct = total <= 0 ? 0.0 : (slice.total / total) * 100;
-            return pw.TableRow(
-              children: [
-                _categoryCell(slice, cellStyle, lucideFont),
-                _tableCell(
-                  Formatters.rawCurrency(slice.total),
-                  cellStyle.copyWith(fontWeight: pw.FontWeight.bold),
-                  pw.TextAlign.right,
-                ),
-                _tableCell(
-                  '${pct.toStringAsFixed(1)}%',
-                  cellStyle,
-                  pw.TextAlign.right,
-                ),
-              ],
-            );
-          },
-        ),
-        pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.grey100),
-          children: [
-            _tableCell(
-              'Total',
-              bodyStyle.copyWith(fontWeight: pw.FontWeight.bold),
-              pw.TextAlign.left,
-            ),
-            _tableCell(
-              Formatters.rawCurrency(total),
-              valueStyle,
-              pw.TextAlign.right,
-            ),
-            _tableCell('100%', valueStyle, pw.TextAlign.right),
-          ],
-        ),
-      ],
-    );
   }
 
   pw.Widget _categoryCell(
@@ -516,30 +706,24 @@ class InsightsExportService {
     pw.Font? lucideFont,
   ) {
     if (lucideFont == null) {
-      return _tableCell(slice.category, textStyle, pw.TextAlign.left);
+      return pw.Text(slice.category, style: textStyle);
     }
 
-    final iconChar = _iconForCategory(slice.category);
-    final iconPdfColor = _parsePdfColor(slice.color);
-
-    return pw.Padding(
-      padding: const pw.EdgeInsets.all(8),
-      child: pw.Row(
-        children: [
-          pw.Padding(
-            padding: const pw.EdgeInsets.only(right: 6),
-            child: pw.Text(
-              iconChar,
-              style: pw.TextStyle(
-                font: lucideFont,
-                fontSize: AppFontSizes.body,
-                color: iconPdfColor,
-              ),
+    return pw.Row(
+      children: [
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(right: 6),
+          child: pw.Text(
+            _iconForCategory(slice.category),
+            style: pw.TextStyle(
+              font: lucideFont,
+              fontSize: 10,
+              color: _parsePdfColor(slice.color),
             ),
           ),
-          pw.Text(slice.category, style: textStyle),
-        ],
-      ),
+        ),
+        pw.Text(slice.category, style: textStyle),
+      ],
     );
   }
 
@@ -553,7 +737,7 @@ class InsightsExportService {
         (value & 0xFF) / 255.0,
       );
     } catch (_) {
-      return PdfColors.black;
+      return PdfReportTheme.purple;
     }
   }
 
@@ -616,123 +800,6 @@ class InsightsExportService {
       return String.fromCharCode(57589); // house
     }
     return String.fromCharCode(58323); // receipt fallback
-  }
-
-  pw.Widget _buildPaymentModeTable(
-    Map<String, double> paymentMode,
-    pw.TextStyle bodyStyle,
-    pw.TextStyle headerCellStyle,
-    pw.TextStyle cellStyle,
-  ) {
-    final items = [
-      {'label': 'UPI', 'pct': paymentMode['upi'] ?? 0},
-      {'label': 'Cash', 'pct': paymentMode['cash'] ?? 0},
-      {'label': 'Card', 'pct': paymentMode['card'] ?? 0},
-    ];
-
-    return pw.Table(
-      border: pw.TableBorder.all(color: PdfColors.grey300),
-      columnWidths: {
-        0: const pw.FlexColumnWidth(3),
-        1: const pw.FlexColumnWidth(1),
-      },
-      children: [
-        pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.grey800),
-          children: [
-            _tableCell('Method', headerCellStyle, pw.TextAlign.left),
-            _tableCell('Share', headerCellStyle, pw.TextAlign.right),
-          ],
-        ),
-        ...items.map(
-          (item) => pw.TableRow(
-            children: [
-              _tableCell(item['label'] as String, cellStyle, pw.TextAlign.left),
-              _tableCell(
-                '${(item['pct'] as double).toStringAsFixed(1)}%',
-                cellStyle,
-                pw.TextAlign.right,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _buildBudgetSection(
-    double expense,
-    double budget,
-    double projected,
-    pw.TextStyle bodyStyle,
-    pw.TextStyle valueStyle,
-  ) {
-    final pct = budget <= 0 ? 0.0 : (expense / budget) * 100;
-    final remaining = budget - expense;
-    final isOver = expense > budget;
-
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [
-            pw.Text('Monthly Budget', style: bodyStyle.copyWith(fontWeight: pw.FontWeight.bold)),
-            pw.Text(Formatters.rawCurrency(budget), style: valueStyle),
-          ],
-        ),
-        pw.SizedBox(height: 8),
-        pw.Text(
-          'Used: ${pct.toStringAsFixed(1)}% (${Formatters.rawCurrency(expense)})',
-          style: bodyStyle,
-        ),
-        pw.SizedBox(height: 4),
-        pw.Text(
-          isOver
-              ? 'Over budget by ${Formatters.rawCurrency(remaining.abs())}'
-              : 'Remaining: ${Formatters.rawCurrency(remaining)}',
-          style: bodyStyle.copyWith(
-            color: isOver ? PdfColors.red700 : PdfColors.green700,
-          ),
-        ),
-        if (projected > 0) ...[
-          pw.SizedBox(height: 4),
-          pw.Text(
-            'Projected total: ${Formatters.rawCurrency(projected)}',
-            style: bodyStyle,
-          ),
-        ],
-      ],
-    );
-  }
-
-  pw.Widget _buildFooter(pw.TextStyle bodyStyle) {
-    return pw.Column(
-      children: [
-        pw.Divider(thickness: 1, color: PdfColors.grey300),
-        pw.SizedBox(height: 8),
-        pw.Text(
-          'Generated by Spendly - Personal Finance Tracker',
-          style: bodyStyle.copyWith(color: PdfColors.grey600, fontSize: AppFontSizes.caption),
-          textAlign: pw.TextAlign.center,
-        ),
-      ],
-    );
-  }
-
-  pw.Widget _buildSectionTitle(String title, pw.TextStyle style) {
-    return pw.Text(title, style: style);
-  }
-
-  pw.Widget _tableCell(
-    String text,
-    pw.TextStyle style,
-    pw.TextAlign align,
-  ) {
-    return pw.Padding(
-      padding: const pw.EdgeInsets.all(8),
-      child: pw.Text(text, style: style, textAlign: align),
-    );
   }
 }
 

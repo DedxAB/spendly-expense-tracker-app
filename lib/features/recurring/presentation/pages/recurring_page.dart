@@ -885,19 +885,13 @@ class _RecurringRuleCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  rule.isActive ? 'Active' : 'Paused',
-                  style: TextStyle(
-                    color: context.textSecondary,
-                    fontSize: AppFontSizes.captionPlus,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
                 SizedBox(
                   height: 30,
                   child: Switch(
                     value: rule.isActive,
                     onChanged: onToggleActive,
+                    activeThumbColor: _green(context),
+                    activeTrackColor: _green(context).withValues(alpha: 0.18),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                 ),
