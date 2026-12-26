@@ -3,6 +3,7 @@ import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 
 class AppGuidePage extends StatelessWidget {
   const AppGuidePage({super.key});
@@ -139,13 +140,9 @@ class _GuideHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AppCard(
+      radius: 22,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: context.border.withValues(alpha: 0.7)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -214,13 +211,9 @@ class _GuideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AppCard(
+      radius: 18,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.border.withValues(alpha: 0.65)),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -269,13 +262,9 @@ class _TipCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AppCard(
+      radius: 18,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.border.withValues(alpha: 0.65)),
-      ),
       child: Column(
         children: [
           for (var i = 0; i < tips.length; i++) ...[

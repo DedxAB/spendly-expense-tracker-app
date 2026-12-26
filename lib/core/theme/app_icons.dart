@@ -33,6 +33,7 @@ class AppIcons {
   static const categories = LucideIcons.layoutGrid;
   static const repeat = LucideIcons.repeat;
   static const download = LucideIcons.download;
+  static const share = LucideIcons.share2;
   static const upload = LucideIcons.upload;
   static const trash = LucideIcons.trash2;
   static const edit = LucideIcons.pencil;

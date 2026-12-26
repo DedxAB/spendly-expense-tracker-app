@@ -24,6 +24,7 @@ import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/features/activity/data/repositories/activity_repository_impl.dart';
 import 'package:spendly/features/app_update/presentation/app_update_actions.dart';
 import 'package:spendly/features/app_update/presentation/providers/app_update_provider.dart';
@@ -1192,46 +1193,23 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
+    return AppCard(
+      radius: 22,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var index = 0; index < children.length; index++) ...[
+            children[index],
+            if (index < children.length - 1)
+              Padding(
+                padding: const EdgeInsets.only(left: 58, right: 12),
+                child: Container(
+                  height: 1,
+                  color: context.border.withValues(alpha: 0.5),
+                ),
+              ),
+          ],
         ],
-      ),
-      child: Material(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-            ),
-          ),
-          child: Column(
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                children[index],
-                if (index < children.length - 1)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 58, right: 12),
-                    child: Container(
-                      height: 1,
-                      color: context.border.withValues(alpha: 0.5),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -1556,7 +1534,6 @@ class _CloudSyncCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final backupColor = lastBackupAt == null
         ? context.textSecondary
         : AppColors.homeAccentGreen;
@@ -1564,22 +1541,9 @@ class _CloudSyncCard extends StatelessWidget {
         ? 'No backup yet'
         : 'Last backup \u2022 ${DateFormat('d MMM, h:mm a').format(lastBackupAt!)}';
 
-    return Container(
+    return AppCard(
+      radius: 22,
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: context.border.withValues(alpha: isDark ? 0.8 : 0.65),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -113,7 +113,11 @@ class LendPersonDetailPage extends ConsumerWidget {
       );
     } catch (_) {
       if (context.mounted) {
-        showAppToast(context, 'Export failed', style: AppToastStyle.error);
+        showAppToast(
+          context,
+          'Could not share statement',
+          style: AppToastStyle.error,
+        );
       }
     }
   }
@@ -515,7 +519,7 @@ class LendPersonDetailPage extends ConsumerWidget {
               ),
               if (person != null) ...[
                 IconButton(
-                  tooltip: 'Export PDF',
+                  tooltip: 'Share statement',
                   onPressed: () => _exportPdf(
                     context,
                     ref,
@@ -523,7 +527,7 @@ class LendPersonDetailPage extends ConsumerWidget {
                     entriesAsync.valueOrNull ?? const [],
                     settlementEvents,
                   ),
-                  icon: const Icon(AppIcons.download),
+                  icon: const Icon(AppIcons.share),
                 ),
                 IconButton(
                   tooltip: 'Delete person',
