@@ -342,6 +342,7 @@ class SettingsPage extends ConsumerWidget {
     final cloudBusy = cloudSync?.isProcessing ?? true;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -351,7 +352,7 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           14,
-          AppSpacing.xs,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
           14,
           AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),

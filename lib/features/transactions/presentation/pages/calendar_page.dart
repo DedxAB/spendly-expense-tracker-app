@@ -150,6 +150,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         _displayMonth.year == now.year && _displayMonth.month == now.month;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -159,7 +160,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          AppSpacing.xs,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
           AppSpacing.smPlus,
           AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
@@ -984,13 +985,8 @@ class _EmptyDayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: context.border.withValues(alpha: 0.65)),
-      ),
       child: Row(
         children: [
           AppIconBadge(

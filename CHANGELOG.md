@@ -4,6 +4,8 @@
 
 ### Improvements
 
+- **Blurred headers**: App headers now use a translucent blur (matching the bottom nav) and page content scrolls underneath.
+- **Dark-mode modal surfaces**: Sheets and dialogs use a pure-black background in dark mode with a subtle border for separation.
 - **Consistent card style**: Normal cards across Goals, History, Calendar, Recurring, Lend, Budget, Analytics, and Home now share one centralized surface style (subtle gradient, border, shadow) via `AppCard`; colored/semantic accents are preserved.
 - **Budget page polish**: Reduced decorative purple/gradient coloring on budget cards and progress bars in favor of neutral surfaces with semantic over/near-budget colors.
 - **Goals urgency card**: Nearest-deadline card toned down to the neutral card style with a neutral icon.
@@ -28,6 +30,11 @@
 - **Lend/Borrow statement direction**: Statement wording is now recipient-facing for sharing ("Lent to you" / "Borrowed from you" / "You owe" / "Owed to you").
 - **Export JSON dialog**: Action button text/size normalized to match other dialog actions.
 - **Update check cadence**: Automatic update check cache interval reduced from 24h to 12h (manual check still forces).
+- **Old-style card leftovers**: Calendar empty state, Activity recent activity, Lend/Borrow person history, Categories, Notifications, and Analytics report cards now use the shared card style.
+- **Activity timeline**: Recent Activity uses a vertical stepper timeline for clearer event flow.
+- **Notification card density**: Notification card icon and text sizes reduced to match Settings styling.
+- **Amount/percent formatting**: Percentage decimals are no longer shrunk in mixed signal text; currency decimals still shrink as intended.
+- **Add-transaction lag**: Defers the amount→details step build so the Continue tap responds immediately.
 
 ## [2.1.1] - 2026-12-23
 

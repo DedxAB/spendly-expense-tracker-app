@@ -116,6 +116,7 @@ class InsightsPage extends ConsumerWidget {
     );
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -125,7 +126,7 @@ class InsightsPage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           14,
-          AppSpacing.xs,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
           14,
           AppBottomNav.contentBottomPadding(context),
         ),
@@ -212,10 +213,18 @@ Future<void> _openReportSheet(BuildContext context, WidgetRef ref) async {
     isScrollControlled: true,
     builder: (sheetContext) => StatefulBuilder(
       builder: (sheetContext, setSheetState) {
+        final isDark = Theme.of(sheetContext).brightness == Brightness.dark;
         return Container(
           decoration: BoxDecoration(
-            color: Theme.of(sheetContext).colorScheme.surface,
+            color: isDark
+                ? Colors.black
+                : Theme.of(sheetContext).colorScheme.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            border: Border(
+              top: BorderSide(
+                color: isDark ? const Color(0xFF2A2A2A) : sheetContext.border,
+              ),
+            ),
           ),
           padding: EdgeInsets.fromLTRB(
             20,
@@ -3626,68 +3635,67 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _purple(context);
-    return Material(
-      color: context.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: context.border.withValues(alpha: 0.8)),
-      ),
+    return AppCard(
+      radius: 20,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      accent.withValues(alpha: 0.24),
-                      accent.withValues(alpha: 0.08),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        accent.withValues(alpha: 0.24),
+                        accent.withValues(alpha: 0.08),
+                      ],
+                    ),
+                    border: Border.all(color: accent.withValues(alpha: 0.2)),
+                  ),
+                  child: Icon(AppIcons.share, size: 16, color: accent),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Share PDF report',
+                        style: TextStyle(
+                          color: context.textPrimary,
+                          fontSize: AppFontSizes.labelPlus,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Preview and share this period',
+                        style: TextStyle(
+                          color: context.textSecondary,
+                          fontSize: AppFontSizes.caption,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ),
-                  border: Border.all(color: accent.withValues(alpha: 0.2)),
                 ),
-                child: Icon(AppIcons.share, size: 16, color: accent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Share PDF report',
-                      style: TextStyle(
-                        color: context.textPrimary,
-                        fontSize: AppFontSizes.labelPlus,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Preview and share this period',
-                      style: TextStyle(
-                        color: context.textSecondary,
-                        fontSize: AppFontSizes.caption,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                Icon(
+                  AppIcons.chevronRight,
+                  size: 16,
+                  color: context.textSecondary.withValues(alpha: 0.55),
                 ),
-              ),
-              Icon(
-                AppIcons.chevronRight,
-                size: 16,
-                color: context.textSecondary.withValues(alpha: 0.55),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

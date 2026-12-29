@@ -190,7 +190,11 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
     final amount = _amount;
     if (amount == null || amount <= 0) return;
     HapticFeedback.selectionClick();
-    setState(() => _step = 1);
+    // Defer the heavier details-step build so the tap feedback paints first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _step != 0) return;
+      setState(() => _step = 1);
+    });
   }
 
   Future<void> _save(List<CategoryEntity> categories) async {

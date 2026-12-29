@@ -8,14 +8,21 @@ class AppModalSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: isDark ? Colors.black : Theme.of(context).colorScheme.surface,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadii.lg),
         ),
-        border: Border(top: BorderSide(color: Theme.of(context).dividerColor)),
+        border: Border(
+          top: BorderSide(
+            color: isDark
+                ? const Color(0xFF2A2A2A)
+                : Theme.of(context).dividerColor,
+          ),
+        ),
       ),
       child: child,
     );

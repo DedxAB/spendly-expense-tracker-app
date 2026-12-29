@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/utils/formatters.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
@@ -27,6 +28,7 @@ class NotificationsPage extends ConsumerWidget {
     final settings = ref.watch(settingsStreamProvider).valueOrNull;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -34,9 +36,9 @@ class NotificationsPage extends ConsumerWidget {
         onLeadingTap: () => Navigator.of(context).maybePop(),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          AppSpacing.md,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.md,
           AppSpacing.smPlus,
           AppSpacing.md,
         ),
@@ -115,24 +117,20 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+    return AppCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      radius: AppRadii.lg,
+      clipBehavior: Clip.antiAlias,
       child: Material(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(AppRadii.lg),
+        color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.lg),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: context.border),
-              borderRadius: BorderRadius.circular(AppRadii.lg),
-            ),
+          child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppIconBadge(icon: icon, color: color, size: 42, iconSize: 20),
+                AppIconBadge(icon: icon, color: color),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -144,7 +142,7 @@ class _NotificationCard extends StatelessWidget {
                             child: Text(
                               title,
                               style: TextStyle(
-                                fontSize: AppFontSizes.subhead,
+                                fontSize: AppFontSizes.bodyLarge,
                                 fontWeight: FontWeight.w600,
                                 color: context.textPrimary,
                               ),
@@ -157,7 +155,7 @@ class _NotificationCard extends StatelessWidget {
                       FormattedAmountText(
                         message,
                         style: TextStyle(
-                          fontSize: AppFontSizes.body,
+                          fontSize: AppFontSizes.label,
                           color: context.textSecondary,
                           height: 1.4,
                         ),

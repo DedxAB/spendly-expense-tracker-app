@@ -209,6 +209,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         : goals.reduce((a, b) => a.targetDate.isBefore(b.targetDate) ? a : b);
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -220,9 +221,9 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
           : Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     AppSpacing.smPlus,
-                    AppSpacing.xs,
+                    MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
                     AppSpacing.smPlus,
                     AppSpacing.smPlus,
                   ),
@@ -446,10 +447,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final isEmergency = await showModalBottomSheet<bool>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) => _CreateSheet(
         onSelect: (isEmergency) => Navigator.of(ctx).pop(isEmergency),
@@ -655,10 +663,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final action = await showModalBottomSheet<_MoreAction>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) => _MoreSheet(
         title: goal.title,
@@ -685,10 +700,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final action = await showModalBottomSheet<_MoreAction>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) => _MoreSheet(
         title: fund.title,
@@ -714,10 +736,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final draft = await showModalBottomSheet<_GoalDraft>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) => const _CreateGoalSheet(),
     );
@@ -741,10 +770,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final draft = await showModalBottomSheet<_GoalDraft>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) => _CreateGoalSheet(
         initialDraft: _GoalDraft(
@@ -779,10 +815,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final draft = await showModalBottomSheet<_EmergencyFundDraft>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) => const _CreateEmergencyFundSheet(),
     );
@@ -804,10 +847,17 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     final draft = await showModalBottomSheet<_EmergencyFundDraft>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) => _CreateEmergencyFundSheet(
         initialDraft: _EmergencyFundDraft(
@@ -869,9 +919,16 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     await showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: context.surface,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? Colors.black
+          : context.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.lg),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF2A2A2A)
+              : Colors.transparent,
+        ),
       ),
       builder: (ctx) {
         return Consumer(
@@ -2362,9 +2419,11 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.xl,
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xl,
+          AppSpacing.lg,
+          AppSpacing.xl,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

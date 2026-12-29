@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
+import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
 
 Future<String?> showAppTextInputDialog(
@@ -18,13 +19,11 @@ Future<String?> showAppTextInputDialog(
     context: context,
     useRootNavigator: true,
     builder: (dialogContext) {
-      final theme = Theme.of(dialogContext);
-      final titleStyle = theme.textTheme.titleLarge;
-      final messageStyle = theme.textTheme.bodyMedium?.copyWith(height: 1.45);
-      final surfaceColor = theme.colorScheme.surface;
+      final messageStyle = Theme.of(
+        dialogContext,
+      ).textTheme.bodyMedium?.copyWith(height: 1.45);
       return _AppTextInputDialog(
         title: title,
-        titleStyle: titleStyle,
         message: message,
         messageStyle: messageStyle,
         hintText: hintText,
@@ -33,7 +32,6 @@ Future<String?> showAppTextInputDialog(
         keyboardType: keyboardType,
         textCapitalization: textCapitalization,
         initialValue: initialValue,
-        surfaceColor: surfaceColor,
         requiredLabel: requiredLabel,
       );
     },
@@ -43,7 +41,6 @@ Future<String?> showAppTextInputDialog(
 class _AppTextInputDialog extends StatefulWidget {
   const _AppTextInputDialog({
     required this.title,
-    required this.titleStyle,
     required this.message,
     required this.messageStyle,
     required this.hintText,
@@ -52,12 +49,10 @@ class _AppTextInputDialog extends StatefulWidget {
     required this.keyboardType,
     required this.textCapitalization,
     required this.initialValue,
-    required this.surfaceColor,
     this.requiredLabel,
   });
 
   final String title;
-  final TextStyle? titleStyle;
   final String? message;
   final TextStyle? messageStyle;
   final String hintText;
@@ -66,7 +61,6 @@ class _AppTextInputDialog extends StatefulWidget {
   final TextInputType keyboardType;
   final TextCapitalization textCapitalization;
   final String initialValue;
-  final Color surfaceColor;
   final String? requiredLabel;
 
   @override
@@ -88,84 +82,60 @@ class _AppTextInputDialogState extends State<_AppTextInputDialog> {
   @override
   Widget build(BuildContext context) {
     final rootNav = Navigator.of(context, rootNavigator: true);
-    return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-      ),
-      backgroundColor: widget.surfaceColor,
-      surfaceTintColor: Colors.transparent,
-      titlePadding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.xs,
-      ),
-      contentPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        0,
-        AppSpacing.sm,
-        AppSpacing.sm,
-      ),
-      actionsPadding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        0,
-        AppSpacing.sm,
-        AppSpacing.sm,
-      ),
-      title: Text(widget.title, style: widget.titleStyle),
-      content: SizedBox(
-        width: AppModalSizes.dialogContentWidth,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.message != null &&
-                widget.message!.trim().isNotEmpty) ...[
-              Text(widget.message!, style: widget.messageStyle),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            if (widget.requiredLabel != null) ...[
-              Row(
-                children: [
-                  Text(
-                    widget.requiredLabel!,
-                    style: TextStyle(
-                      color: context.textSecondary,
-                      fontSize: AppFontSizes.label,
-                      fontWeight: FontWeight.w600,
-                    ),
+    return AppDialog(
+      title: Text(widget.title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.message != null && widget.message!.trim().isNotEmpty) ...[
+            Text(widget.message!, style: widget.messageStyle),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (widget.requiredLabel != null) ...[
+            Row(
+              children: [
+                Text(
+                  widget.requiredLabel!,
+                  style: TextStyle(
+                    color: context.textSecondary,
+                    fontSize: AppFontSizes.label,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const Text(
-                    ' *',
-                    style: TextStyle(
-                      color: Colors.red,
-                      fontSize: AppFontSizes.label,
-                      fontWeight: FontWeight.w600,
-                    ),
+                ),
+                const Text(
+                  ' *',
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontSize: AppFontSizes.label,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ),
-              const SizedBox(height: 6),
-            ],
-            TextField(
-              controller: _controller,
-              keyboardType: widget.keyboardType,
-              textCapitalization: widget.textCapitalization,
-              autofocus: true,
-              decoration: InputDecoration(hintText: widget.hintText),
+                ),
+              ],
             ),
-            if (widget.requiredLabel != null &&
-                _formAttempted &&
-                _controller.text.trim().isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text(
-                  'Name is required',
-                  style: TextStyle(color: Colors.red, fontSize: AppFontSizes.label),
+            const SizedBox(height: 6),
+          ],
+          TextField(
+            controller: _controller,
+            keyboardType: widget.keyboardType,
+            textCapitalization: widget.textCapitalization,
+            autofocus: true,
+            decoration: InputDecoration(hintText: widget.hintText),
+          ),
+          if (widget.requiredLabel != null &&
+              _formAttempted &&
+              _controller.text.trim().isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text(
+                'Name is required',
+                style: TextStyle(
+                  color: Colors.red,
+                  fontSize: AppFontSizes.label,
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
       actions: [
         DialogActionsRow(

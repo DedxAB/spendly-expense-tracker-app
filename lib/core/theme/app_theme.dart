@@ -205,7 +205,7 @@ class AppTheme {
       ),
       dividerColor: AppColors.borderDark,
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.darkSurface,
+        backgroundColor: Colors.black,
         surfaceTintColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(
           horizontal: AppModalSizes.horizontalInset,
@@ -216,18 +216,19 @@ class AppTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
-          side: const BorderSide(color: AppColors.borderDark),
+          side: const BorderSide(color: Color(0xFF2A2A2A)),
         ),
       ),
       datePickerTheme: AppDatePickerTheme.darkBoxy(),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: AppColors.darkSurface,
+        backgroundColor: Colors.black,
         surfaceTintColor: Colors.transparent,
         constraints: const BoxConstraints(
           maxWidth: AppModalSizes.sheetMaxWidth,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
+          side: const BorderSide(color: Color(0xFF2A2A2A)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -351,7 +352,7 @@ class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xFF0C0C0C),
+        backgroundColor: Colors.black,
         surfaceTintColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(
           horizontal: AppModalSizes.horizontalInset,
@@ -367,13 +368,14 @@ class AppTheme {
       ),
       datePickerTheme: AppDatePickerTheme.darkBoxy(),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: const Color(0xFF0C0C0C),
+        backgroundColor: Colors.black,
         surfaceTintColor: Colors.transparent,
         constraints: const BoxConstraints(
           maxWidth: AppModalSizes.sheetMaxWidth,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
+          side: const BorderSide(color: Color(0xFF2A2A2A)),
         ),
       ),
       dividerTheme: const DividerThemeData(color: Color(0xFF262626)),

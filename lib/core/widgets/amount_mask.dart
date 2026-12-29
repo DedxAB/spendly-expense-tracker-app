@@ -126,7 +126,8 @@ class _AmountStyledText extends StatelessWidget {
   final int? maxLines;
   final TextOverflow? overflow;
 
-  static final RegExp _decimalPattern = RegExp(r'\.\d+(?![A-Za-z])');
+  // Skip decimals in percentages (e.g. 21.2%) and compact suffixes (e.g. 1.2k).
+  static final RegExp _decimalPattern = RegExp(r'\.\d+(?![A-Za-z%])');
 
   static TextSpan decimalSpan(String text, {TextStyle? style}) {
     final matches = _decimalPattern.allMatches(text).toList();

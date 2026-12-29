@@ -53,12 +53,13 @@ class HomePage extends ConsumerWidget {
     final hasInvestment = investment > 0;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: const AppHeader(mode: AppHeaderMode.home),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          AppSpacing.sm,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.sm,
           AppSpacing.smPlus,
           AppBottomNav.contentBottomPadding(context),
         ),

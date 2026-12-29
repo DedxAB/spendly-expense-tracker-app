@@ -4,6 +4,7 @@ import 'package:spendly/core/constants/app_enums.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/widgets/category_icon_badge.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_confirm_dialog.dart';
 import 'package:spendly/core/widgets/app_dialog.dart';
 import 'package:spendly/core/widgets/dialog_actions_row.dart';
@@ -112,6 +113,7 @@ class CategoriesPage extends ConsumerWidget {
     final categories = ref.watch(allCategoriesProvider);
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -126,9 +128,9 @@ class CategoriesPage extends ConsumerWidget {
         data: (items) {
           if (items.isEmpty) {
             return Padding(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 AppSpacing.smPlus,
-                AppSpacing.md,
+                MediaQuery.paddingOf(context).top + 70 + AppSpacing.md,
                 AppSpacing.smPlus,
                 96,
               ),
@@ -166,9 +168,9 @@ class CategoriesPage extends ConsumerWidget {
           ];
 
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSpacing.smPlus,
-              AppSpacing.mdPlus,
+              MediaQuery.paddingOf(context).top + 70 + AppSpacing.mdPlus,
               AppSpacing.smPlus,
               96,
             ),
@@ -198,13 +200,9 @@ class CategoriesPage extends ConsumerWidget {
       brightness: Theme.of(context).brightness,
     );
 
-    return Container(
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: context.surface,
-        border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-      ),
+      radius: AppRadii.lg,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         leading: CategoryIconBadge(
@@ -272,13 +270,9 @@ class _InlineEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-      decoration: BoxDecoration(
-        color: context.surface,
-        border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.card),
-      ),
+      radius: AppRadii.card,
       child: Column(
         children: [
           Container(
