@@ -81,7 +81,7 @@ class NotificationsPage extends ConsumerWidget {
               final recurring = recurringOn
                   ? 'Recurring: On'
                   : 'Recurring: Off';
-              return '$reminder ? $alerts ? $recurring';
+              return '$reminder · $alerts · $recurring';
             }(),
             color: context.homeAccentPurple,
             onTap: () => context.push('/settings'),

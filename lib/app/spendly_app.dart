@@ -12,7 +12,46 @@ import 'package:spendly/core/utils/privacy_guard.dart';
 import 'package:spendly/features/home/presentation/providers/home_provider.dart';
 import 'package:spendly/features/recurring/presentation/providers/recurring_provider.dart';
 import 'package:spendly/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:spendly/features/settings/domain/entities/settings_entity.dart';
 import 'package:spendly/features/settings/presentation/providers/settings_provider.dart';
+
+final _notificationBootstrapProvider = FutureProvider<void>((ref) async {
+  final settings = ref.read(settingsStreamProvider).valueOrNull;
+  if (settings == null) {
+    final loaded = await ref.watch(settingsStreamProvider.future);
+    await _syncNotifications(ref, loaded);
+    return;
+  }
+  await _syncNotifications(ref, settings);
+});
+
+Future<void> _syncNotifications(Ref ref, SettingsEntity settings) async {
+  final notifications = ref.read(localNotificationServiceProvider);
+  await notifications.initialize();
+  if (settings.dailyReminderEnabled) {
+    final time = await ref
+        .read(settingsRepositoryProvider)
+        .getDailyReminderTime();
+    await notifications.scheduleDailyReminder(
+      hour: time.hour,
+      minute: time.minute,
+    );
+  } else {
+    await notifications.cancelDailyReminder();
+  }
+
+  final recurringEnabled = await ref
+      .read(settingsRepositoryProvider)
+      .getRecurringRemindersEnabled();
+  final rules = ref.read(recurringRulesProvider).valueOrNull ?? const [];
+  if (recurringEnabled) {
+    await notifications.syncRecurringReminders(rules);
+  } else {
+    for (final r in rules) {
+      await notifications.cancelRecurringReminder(r.id);
+    }
+  }
+}
 
 class SpendlyApp extends ConsumerWidget {
   const SpendlyApp({super.key});
@@ -20,6 +59,7 @@ class SpendlyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(recurringBootstrapProvider);
+    ref.watch(_notificationBootstrapProvider);
     ref.listen(settingsStreamProvider, (previous, next) async {
       final settings = next.valueOrNull;
       if (settings == null) return;

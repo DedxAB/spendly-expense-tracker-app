@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 class LocalNotificationService {
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+  bool _initialized = false;
 
   static const int _dailyReminderId = 9001;
   static const int _budgetAlertId = 9002;
@@ -17,15 +18,33 @@ class LocalNotificationService {
       _recurringIdBase + (ruleId.hashCode & 0x7fffffff) % 10000;
 
   Future<void> initialize() async {
+    if (_initialized) return;
     tz.initializeTimeZones();
+    _configureLocalTimeZone();
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const settings = InitializationSettings(android: android);
     await _plugin.initialize(settings);
-    await _plugin
+    final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+        >();
+    await androidPlugin?.requestNotificationsPermission();
+    _initialized = true;
+  }
+
+  void _configureLocalTimeZone() {
+    // tz.initializeTimeZones() does not set tz.local; default is UTC which
+    // makes scheduled notifications fire at the wrong time.
+    final now = DateTime.now();
+    tz.Location? match;
+    for (final loc in tz.timeZoneDatabase.locations.values) {
+      final tzNow = tz.TZDateTime.from(now, loc);
+      if (tzNow.timeZoneOffset == now.timeZoneOffset) {
+        match = loc;
+        break;
+      }
+    }
+    tz.setLocalLocation(match ?? tz.UTC);
   }
 
   Future<void> scheduleDailyReminder({int hour = 20, int minute = 0}) async {
