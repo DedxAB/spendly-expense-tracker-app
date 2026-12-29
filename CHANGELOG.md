@@ -21,6 +21,7 @@
 
 ### Fixed
 
+- **Analytics goal transfer**: `GOAL TRANSFER (NET)` now shows the net transfer (contributions minus withdrawals) for both monthly and yearly views, with withdrawn amount shown beside it in brackets when present, so the year total reconciles with the months. The outflow card and PDF report keep using the same net goal transfer so available-to-spend stays accurate.
 - **Recurring edit date**: Editing a recurring rule's date now updates the next due date shown on the card (instead of keeping the old next-due value).
 - **Home KPI overflow**: "Spent this month" KPI footer made resilient to prevent a 1px overflow on Android screens.
 - **Analytics PDF export**: Report PDF now includes investments, goal contributions, and payment-mix data (previously omitted from the share/export payload).

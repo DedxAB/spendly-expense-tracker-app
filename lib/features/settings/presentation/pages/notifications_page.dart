@@ -10,6 +10,14 @@ import 'package:spendly/core/widgets/amount_mask.dart';
 import 'package:spendly/features/home/presentation/providers/home_provider.dart';
 import 'package:spendly/features/settings/presentation/providers/settings_provider.dart';
 
+String _formatReminderTime(int hour, int minute) {
+  final tod = TimeOfDay(hour: hour, minute: minute);
+  final h = tod.hourOfPeriod == 0 ? 12 : tod.hourOfPeriod;
+  final m = tod.minute.toString().padLeft(2, '0');
+  final period = tod.period == DayPeriod.am ? 'AM' : 'PM';
+  return '$h:$m $period';
+}
+
 class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
 
@@ -53,8 +61,27 @@ class NotificationsPage extends ConsumerWidget {
           _NotificationCard(
             icon: AppIcons.bell,
             title: 'Notification preferences',
-            message:
-                'Daily reminder: ${(settings?.dailyReminderEnabled ?? false) ? 'On' : 'Off'}  ·  Budget alerts: ${(settings?.budgetAlertsEnabled ?? false) ? 'On' : 'Off'}',
+            message: () {
+              final reminderOn = settings?.dailyReminderEnabled ?? false;
+              final alertsOn = settings?.budgetAlertsEnabled ?? false;
+              final recurringOn =
+                  ref.watch(recurringRemindersEnabledProvider).valueOrNull ??
+                  false;
+              final time = ref.watch(dailyReminderTimeProvider).valueOrNull;
+              final timeLabel = time == null
+                  ? '8:00 PM'
+                  : _formatReminderTime(time.hour, time.minute);
+              final reminder = reminderOn
+                  ? 'Daily reminder: On ($timeLabel)'
+                  : 'Daily reminder: Off';
+              final alerts = alertsOn
+                  ? 'Budget alerts: On'
+                  : 'Budget alerts: Off';
+              final recurring = recurringOn
+                  ? 'Recurring: On'
+                  : 'Recurring: Off';
+              return '$reminder ? $alerts ? $recurring';
+            }(),
             color: context.homeAccentPurple,
             onTap: () => context.push('/settings'),
             trailing: Icon(

@@ -7,12 +7,22 @@ class OutflowBreakdown {
     required this.expense,
     required this.investment,
     required this.goalTransfer,
+    required this.goalContributions,
+    required this.goalWithdrawals,
   });
 
   final double income;
   final double expense;
   final double investment;
+
+  /// Net manual goal transfer for the period (contributions minus withdrawals).
   final double goalTransfer;
+
+  /// Gross manual goal contributions before withdrawals.
+  final double goalContributions;
+
+  /// Gross manual goal withdrawals, reported as a positive amount.
+  final double goalWithdrawals;
 
   /// Net amount paid out: expenses + investments + manual goal transfers.
   double get outflow => expense + investment + goalTransfer;

@@ -32,6 +32,8 @@ import 'package:spendly/features/app_update/presentation/providers/app_update_pr
 import 'package:spendly/features/cloud_sync/domain/entities/drive_backup_info.dart';
 import 'package:spendly/features/cloud_sync/presentation/providers/cloud_sync_provider.dart';
 import 'package:spendly/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:spendly/core/notifications/local_notification_service.dart';
+import 'package:spendly/features/recurring/presentation/providers/recurring_provider.dart';
 import 'package:spendly/features/settings/presentation/providers/settings_provider.dart';
 import 'package:spendly/features/transactions/domain/entities/transaction_entity.dart';
 import 'package:spendly/features/transactions/presentation/providers/transactions_provider.dart';
@@ -320,6 +322,9 @@ class SettingsPage extends ConsumerWidget {
     final dailyReminder = settings?.dailyReminderEnabled ?? false;
     final privacyLock = settings?.privacyLockEnabled ?? false;
     final preventScreenshots = settings?.preventScreenshotsEnabled ?? false;
+    final reminderTime = ref.watch(dailyReminderTimeProvider).valueOrNull;
+    final recurringReminders =
+        ref.watch(recurringRemindersEnabledProvider).valueOrNull ?? false;
 
     final name = (profile?.name.trim().isNotEmpty ?? false)
         ? profile!.name.trim()
@@ -410,6 +415,43 @@ class SettingsPage extends ConsumerWidget {
                         budgetAlertsEnabled: budgetAlerts,
                         dailyReminderEnabled: value,
                       );
+                },
+              ),
+              if (dailyReminder)
+                _SettingsRow(
+                  icon: Icons.schedule_rounded,
+                  title: 'Reminder time',
+                  subtitle: _formatReminderTime(
+                    reminderTime?.hour ?? 20,
+                    reminderTime?.minute ?? 0,
+                  ),
+                  color: const Color(0xFF5A9FDB),
+                  onTap: () => _pickReminderTime(context, ref),
+                ),
+              _ToggleRow(
+                icon: AppIcons.repeat,
+                title: 'Recurring reminders',
+                subtitle: 'Remind me on due day for recurring payments',
+                color: const Color(0xFF5A9FDB),
+                value: recurringReminders,
+                onChanged: (value) async {
+                  await ref
+                      .read(settingsRepositoryProvider)
+                      .setRecurringRemindersEnabled(value);
+                  ref.invalidate(recurringRemindersEnabledProvider);
+                  final notifications = ref.read(
+                    localNotificationServiceProvider,
+                  );
+                  await notifications.initialize();
+                  final rules =
+                      ref.read(recurringRulesProvider).valueOrNull ?? [];
+                  if (value) {
+                    await notifications.syncRecurringReminders(rules);
+                  } else {
+                    for (final r in rules) {
+                      await notifications.cancelRecurringReminder(r.id);
+                    }
+                  }
                 },
               ),
             ],
@@ -670,6 +712,39 @@ class SettingsPage extends ConsumerWidget {
     } catch (_) {
       if (!context.mounted) return;
       showAppToast(context, 'Screenshot setting update failed.');
+    }
+  }
+
+  String _formatReminderTime(int hour, int minute) {
+    final tod = TimeOfDay(hour: hour, minute: minute);
+    final h = tod.hourOfPeriod == 0 ? 12 : tod.hourOfPeriod;
+    final m = tod.minute.toString().padLeft(2, '0');
+    final period = tod.period == DayPeriod.am ? 'AM' : 'PM';
+    return '$h:$m $period';
+  }
+
+  Future<void> _pickReminderTime(BuildContext context, WidgetRef ref) async {
+    final current = await ref
+        .read(settingsRepositoryProvider)
+        .getDailyReminderTime();
+    if (!context.mounted) return;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
+    );
+    if (picked == null || !context.mounted) return;
+    await ref
+        .read(settingsRepositoryProvider)
+        .setDailyReminderTime(hour: picked.hour, minute: picked.minute);
+    ref.invalidate(dailyReminderTimeProvider);
+    final settings = ref.read(settingsStreamProvider).valueOrNull;
+    final notifications = ref.read(localNotificationServiceProvider);
+    await notifications.initialize();
+    if (settings?.dailyReminderEnabled ?? false) {
+      await notifications.scheduleDailyReminder(
+        hour: picked.hour,
+        minute: picked.minute,
+      );
     }
   }
 

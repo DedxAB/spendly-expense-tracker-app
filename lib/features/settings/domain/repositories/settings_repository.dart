@@ -11,6 +11,14 @@ abstract class SettingsRepository {
     required bool dailyReminderEnabled,
   });
 
+  Future<({int hour, int minute})> getDailyReminderTime();
+
+  Future<void> setDailyReminderTime({required int hour, required int minute});
+
+  Future<bool> getRecurringRemindersEnabled();
+
+  Future<void> setRecurringRemindersEnabled(bool enabled);
+
   Future<void> markBudgetAlertNotified(DateTime at);
 
   Future<void> setThemeMode(AppThemeMode mode);

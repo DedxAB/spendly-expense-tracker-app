@@ -907,15 +907,37 @@ class AppDatabase extends _$AppDatabase {
     return watchGoalAllocationBetween(start, end);
   }
 
-  /// Sums manual goal contributions whose effective date is in [start, end).
+  /// Sums manual goal contributions whose effective date is in [start, end),
+  /// net of withdrawals.
   Stream<double> watchGoalAllocationBetween(DateTime start, DateTime end) {
+    return watchGoalFlowBetween(
+      start,
+      end,
+    ).map((flow) => flow.contributions - flow.withdrawals);
+  }
+
+  /// Gross manual goal flows whose effective date is in [start, end).
+  ///
+  /// [withdrawals] is reported as a positive amount so callers can show
+  /// contributions and withdrawals separately.
+  Stream<({double contributions, double withdrawals})> watchGoalFlowBetween(
+    DateTime start,
+    DateTime end,
+  ) {
     return watchManualGoalContributionsBetween(start, end).map((rows) {
-      return rows.fold<double>(0, (sum, row) {
+      var contributions = 0.0;
+      var withdrawals = 0.0;
+      for (final row in rows) {
         final amount = row.amountPaise > 0
             ? Money.fromPaise(row.amountPaise)
             : row.amount;
-        return sum + amount;
-      });
+        if (amount >= 0) {
+          contributions += amount;
+        } else {
+          withdrawals -= amount;
+        }
+      }
+      return (contributions: contributions, withdrawals: withdrawals);
     });
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spendly/core/utils/formatters.dart';
+import 'package:spendly/features/recurring/domain/entities/recurring_rule_entity.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -10,6 +11,10 @@ class LocalNotificationService {
 
   static const int _dailyReminderId = 9001;
   static const int _budgetAlertId = 9002;
+  static const int _recurringIdBase = 81000;
+
+  static int _recurringNotificationId(String ruleId) =>
+      _recurringIdBase + (ruleId.hashCode & 0x7fffffff) % 10000;
 
   Future<void> initialize() async {
     tz.initializeTimeZones();
@@ -76,6 +81,60 @@ class LocalNotificationService {
         ),
       ),
     );
+  }
+
+  Future<void> cancelRecurringReminder(String ruleId) {
+    return _plugin.cancel(_recurringNotificationId(ruleId));
+  }
+
+  Future<void> syncRecurringReminders(List<RecurringRuleEntity> rules) async {
+    final now = tz.TZDateTime.now(tz.local);
+    for (final rule in rules) {
+      final nid = _recurringNotificationId(rule.id);
+      if (rule.isDeleted || !rule.isActive) {
+        await _plugin.cancel(nid);
+        continue;
+      }
+
+      final due = rule.nextDueDate;
+      var scheduled = tz.TZDateTime(
+        tz.local,
+        due.year,
+        due.month,
+        due.day,
+        9,
+        0,
+      );
+
+      // If 9am on due day has already passed, don't schedule a stale alert.
+      if (scheduled.isBefore(now)) {
+        await _plugin.cancel(nid);
+        continue;
+      }
+
+      final title = 'Recurring due: ${rule.title}';
+      final body =
+          '${Formatters.currency(rule.amount)} is due today. Tap to review your recurring payments.';
+
+      await _plugin.zonedSchedule(
+        nid,
+        title,
+        body,
+        scheduled,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'recurring_due_channel',
+            'Recurring reminders',
+            channelDescription: 'Reminders for upcoming recurring payments',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    }
   }
 }
 

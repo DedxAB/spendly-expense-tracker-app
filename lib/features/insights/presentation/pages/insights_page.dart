@@ -85,7 +85,8 @@ class InsightsPage extends ConsumerWidget {
     final monthlyBudget = ref.watch(monthlyBudgetProvider);
     final allocation = ref.watch(insightsAllocationProvider).valueOrNull;
     final investment = allocation?.investment ?? 0.0;
-    final goalTransfer = allocation?.goalTransfer ?? 0.0;
+    final goalWithdrawals = allocation?.goalWithdrawals ?? 0.0;
+    final goalNetTransfer = allocation?.goalTransfer ?? 0.0;
     final outflow = ref.watch(insightsOutflowProvider);
     final previousOutflow = ref.watch(previousInsightsOutflowProvider);
     final outflowTrend = ref.watch(insightsOutflowTrendProvider);
@@ -105,7 +106,7 @@ class InsightsPage extends ConsumerWidget {
       prevExpense: prevExpense,
       income: income,
       investment: investment,
-      goalTransfer: goalTransfer,
+      goalTransfer: goalNetTransfer,
       budget: monthlyBudget,
       projected: projected,
       isYearly: isYearly,
@@ -135,7 +136,8 @@ class InsightsPage extends ConsumerWidget {
             income: income,
             expense: expense,
             investment: investment,
-            goalTransfer: goalTransfer,
+            goalTransfer: goalNetTransfer,
+            goalWithdrawals: goalWithdrawals,
             budget: monthlyBudget,
             projected: projected,
             change: change,
@@ -464,6 +466,8 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
       expense: expenseVal,
       investment: outflow?.investment ?? 0,
       goalTransfer: outflow?.goalTransfer ?? 0,
+      goalContributions: outflow?.goalContributions ?? 0,
+      goalWithdrawals: outflow?.goalWithdrawals ?? 0,
       prevExpense: prevExpenseVal,
       changePercent: change,
       distribution: distribution,
@@ -808,6 +812,7 @@ class _OverviewHero extends StatelessWidget {
     required this.expense,
     required this.investment,
     required this.goalTransfer,
+    required this.goalWithdrawals,
     required this.budget,
     required this.projected,
     required this.change,
@@ -818,7 +823,12 @@ class _OverviewHero extends StatelessWidget {
   final double income;
   final double expense;
   final double investment;
+
+  /// Net manual goal transfer for the period (contributions minus withdrawals).
   final double goalTransfer;
+
+  /// Gross manual withdrawals, reported as a positive amount.
+  final double goalWithdrawals;
   final double budget;
   final double projected;
   final double change;
@@ -1006,12 +1016,49 @@ class _OverviewHero extends StatelessWidget {
               ),
               Expanded(
                 child: AppHeroMetric.custom(
-                  label: 'GOAL TRANSFER',
-                  child: AmountView(
-                    goalTransfer,
-                    formatter: Formatters.currencyCompact,
-                    style: _heroValueStyle,
-                    maskColor: AppHeroColors.ink,
+                  label: 'GOAL TRANSFER (NET)',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      AmountView(
+                        goalTransfer,
+                        formatter: Formatters.currencyCompact,
+                        style: _heroValueStyle,
+                        maskColor: AppHeroColors.ink,
+                      ),
+                      if (goalWithdrawals > 0) ...[
+                        const SizedBox(width: 6),
+                        const Text(
+                          '(Withdrawn',
+                          style: TextStyle(
+                            color: AppHeroColors.inkSoft,
+                            fontSize: AppFontSizes.overlinePlus,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        AmountView(
+                          goalWithdrawals,
+                          formatter: Formatters.currencyCompact,
+                          style: const TextStyle(
+                            color: AppHeroColors.inkSoft,
+                            fontSize: AppFontSizes.overlinePlus,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maskColor: AppHeroColors.ink,
+                        ),
+                        const Text(
+                          ')',
+                          style: TextStyle(
+                            color: AppHeroColors.inkSoft,
+                            fontSize: AppFontSizes.overlinePlus,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -1332,6 +1379,7 @@ class _OutflowCard extends StatelessWidget {
         final investmentValue = math.max(0.0, data.investment);
         final goalValue = math.max(0.0, data.goalTransfer);
         final goalNegative = data.goalTransfer < 0;
+        final hasGoalWithdrawals = data.goalWithdrawals > 0;
         final leftValue = hasIncome && left > 0 ? left : 0.0;
         final overValue = overIncome ? totalOutflow - income : 0.0;
         final scale = math.max(income, totalOutflow);
@@ -1350,6 +1398,17 @@ class _OutflowCard extends StatelessWidget {
         }
 
         final shareWord = hasIncome ? 'of income' : 'of outflow';
+        final goalTooltip = goalNegative
+            ? 'Withdrawals ${Formatters.currencyCompact(data.goalWithdrawals)}'
+                  '${data.goalContributions > 0 ? ' \u00b7 contributions ${Formatters.currencyCompact(data.goalContributions)}' : ''}'
+                  ' \u00b7 net ${Formatters.currencyCompact(data.goalTransfer)}'
+            : hasGoalWithdrawals
+            ? 'Contributions ${Formatters.currencyCompact(data.goalContributions)} \u00b7 '
+                  'withdrawals ${Formatters.currencyCompact(data.goalWithdrawals)} \u00b7 '
+                  'net ${Formatters.currencyCompact(data.goalTransfer)} \u00b7 '
+                  '${pct(goalValue)} $shareWord'
+            : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} \u00b7 '
+                  '${pct(goalValue)} $shareWord';
         final shares = <_OutflowShareData>[
           _OutflowShareData(
             label: 'Expenses',
@@ -1368,15 +1427,16 @@ class _OutflowCard extends StatelessWidget {
                 '${pct(investmentValue)} $shareWord',
           ),
           _OutflowShareData(
-            label: goalNegative ? 'Goal withdrawals' : 'Goals',
+            label: goalNegative
+                ? 'Goal withdrawals'
+                : hasGoalWithdrawals
+                ? 'Goals (net)'
+                : 'Goals',
             percentText: goalNegative
                 ? '-${pct(data.goalTransfer.abs())}'
                 : pct(goalValue),
             color: _purple(context),
-            tooltip: goalNegative
-                ? 'Net goal withdrawals ${Formatters.currencyCompact(data.goalTransfer)}'
-                : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} · '
-                      '${pct(goalValue)} $shareWord',
+            tooltip: goalTooltip,
           ),
           if (hasIncome)
             overIncome
