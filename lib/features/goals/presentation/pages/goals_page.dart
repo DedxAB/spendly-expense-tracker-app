@@ -209,7 +209,6 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         : goals.reduce((a, b) => a.targetDate.isBefore(b.targetDate) ? a : b);
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -223,7 +222,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     AppSpacing.smPlus,
-                    MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
+                    AppSpacing.xs,
                     AppSpacing.smPlus,
                     AppSpacing.smPlus,
                   ),
@@ -2421,7 +2420,7 @@ class _EmptyState extends StatelessWidget {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.lg,
-          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xl,
+          AppSpacing.xl,
           AppSpacing.lg,
           AppSpacing.xl,
         ),

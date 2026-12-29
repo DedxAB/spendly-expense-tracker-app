@@ -28,7 +28,6 @@ class NotificationsPage extends ConsumerWidget {
     final settings = ref.watch(settingsStreamProvider).valueOrNull;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -38,7 +37,7 @@ class NotificationsPage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          MediaQuery.paddingOf(context).top + 70 + AppSpacing.md,
+          AppSpacing.md,
           AppSpacing.smPlus,
           AppSpacing.md,
         ),
