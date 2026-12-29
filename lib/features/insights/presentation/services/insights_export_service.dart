@@ -20,6 +20,8 @@ class InsightsExportService {
     required double expense,
     double investment = 0,
     double goalTransfer = 0,
+    double goalContributions = 0,
+    double goalWithdrawals = 0,
     double prevExpense = 0,
     required double? changePercent,
     required List<ExpenseSlice> distribution,
@@ -118,6 +120,8 @@ class InsightsExportService {
               expense: expense,
               investment: investment,
               goalTransfer: goalTransfer,
+              goalContributions: goalContributions,
+              goalWithdrawals: goalWithdrawals,
               outflow: outflow,
               body: body,
               muted: muted,
@@ -200,6 +204,8 @@ class InsightsExportService {
     required double expense,
     required double investment,
     required double goalTransfer,
+    required double goalContributions,
+    required double goalWithdrawals,
     required double outflow,
     required pw.TextStyle body,
     required pw.TextStyle muted,
@@ -219,7 +225,9 @@ class InsightsExportService {
         'color': PdfReportTheme.blue,
       },
       {
-        'label': 'Goal contributions',
+        'label': goalWithdrawals > 0
+            ? 'Goal transfer (net)'
+            : 'Goal contributions',
         'value': goalTransfer,
         'color': PdfReportTheme.gold,
       },
@@ -290,6 +298,16 @@ class InsightsExportService {
               ),
             );
           }),
+          if (goalWithdrawals > 0) ...[
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 7),
+              child: pw.Text(
+                'Goal contributions ${Formatters.rawCurrency(goalContributions)} '
+                'less withdrawals ${Formatters.rawCurrency(goalWithdrawals)}.',
+                style: muted.copyWith(fontSize: 8.5),
+              ),
+            ),
+          ],
           pw.Divider(color: PdfReportTheme.line, height: 1),
           pw.SizedBox(height: 6),
           tpl.keyValueRow(

@@ -116,6 +116,7 @@ class BudgetPage extends ConsumerWidget {
         .length;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -125,7 +126,7 @@ class BudgetPage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          AppSpacing.xs,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
           AppSpacing.smPlus,
           AppBottomNav.contentBottomPadding(context),
         ),

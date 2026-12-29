@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spendly/core/database/app_database.dart';
 import 'package:spendly/core/database/database_providers.dart';
 import 'package:spendly/features/goals/presentation/providers/goals_provider.dart';
+import 'package:spendly/features/home/presentation/providers/home_provider.dart';
+import 'package:spendly/features/settings/presentation/providers/settings_provider.dart';
+import 'package:spendly/features/transactions/presentation/providers/transactions_provider.dart';
 
 void main() {
   late AppDatabase db;
@@ -156,5 +159,93 @@ void main() {
       await db.watchMonthlyGoalAllocation(now).first,
       closeTo(1000, 0.001),
     );
+  });
+
+  test('home available to spend uses net goal allocation', () async {
+    final now = DateTime.now();
+    final ms = DateTime(now.year, now.month, 10, 12).millisecondsSinceEpoch;
+
+    Future<void> addTx(
+      String id,
+      String type,
+      double amount,
+      String categoryId,
+    ) {
+      return db.upsertTransaction(
+        TransactionsCompanion.insert(
+          id: id,
+          type: type,
+          amount: amount,
+          categoryId: categoryId,
+          paymentMode: 'upi',
+          date: ms,
+          createdAt: ms,
+          updatedAt: ms,
+        ),
+      );
+    }
+
+    await addTx('income-1', 'income', 10000, 'cat_salary');
+    await addTx('expense-1', 'expense', 2000, 'cat_food');
+    await addTx('investment-1', 'investment', 1000, 'cat_investment');
+
+    final actions = container.read(goalsActionsProvider);
+    await actions.addGoal(
+      title: 'Trip',
+      category: 'Travel',
+      targetAmount: 50000,
+      initialSaved: 0,
+      targetDate: now.add(const Duration(days: 180)),
+      monthlyContribution: 0,
+    );
+    final goal = (await db.watchActiveGoals().first).single;
+    await actions.addToGoal(goal.id, 5000, effectiveDate: now);
+    await actions.removeFromGoal(goal.id, 1500, effectiveDate: now);
+
+    await container.read(monthlyTotalsProvider.future);
+    await container.read(monthlyGoalAllocationProvider.future);
+    await container.read(settingsStreamProvider.future);
+    final summary = container.read(dashboardSummaryProvider).requireValue;
+
+    expect(summary.monthlyGoalAllocation, closeTo(3500, 0.001));
+    expect(summary.availableToSpend, closeTo(3500, 0.001));
+  });
+
+  test('home available to spend adds back goal withdrawals', () async {
+    final now = DateTime.now();
+    final ms = DateTime(now.year, now.month, 10, 12).millisecondsSinceEpoch;
+
+    await db.upsertTransaction(
+      TransactionsCompanion.insert(
+        id: 'income-1',
+        type: 'income',
+        amount: 10000,
+        categoryId: 'cat_salary',
+        paymentMode: 'upi',
+        date: ms,
+        createdAt: ms,
+        updatedAt: ms,
+      ),
+    );
+
+    final actions = container.read(goalsActionsProvider);
+    await actions.addGoal(
+      title: 'Trip',
+      category: 'Travel',
+      targetAmount: 50000,
+      initialSaved: 5000,
+      targetDate: now.add(const Duration(days: 180)),
+      monthlyContribution: 0,
+    );
+    final goal = (await db.watchActiveGoals().first).single;
+    await actions.removeFromGoal(goal.id, 1000, effectiveDate: now);
+
+    await container.read(monthlyTotalsProvider.future);
+    await container.read(monthlyGoalAllocationProvider.future);
+    await container.read(settingsStreamProvider.future);
+    final summary = container.read(dashboardSummaryProvider).requireValue;
+
+    expect(summary.monthlyGoalAllocation, closeTo(-1000, 0.001));
+    expect(summary.availableToSpend, closeTo(11000, 0.001));
   });
 }

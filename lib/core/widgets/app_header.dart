@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,12 +9,7 @@ import 'package:spendly/core/widgets/app_avatar.dart';
 import 'package:spendly/core/widgets/app_icon_button.dart';
 import 'package:spendly/features/user/presentation/providers/user_profile_provider.dart';
 
-enum AppHeaderMode {
-  home,
-  back,
-  calendar,
-  title,
-}
+enum AppHeaderMode { home, back, calendar, title }
 
 class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
   const AppHeader({
@@ -48,11 +45,31 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
     final showSettings = path != '/settings';
     final showNotifications = path != '/notifications';
     final hasActions = showSettings || showNotifications;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AppBar(
       toolbarHeight: 70,
       automaticallyImplyLeading: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
       titleSpacing: AppSpacing.smPlus,
+      flexibleSpace: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+          child: Container(
+            decoration: BoxDecoration(
+              color: context.background.withValues(alpha: isDark ? 0.58 : 0.72),
+              border: Border(
+                bottom: BorderSide(
+                  color: context.border.withValues(alpha: isDark ? 0.28 : 0.45),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
       title: _buildTitle(context, ref),
       actions: [
         if (showSettings)

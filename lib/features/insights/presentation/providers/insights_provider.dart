@@ -122,15 +122,20 @@ final previousIncomeVsExpenseProvider = StreamProvider((ref) {
       .watchIncomeVsExpense(_previousPeriod(period, yearly), yearly: yearly);
 });
 
-final insightsAllocationProvider =
-    StreamProvider<({double investment, double goalTransfer})>((ref) {
-      final period = ref.watch(insightsSelectedMonthProvider);
-      final yearly =
-          ref.watch(insightsViewModeProvider) == InsightsViewMode.yearly;
-      return _watchAllocation(ref, period, yearly);
-    });
+typedef InsightsAllocation = ({
+  double investment,
+  double goalContributions,
+  double goalWithdrawals,
+  double goalTransfer,
+});
 
-Stream<({double investment, double goalTransfer})> _watchAllocation(
+final insightsAllocationProvider = StreamProvider<InsightsAllocation>((ref) {
+  final period = ref.watch(insightsSelectedMonthProvider);
+  final yearly = ref.watch(insightsViewModeProvider) == InsightsViewMode.yearly;
+  return _watchAllocation(ref, period, yearly);
+});
+
+Stream<InsightsAllocation> _watchAllocation(
   Ref ref,
   DateTime period,
   bool yearly,
@@ -166,9 +171,13 @@ Stream<({double investment, double goalTransfer})> _watchAllocation(
 
   return _combineLatest2(
     investmentStream,
-    db.watchGoalAllocationBetween(start, end),
-    (investment, goalTransfer) =>
-        (investment: investment, goalTransfer: goalTransfer),
+    db.watchGoalFlowBetween(start, end),
+    (investment, goalFlow) => (
+      investment: investment,
+      goalContributions: goalFlow.contributions,
+      goalWithdrawals: goalFlow.withdrawals,
+      goalTransfer: goalFlow.contributions - goalFlow.withdrawals,
+    ),
   );
 }
 
@@ -202,6 +211,8 @@ Stream<OutflowBreakdown> _watchOutflow(Ref ref, DateTime period, bool yearly) {
       expense: (incomeExpense['expense'] ?? 0).toDouble(),
       investment: allocation.investment,
       goalTransfer: allocation.goalTransfer,
+      goalContributions: allocation.goalContributions,
+      goalWithdrawals: allocation.goalWithdrawals,
     ),
   );
 }

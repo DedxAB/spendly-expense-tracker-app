@@ -142,8 +142,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
     _normalizeDateField(normalized, 'effectiveDate');
     // Older exports have no `source`; fall back so legacy rows stay manual.
     final rawSource = (normalized['source'] as String?)?.toLowerCase();
-    normalized['source'] =
-        GoalContributionSourceX.fromValue(rawSource).value;
+    normalized['source'] = GoalContributionSourceX.fromValue(rawSource).value;
     // Older exports have no `effectiveDate`; treat the record time as the
     // effective month so historical rows keep working.
     normalized['effectiveDate'] ??= normalized['createdAt'];
@@ -494,23 +493,21 @@ class SettingsRepositoryImpl implements SettingsRepository {
         .where((row) => row.id.value.isNotEmpty && row.goalId.value.isNotEmpty)
         .toList(growable: false);
     final activityEventRows = activityEventsJson
-        .map(
-          (json) {
-            final normalized = _normalizeActivityEventJson(json);
-            return ActivityEventsCompanion.insert(
-              id: (normalized['id'] as String?) ?? '',
-              kind: (normalized['kind'] as String?) ?? '',
-              title: (normalized['title'] as String?) ?? '',
-              description: (normalized['description'] as String?) ?? '',
-              occurredAt:
-                  (DateTime.tryParse(
-                            (normalized['occurredAt'] ?? '').toString(),
-                          ) ??
-                          DateTime.now())
-                      .millisecondsSinceEpoch,
-            );
-          },
-        )
+        .map((json) {
+          final normalized = _normalizeActivityEventJson(json);
+          return ActivityEventsCompanion.insert(
+            id: (normalized['id'] as String?) ?? '',
+            kind: (normalized['kind'] as String?) ?? '',
+            title: (normalized['title'] as String?) ?? '',
+            description: (normalized['description'] as String?) ?? '',
+            occurredAt:
+                (DateTime.tryParse(
+                          (normalized['occurredAt'] ?? '').toString(),
+                        ) ??
+                        DateTime.now())
+                    .millisecondsSinceEpoch,
+          );
+        })
         .where(
           (row) =>
               row.id.value.isNotEmpty &&
@@ -520,27 +517,25 @@ class SettingsRepositoryImpl implements SettingsRepository {
         )
         .toList(growable: false);
     final appUsageDayRows = appUsageDaysJson
-        .map(
-          (json) {
-            final normalized = _normalizeAppUsageDayJson(json);
-            final dateKey = (normalized['dateKey'] as String?) ?? '';
-            if (dateKey.isEmpty) {
-              return null;
-            }
-            return AppUsageDaysCompanion.insert(
-              dateKey: dateKey,
-              totalSeconds: Value(
-                (normalized['totalSeconds'] as num?)?.toInt() ?? 0,
-              ),
-              updatedAt:
-                  (DateTime.tryParse(
-                            (normalized['updatedAt'] ?? '').toString(),
-                          ) ??
-                          DateTime.now())
-                      .millisecondsSinceEpoch,
-            );
-          },
-        )
+        .map((json) {
+          final normalized = _normalizeAppUsageDayJson(json);
+          final dateKey = (normalized['dateKey'] as String?) ?? '';
+          if (dateKey.isEmpty) {
+            return null;
+          }
+          return AppUsageDaysCompanion.insert(
+            dateKey: dateKey,
+            totalSeconds: Value(
+              (normalized['totalSeconds'] as num?)?.toInt() ?? 0,
+            ),
+            updatedAt:
+                (DateTime.tryParse(
+                          (normalized['updatedAt'] ?? '').toString(),
+                        ) ??
+                        DateTime.now())
+                    .millisecondsSinceEpoch,
+          );
+        })
         .whereType<AppUsageDaysCompanion>()
         .toList(growable: false);
 
@@ -722,6 +717,42 @@ class SettingsRepositoryImpl implements SettingsRepository {
           description:
               'Screenshot blocking was ${enabled ? 'enabled' : 'disabled'}.',
         );
+  }
+
+  @override
+  Future<({int hour, int minute})> getDailyReminderTime() async {
+    final db = _ref.read(appDatabaseProvider);
+    final hourRaw = await db.getAppFlag('daily_reminder_hour');
+    final minuteRaw = await db.getAppFlag('daily_reminder_minute');
+    final hour = int.tryParse(hourRaw ?? '');
+    final minute = int.tryParse(minuteRaw ?? '');
+    return (
+      hour: (hour != null && hour >= 0 && hour <= 23) ? hour : 20,
+      minute: (minute != null && minute >= 0 && minute <= 59) ? minute : 0,
+    );
+  }
+
+  @override
+  Future<void> setDailyReminderTime({
+    required int hour,
+    required int minute,
+  }) async {
+    final db = _ref.read(appDatabaseProvider);
+    await db.setAppFlag('daily_reminder_hour', hour.toString());
+    await db.setAppFlag('daily_reminder_minute', minute.toString());
+  }
+
+  @override
+  Future<bool> getRecurringRemindersEnabled() async {
+    final db = _ref.read(appDatabaseProvider);
+    final raw = await db.getAppFlag('recurring_reminders_enabled');
+    return raw == '1';
+  }
+
+  @override
+  Future<void> setRecurringRemindersEnabled(bool enabled) async {
+    final db = _ref.read(appDatabaseProvider);
+    await db.setAppFlag('recurring_reminders_enabled', enabled ? '1' : '0');
   }
 
   @override

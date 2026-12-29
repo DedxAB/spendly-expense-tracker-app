@@ -4,3 +4,13 @@ import 'package:spendly/features/settings/data/repositories/settings_repository_
 final settingsStreamProvider = StreamProvider((ref) {
   return ref.watch(settingsRepositoryProvider).watchSettings();
 });
+
+final dailyReminderTimeProvider = FutureProvider<({int hour, int minute})>((
+  ref,
+) {
+  return ref.watch(settingsRepositoryProvider).getDailyReminderTime();
+});
+
+final recurringRemindersEnabledProvider = FutureProvider<bool>((ref) {
+  return ref.watch(settingsRepositoryProvider).getRecurringRemindersEnabled();
+});

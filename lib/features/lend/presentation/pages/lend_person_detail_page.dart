@@ -17,6 +17,7 @@ import 'package:spendly/core/widgets/dialog_actions_row.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_glass_fab.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/swipe_actions_info_button.dart';
 import 'package:spendly/core/widgets/swipe_hint_coach.dart';
@@ -485,15 +486,16 @@ class LendPersonDetailPage extends ConsumerWidget {
         );
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
         onLeadingTap: () => Navigator.of(context).maybePop(),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          AppSpacing.md,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.md,
           AppSpacing.smPlus,
           AppSpacing.md,
         ),
@@ -995,12 +997,8 @@ class _EntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.surface,
-        border: Border.all(color: context.border),
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-      ),
+    return AppCard(
+      radius: AppRadii.lg,
       child: Column(
         children: [
           Padding(

@@ -85,7 +85,8 @@ class InsightsPage extends ConsumerWidget {
     final monthlyBudget = ref.watch(monthlyBudgetProvider);
     final allocation = ref.watch(insightsAllocationProvider).valueOrNull;
     final investment = allocation?.investment ?? 0.0;
-    final goalTransfer = allocation?.goalTransfer ?? 0.0;
+    final goalWithdrawals = allocation?.goalWithdrawals ?? 0.0;
+    final goalNetTransfer = allocation?.goalTransfer ?? 0.0;
     final outflow = ref.watch(insightsOutflowProvider);
     final previousOutflow = ref.watch(previousInsightsOutflowProvider);
     final outflowTrend = ref.watch(insightsOutflowTrendProvider);
@@ -105,7 +106,7 @@ class InsightsPage extends ConsumerWidget {
       prevExpense: prevExpense,
       income: income,
       investment: investment,
-      goalTransfer: goalTransfer,
+      goalTransfer: goalNetTransfer,
       budget: monthlyBudget,
       projected: projected,
       isYearly: isYearly,
@@ -115,6 +116,7 @@ class InsightsPage extends ConsumerWidget {
     );
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -124,7 +126,7 @@ class InsightsPage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           14,
-          AppSpacing.xs,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
           14,
           AppBottomNav.contentBottomPadding(context),
         ),
@@ -135,7 +137,8 @@ class InsightsPage extends ConsumerWidget {
             income: income,
             expense: expense,
             investment: investment,
-            goalTransfer: goalTransfer,
+            goalTransfer: goalNetTransfer,
+            goalWithdrawals: goalWithdrawals,
             budget: monthlyBudget,
             projected: projected,
             change: change,
@@ -210,10 +213,18 @@ Future<void> _openReportSheet(BuildContext context, WidgetRef ref) async {
     isScrollControlled: true,
     builder: (sheetContext) => StatefulBuilder(
       builder: (sheetContext, setSheetState) {
+        final isDark = Theme.of(sheetContext).brightness == Brightness.dark;
         return Container(
           decoration: BoxDecoration(
-            color: Theme.of(sheetContext).colorScheme.surface,
+            color: isDark
+                ? Colors.black
+                : Theme.of(sheetContext).colorScheme.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            border: Border(
+              top: BorderSide(
+                color: isDark ? const Color(0xFF2A2A2A) : sheetContext.border,
+              ),
+            ),
           ),
           padding: EdgeInsets.fromLTRB(
             20,
@@ -464,6 +475,8 @@ Future<void> _exportPdf(BuildContext context, WidgetRef ref) async {
       expense: expenseVal,
       investment: outflow?.investment ?? 0,
       goalTransfer: outflow?.goalTransfer ?? 0,
+      goalContributions: outflow?.goalContributions ?? 0,
+      goalWithdrawals: outflow?.goalWithdrawals ?? 0,
       prevExpense: prevExpenseVal,
       changePercent: change,
       distribution: distribution,
@@ -808,6 +821,7 @@ class _OverviewHero extends StatelessWidget {
     required this.expense,
     required this.investment,
     required this.goalTransfer,
+    required this.goalWithdrawals,
     required this.budget,
     required this.projected,
     required this.change,
@@ -818,7 +832,12 @@ class _OverviewHero extends StatelessWidget {
   final double income;
   final double expense;
   final double investment;
+
+  /// Net manual goal transfer for the period (contributions minus withdrawals).
   final double goalTransfer;
+
+  /// Gross manual withdrawals, reported as a positive amount.
+  final double goalWithdrawals;
   final double budget;
   final double projected;
   final double change;
@@ -1006,12 +1025,49 @@ class _OverviewHero extends StatelessWidget {
               ),
               Expanded(
                 child: AppHeroMetric.custom(
-                  label: 'GOAL TRANSFER',
-                  child: AmountView(
-                    goalTransfer,
-                    formatter: Formatters.currencyCompact,
-                    style: _heroValueStyle,
-                    maskColor: AppHeroColors.ink,
+                  label: 'GOAL TRANSFER (NET)',
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      AmountView(
+                        goalTransfer,
+                        formatter: Formatters.currencyCompact,
+                        style: _heroValueStyle,
+                        maskColor: AppHeroColors.ink,
+                      ),
+                      if (goalWithdrawals > 0) ...[
+                        const SizedBox(width: 6),
+                        const Text(
+                          '(Withdrawn',
+                          style: TextStyle(
+                            color: AppHeroColors.inkSoft,
+                            fontSize: AppFontSizes.overlinePlus,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        AmountView(
+                          goalWithdrawals,
+                          formatter: Formatters.currencyCompact,
+                          style: const TextStyle(
+                            color: AppHeroColors.inkSoft,
+                            fontSize: AppFontSizes.overlinePlus,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          maskColor: AppHeroColors.ink,
+                        ),
+                        const Text(
+                          ')',
+                          style: TextStyle(
+                            color: AppHeroColors.inkSoft,
+                            fontSize: AppFontSizes.overlinePlus,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -1332,6 +1388,7 @@ class _OutflowCard extends StatelessWidget {
         final investmentValue = math.max(0.0, data.investment);
         final goalValue = math.max(0.0, data.goalTransfer);
         final goalNegative = data.goalTransfer < 0;
+        final hasGoalWithdrawals = data.goalWithdrawals > 0;
         final leftValue = hasIncome && left > 0 ? left : 0.0;
         final overValue = overIncome ? totalOutflow - income : 0.0;
         final scale = math.max(income, totalOutflow);
@@ -1350,6 +1407,17 @@ class _OutflowCard extends StatelessWidget {
         }
 
         final shareWord = hasIncome ? 'of income' : 'of outflow';
+        final goalTooltip = goalNegative
+            ? 'Withdrawals ${Formatters.currencyCompact(data.goalWithdrawals)}'
+                  '${data.goalContributions > 0 ? ' \u00b7 contributions ${Formatters.currencyCompact(data.goalContributions)}' : ''}'
+                  ' \u00b7 net ${Formatters.currencyCompact(data.goalTransfer)}'
+            : hasGoalWithdrawals
+            ? 'Contributions ${Formatters.currencyCompact(data.goalContributions)} \u00b7 '
+                  'withdrawals ${Formatters.currencyCompact(data.goalWithdrawals)} \u00b7 '
+                  'net ${Formatters.currencyCompact(data.goalTransfer)} \u00b7 '
+                  '${pct(goalValue)} $shareWord'
+            : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} \u00b7 '
+                  '${pct(goalValue)} $shareWord';
         final shares = <_OutflowShareData>[
           _OutflowShareData(
             label: 'Expenses',
@@ -1368,15 +1436,16 @@ class _OutflowCard extends StatelessWidget {
                 '${pct(investmentValue)} $shareWord',
           ),
           _OutflowShareData(
-            label: goalNegative ? 'Goal withdrawals' : 'Goals',
+            label: goalNegative
+                ? 'Goal withdrawals'
+                : hasGoalWithdrawals
+                ? 'Goals (net)'
+                : 'Goals',
             percentText: goalNegative
                 ? '-${pct(data.goalTransfer.abs())}'
                 : pct(goalValue),
             color: _purple(context),
-            tooltip: goalNegative
-                ? 'Net goal withdrawals ${Formatters.currencyCompact(data.goalTransfer)}'
-                : 'Goal contributions ${Formatters.currencyCompact(data.goalTransfer)} · '
-                      '${pct(goalValue)} $shareWord',
+            tooltip: goalTooltip,
           ),
           if (hasIncome)
             overIncome
@@ -3566,68 +3635,67 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _purple(context);
-    return Material(
-      color: context.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: context.border.withValues(alpha: 0.8)),
-      ),
+    return AppCard(
+      radius: 20,
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      accent.withValues(alpha: 0.24),
-                      accent.withValues(alpha: 0.08),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        accent.withValues(alpha: 0.24),
+                        accent.withValues(alpha: 0.08),
+                      ],
+                    ),
+                    border: Border.all(color: accent.withValues(alpha: 0.2)),
+                  ),
+                  child: Icon(AppIcons.share, size: 16, color: accent),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Share PDF report',
+                        style: TextStyle(
+                          color: context.textPrimary,
+                          fontSize: AppFontSizes.labelPlus,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Preview and share this period',
+                        style: TextStyle(
+                          color: context.textSecondary,
+                          fontSize: AppFontSizes.caption,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                     ],
                   ),
-                  border: Border.all(color: accent.withValues(alpha: 0.2)),
                 ),
-                child: Icon(AppIcons.share, size: 16, color: accent),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Share PDF report',
-                      style: TextStyle(
-                        color: context.textPrimary,
-                        fontSize: AppFontSizes.labelPlus,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.1,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Preview and share this period',
-                      style: TextStyle(
-                        color: context.textSecondary,
-                        fontSize: AppFontSizes.caption,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                Icon(
+                  AppIcons.chevronRight,
+                  size: 16,
+                  color: context.textSecondary.withValues(alpha: 0.55),
                 ),
-              ),
-              Icon(
-                AppIcons.chevronRight,
-                size: 16,
-                color: context.textSecondary.withValues(alpha: 0.55),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

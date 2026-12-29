@@ -28,7 +28,13 @@ class SpendlyApp extends ConsumerWidget {
       final notifications = ref.read(localNotificationServiceProvider);
       await notifications.initialize();
       if (settings.dailyReminderEnabled) {
-        await notifications.scheduleDailyReminder();
+        final time = await ref
+            .read(settingsRepositoryProvider)
+            .getDailyReminderTime();
+        await notifications.scheduleDailyReminder(
+          hour: time.hour,
+          minute: time.minute,
+        );
       } else {
         await notifications.cancelDailyReminder();
       }
@@ -51,6 +57,22 @@ class SpendlyApp extends ConsumerWidget {
           .read(localNotificationServiceProvider)
           .showBudgetAlert(summary.remainingBudget.abs());
       await ref.read(settingsRepositoryProvider).markBudgetAlertNotified(now);
+    });
+    ref.listen(recurringRulesProvider, (previous, next) async {
+      final rules = next.valueOrNull;
+      if (rules == null) return;
+      final enabled = await ref
+          .read(settingsRepositoryProvider)
+          .getRecurringRemindersEnabled();
+      final notifications = ref.read(localNotificationServiceProvider);
+      await notifications.initialize();
+      if (enabled) {
+        await notifications.syncRecurringReminders(rules);
+      } else {
+        for (final r in rules) {
+          await notifications.cancelRecurringReminder(r.id);
+        }
+      }
     });
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);

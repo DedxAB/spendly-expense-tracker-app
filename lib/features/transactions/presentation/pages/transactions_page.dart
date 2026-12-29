@@ -321,6 +321,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
     });
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.calendar,
@@ -331,7 +332,7 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
         controller: _scrollController,
         padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          AppSpacing.smPlus,
+          MediaQuery.paddingOf(context).top + 70 + AppSpacing.smPlus,
           AppSpacing.smPlus,
           AppBottomNav.contentBottomPadding(context),
         ),

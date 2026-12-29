@@ -29,13 +29,16 @@ class AppDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final dialogTheme = theme.dialogTheme;
     return AlertDialog(
       scrollable: scrollable,
       insetPadding: insetPadding,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.lg),
-      ),
-      backgroundColor: theme.colorScheme.surface,
+      shape:
+          dialogTheme.shape ??
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.lg),
+          ),
+      backgroundColor: dialogTheme.backgroundColor ?? theme.colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       titlePadding: const EdgeInsets.fromLTRB(
         AppSpacing.sm,

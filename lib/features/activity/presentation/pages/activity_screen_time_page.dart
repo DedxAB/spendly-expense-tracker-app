@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
+import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_editorial_hero.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/features/activity/data/repositories/activity_repository_impl.dart';
@@ -15,6 +16,7 @@ class ActivityScreenTimePage extends ConsumerWidget {
     final events = ref.watch(recentActivityEventsProvider);
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -24,7 +26,7 @@ class ActivityScreenTimePage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           20,
-          8,
+          MediaQuery.paddingOf(context).top + 70 + 8,
           20,
           AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
@@ -32,7 +34,8 @@ class ActivityScreenTimePage extends ConsumerWidget {
           usage.when(
             data: (items) => _ScreenTimeHero(days: items),
             loading: () => const _LoadingCard(height: 180),
-            error: (_, __) => const _StateCard(message: 'Screen time unavailable'),
+            error: (_, __) =>
+                const _StateCard(message: 'Screen time unavailable'),
           ),
           const SizedBox(height: 22),
           Row(
@@ -60,25 +63,23 @@ class ActivityScreenTimePage extends ConsumerWidget {
                   subtitle: 'Your actions in Spendly will show up here.',
                 );
               }
-              return Container(
-                decoration: BoxDecoration(
-                  color: context.surface,
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                  border: Border.all(color: context.border.withValues(alpha: 0.8)),
-                ),
+              return AppCard(
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Column(
                   children: [
-                    for (var i = 0; i < items.length; i++) ...[
-                      _ActivityEventRow(event: items[i]),
-                      if (i != items.length - 1)
-                        Divider(height: 1, color: context.border.withValues(alpha: 0.7)),
-                    ],
+                    for (var i = 0; i < items.length; i++)
+                      _ActivityEventRow(
+                        event: items[i],
+                        isFirst: i == 0,
+                        isLast: i == items.length - 1,
+                      ),
                   ],
                 ),
               );
             },
             loading: () => const _LoadingCard(height: 120),
-            error: (_, __) => const _StateCard(message: 'Activity trail unavailable'),
+            error: (_, __) =>
+                const _StateCard(message: 'Activity trail unavailable'),
           ),
         ],
       ),
@@ -124,11 +125,12 @@ class _ScreenTimeHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
-                child: AppHeroEyebrow(label: 'SCREEN TIME'),
-              ),
+              const Expanded(child: AppHeroEyebrow(label: 'SCREEN TIME')),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: AppHeroColors.green.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadii.pill),
@@ -260,71 +262,108 @@ class _WindowBadge extends StatelessWidget {
 }
 
 class _ActivityEventRow extends StatelessWidget {
-  const _ActivityEventRow({required this.event});
+  const _ActivityEventRow({
+    required this.event,
+    required this.isFirst,
+    required this.isLast,
+  });
 
   final ActivityEventEntry event;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
     final time = _timeLabel(event.occurredAt);
+    final lineColor = context.border.withValues(alpha: 0.9);
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 3),
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: AppHeroColors.green.withValues(alpha: 0.9),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppHeroColors.green.withValues(alpha: 0.25),
-                  blurRadius: 6,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  event.title,
-                  style: TextStyle(
-                    color: context.textPrimary,
-                    fontSize: AppFontSizes.bodyPlus,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.1,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 20,
+              child: Column(
+                children: [
+                  Container(
+                    width: 2,
+                    height: 14,
+                    color: isFirst ? Colors.transparent : lineColor,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  event.description,
-                  style: TextStyle(
-                    color: context.textSecondary,
-                    fontSize: AppFontSizes.label,
-                    height: 1.35,
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: AppHeroColors.green.withValues(alpha: 0.9),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppHeroColors.green.withValues(alpha: 0.22),
+                          blurRadius: 6,
+                        ),
+                      ],
+                    ),
                   ),
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: isLast ? Colors.transparent : lineColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            event.title,
+                            style: TextStyle(
+                              color: context.textPrimary,
+                              fontSize: AppFontSizes.bodyPlus,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.1,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            event.description,
+                            style: TextStyle(
+                              color: context.textSecondary,
+                              fontSize: AppFontSizes.label,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      time,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        color: context.textSecondary,
+                        fontSize: AppFontSizes.captionPlus,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            time,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              color: context.textSecondary,
-              fontSize: AppFontSizes.captionPlus,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -336,8 +375,8 @@ class _ActivityEventRow extends StatelessWidget {
     final prefix = eventDay == today
         ? 'Today'
         : eventDay == today.subtract(const Duration(days: 1))
-            ? 'Yesterday'
-            : DateFormat('MMM d').format(at);
+        ? 'Yesterday'
+        : DateFormat('MMM d').format(at);
     return '$prefix\n${DateFormat('h:mm a').format(at)}';
   }
 }
@@ -350,14 +389,8 @@ class _StateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
+    return AppCard(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: context.border.withValues(alpha: 0.8)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -373,7 +406,10 @@ class _StateCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle!,
-              style: TextStyle(color: context.textSecondary, fontSize: AppFontSizes.label),
+              style: TextStyle(
+                color: context.textSecondary,
+                fontSize: AppFontSizes.label,
+              ),
             ),
           ],
         ],
@@ -389,12 +425,7 @@ class _LoadingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.surface,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: context.border.withValues(alpha: 0.8)),
-      ),
+    return AppCard(
       child: SizedBox(
         height: height,
         child: const Center(child: CircularProgressIndicator()),

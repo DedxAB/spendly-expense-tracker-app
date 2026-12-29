@@ -11,13 +11,19 @@ class AppGuidePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: const AppHeader(
         mode: AppHeaderMode.back,
         title: 'How Spendly works',
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          MediaQuery.paddingOf(context).top + 70 + 8,
+          16,
+          32,
+        ),
         children: const [
           _GuideHero(),
           SizedBox(height: 18),
