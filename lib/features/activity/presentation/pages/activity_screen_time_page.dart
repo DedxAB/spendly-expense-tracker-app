@@ -16,7 +16,6 @@ class ActivityScreenTimePage extends ConsumerWidget {
     final events = ref.watch(recentActivityEventsProvider);
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -26,7 +25,7 @@ class ActivityScreenTimePage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           20,
-          MediaQuery.paddingOf(context).top + 70 + 8,
+          8,
           20,
           AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),

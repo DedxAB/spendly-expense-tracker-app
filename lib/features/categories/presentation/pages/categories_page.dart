@@ -113,7 +113,6 @@ class CategoriesPage extends ConsumerWidget {
     final categories = ref.watch(allCategoriesProvider);
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -130,7 +129,7 @@ class CategoriesPage extends ConsumerWidget {
             return Padding(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.smPlus,
-                MediaQuery.paddingOf(context).top + 70 + AppSpacing.md,
+                AppSpacing.md,
                 AppSpacing.smPlus,
                 96,
               ),
@@ -170,7 +169,7 @@ class CategoriesPage extends ConsumerWidget {
           return ListView.builder(
             padding: EdgeInsets.fromLTRB(
               AppSpacing.smPlus,
-              MediaQuery.paddingOf(context).top + 70 + AppSpacing.mdPlus,
+              AppSpacing.mdPlus,
               AppSpacing.smPlus,
               96,
             ),

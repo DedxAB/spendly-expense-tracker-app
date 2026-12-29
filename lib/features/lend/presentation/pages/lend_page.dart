@@ -89,7 +89,6 @@ class LendPage extends ConsumerWidget {
     final overview = ref.watch(lendOverviewProvider);
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -102,7 +101,7 @@ class LendPage extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(
               AppSpacing.smPlus,
-              MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
+              AppSpacing.xs,
               AppSpacing.smPlus,
               120 + MediaQuery.paddingOf(context).bottom,
             ),

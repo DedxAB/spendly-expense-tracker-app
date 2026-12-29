@@ -4,7 +4,7 @@
 
 ### Improvements
 
-- **Blurred headers**: App headers now use a translucent blur (matching the bottom nav) and page content scrolls underneath.
+- **Header polish**: App headers updated with a cleaner nav-style background/border treatment.
 - **Dark-mode modal surfaces**: Sheets and dialogs use a pure-black background in dark mode with a subtle border for separation.
 - **Consistent card style**: Normal cards across Goals, History, Calendar, Recurring, Lend, Budget, Analytics, and Home now share one centralized surface style (subtle gradient, border, shadow) via `AppCard`; colored/semantic accents are preserved.
 - **Budget page polish**: Reduced decorative purple/gradient coloring on budget cards and progress bars in favor of neutral surfaces with semantic over/near-budget colors.

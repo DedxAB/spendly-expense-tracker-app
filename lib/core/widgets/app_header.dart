@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,15 +54,12 @@ class AppHeader extends ConsumerWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       titleSpacing: AppSpacing.smPlus,
       flexibleSpace: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-          child: Container(
-            decoration: BoxDecoration(
-              color: context.background.withValues(alpha: isDark ? 0.58 : 0.72),
-              border: Border(
-                bottom: BorderSide(
-                  color: context.border.withValues(alpha: isDark ? 0.28 : 0.45),
-                ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: context.background,
+            border: Border(
+              bottom: BorderSide(
+                color: context.border.withValues(alpha: isDark ? 0.28 : 0.45),
               ),
             ),
           ),

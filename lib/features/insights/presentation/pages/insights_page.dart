@@ -116,7 +116,6 @@ class InsightsPage extends ConsumerWidget {
     );
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -126,7 +125,7 @@ class InsightsPage extends ConsumerWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           14,
-          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
+          AppSpacing.xs,
           14,
           AppBottomNav.contentBottomPadding(context),
         ),

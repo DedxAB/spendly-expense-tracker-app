@@ -150,7 +150,6 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         _displayMonth.year == now.year && _displayMonth.month == now.month;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: context.background,
       appBar: AppHeader(
         mode: AppHeaderMode.back,
@@ -160,7 +159,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.smPlus,
-          MediaQuery.paddingOf(context).top + 70 + AppSpacing.xs,
+          AppSpacing.xs,
           AppSpacing.smPlus,
           AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
