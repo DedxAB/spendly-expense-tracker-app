@@ -2,6 +2,11 @@
 
 ## [2.1.3] - 2026-12-30
 
+### Improvements
+
+- **Notification diagnostics**: Notifications screen shows system permission status with Allow/Refresh and a “Send test” action to verify delivery.
+- **In-app toast**: Revamped toast into a top-right floating card with dark/light styling, status icon, and dismiss action.
+
 ### Fixed
 
 - **Local notifications**: Fixed daily reminders not firing by setting the device local timezone (previously defaulted to UTC) and adding required Android scheduled-notification receivers/boot permission. Added startup reschedule so enabled reminders/budget/recurring notifications are restored reliably.

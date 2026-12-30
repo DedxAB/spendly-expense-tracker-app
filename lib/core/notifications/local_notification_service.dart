@@ -25,14 +25,83 @@ class LocalNotificationService {
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       const settings = InitializationSettings(android: android);
       await _plugin.initialize(settings);
+      await requestPermission();
+      _initialized = true;
+    } catch (_) {
+      // Never crash app startup because notifications failed to init.
+    }
+  }
+
+  Future<bool?> areNotificationsEnabled() async {
+    try {
       final androidPlugin = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-      await androidPlugin?.requestNotificationsPermission();
-      _initialized = true;
+      if (androidPlugin != null) {
+        return await androidPlugin.areNotificationsEnabled();
+      }
+      final iosPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (iosPlugin != null) {
+        final settings = await iosPlugin.checkPermissions();
+        return settings?.isEnabled;
+      }
+      return null;
     } catch (_) {
-      // Never crash app startup because notifications failed to init.
+      return null;
+    }
+  }
+
+  Future<bool?> requestPermission() async {
+    try {
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (androidPlugin != null) {
+        return await androidPlugin.requestNotificationsPermission();
+      }
+      final iosPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (iosPlugin != null) {
+        return await iosPlugin.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> showTestNotification() async {
+    try {
+      if (!_initialized) await initialize();
+      if (!_initialized) return false;
+      await _plugin.show(
+        9003,
+        'Spendly notification test',
+        'Notifications are working. You will get reminders at your scheduled time.',
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'test_notification_channel',
+            'Test notifications',
+            channelDescription: 'Manual notification test',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
