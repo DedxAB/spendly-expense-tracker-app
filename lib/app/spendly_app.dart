@@ -26,30 +26,34 @@ final _notificationBootstrapProvider = FutureProvider<void>((ref) async {
 });
 
 Future<void> _syncNotifications(Ref ref, SettingsEntity settings) async {
-  final notifications = ref.read(localNotificationServiceProvider);
-  await notifications.initialize();
-  if (settings.dailyReminderEnabled) {
-    final time = await ref
-        .read(settingsRepositoryProvider)
-        .getDailyReminderTime();
-    await notifications.scheduleDailyReminder(
-      hour: time.hour,
-      minute: time.minute,
-    );
-  } else {
-    await notifications.cancelDailyReminder();
-  }
-
-  final recurringEnabled = await ref
-      .read(settingsRepositoryProvider)
-      .getRecurringRemindersEnabled();
-  final rules = ref.read(recurringRulesProvider).valueOrNull ?? const [];
-  if (recurringEnabled) {
-    await notifications.syncRecurringReminders(rules);
-  } else {
-    for (final r in rules) {
-      await notifications.cancelRecurringReminder(r.id);
+  try {
+    final notifications = ref.read(localNotificationServiceProvider);
+    await notifications.initialize();
+    if (settings.dailyReminderEnabled) {
+      final time = await ref
+          .read(settingsRepositoryProvider)
+          .getDailyReminderTime();
+      await notifications.scheduleDailyReminder(
+        hour: time.hour,
+        minute: time.minute,
+      );
+    } else {
+      await notifications.cancelDailyReminder();
     }
+
+    final recurringEnabled = await ref
+        .read(settingsRepositoryProvider)
+        .getRecurringRemindersEnabled();
+    final rules = ref.read(recurringRulesProvider).valueOrNull ?? const [];
+    if (recurringEnabled) {
+      await notifications.syncRecurringReminders(rules);
+    } else {
+      for (final r in rules) {
+        await notifications.cancelRecurringReminder(r.id);
+      }
+    }
+  } catch (_) {
+    // Never crash app because notification sync failed.
   }
 }
 
@@ -63,20 +67,39 @@ class SpendlyApp extends ConsumerWidget {
     ref.listen(settingsStreamProvider, (previous, next) async {
       final settings = next.valueOrNull;
       if (settings == null) return;
-      AmountVisibilityController.setVisible(settings.showAmountsEnabled);
-      await PrivacyGuard.setWindowSecure(settings.preventScreenshotsEnabled);
-      final notifications = ref.read(localNotificationServiceProvider);
-      await notifications.initialize();
-      if (settings.dailyReminderEnabled) {
-        final time = await ref
-            .read(settingsRepositoryProvider)
-            .getDailyReminderTime();
-        await notifications.scheduleDailyReminder(
-          hour: time.hour,
-          minute: time.minute,
-        );
-      } else {
-        await notifications.cancelDailyReminder();
+      final prev = previous?.valueOrNull;
+      try {
+        if (prev?.showAmountsEnabled != settings.showAmountsEnabled) {
+          AmountVisibilityController.setVisible(settings.showAmountsEnabled);
+        }
+        if (prev?.preventScreenshotsEnabled !=
+            settings.preventScreenshotsEnabled) {
+          await PrivacyGuard.setWindowSecure(
+            settings.preventScreenshotsEnabled,
+          );
+        }
+
+        final reminderChanged =
+            prev?.dailyReminderEnabled != settings.dailyReminderEnabled;
+        // Only reschedule on reminder toggle changes. Time changes are handled
+        // by the time picker flow; unrelated settings updates are ignored.
+        if (!reminderChanged && prev != null) return;
+
+        final notifications = ref.read(localNotificationServiceProvider);
+        await notifications.initialize();
+        if (settings.dailyReminderEnabled) {
+          final time = await ref
+              .read(settingsRepositoryProvider)
+              .getDailyReminderTime();
+          await notifications.scheduleDailyReminder(
+            hour: time.hour,
+            minute: time.minute,
+          );
+        } else {
+          await notifications.cancelDailyReminder();
+        }
+      } catch (_) {
+        // Keep app running even if a side-effect fails.
       }
     });
     ref.listen(dashboardSummaryProvider, (previous, next) async {
@@ -101,17 +124,21 @@ class SpendlyApp extends ConsumerWidget {
     ref.listen(recurringRulesProvider, (previous, next) async {
       final rules = next.valueOrNull;
       if (rules == null) return;
-      final enabled = await ref
-          .read(settingsRepositoryProvider)
-          .getRecurringRemindersEnabled();
-      final notifications = ref.read(localNotificationServiceProvider);
-      await notifications.initialize();
-      if (enabled) {
-        await notifications.syncRecurringReminders(rules);
-      } else {
-        for (final r in rules) {
-          await notifications.cancelRecurringReminder(r.id);
+      try {
+        final enabled = await ref
+            .read(settingsRepositoryProvider)
+            .getRecurringRemindersEnabled();
+        final notifications = ref.read(localNotificationServiceProvider);
+        await notifications.initialize();
+        if (enabled) {
+          await notifications.syncRecurringReminders(rules);
+        } else {
+          for (final r in rules) {
+            await notifications.cancelRecurringReminder(r.id);
+          }
         }
+      } catch (_) {
+        // Notification sync is best-effort.
       }
     });
     final router = ref.watch(appRouterProvider);

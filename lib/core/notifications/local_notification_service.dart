@@ -19,132 +19,68 @@ class LocalNotificationService {
 
   Future<void> initialize() async {
     if (_initialized) return;
-    tz.initializeTimeZones();
-    _configureLocalTimeZone();
-    const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const settings = InitializationSettings(android: android);
-    await _plugin.initialize(settings);
-    final androidPlugin = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    await androidPlugin?.requestNotificationsPermission();
-    _initialized = true;
+    try {
+      tz.initializeTimeZones();
+      _configureLocalTimeZone();
+      const android = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const settings = InitializationSettings(android: android);
+      await _plugin.initialize(settings);
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.requestNotificationsPermission();
+      _initialized = true;
+    } catch (_) {
+      // Never crash app startup because notifications failed to init.
+    }
   }
 
   void _configureLocalTimeZone() {
     // tz.initializeTimeZones() does not set tz.local; default is UTC which
     // makes scheduled notifications fire at the wrong time.
     final now = DateTime.now();
-    tz.Location? match;
-    for (final loc in tz.timeZoneDatabase.locations.values) {
-      final tzNow = tz.TZDateTime.from(now, loc);
-      if (tzNow.timeZoneOffset == now.timeZoneOffset) {
-        match = loc;
-        break;
+    final offset = now.timeZoneOffset;
+    try {
+      for (final loc in tz.timeZoneDatabase.locations.values) {
+        final tzNow = tz.TZDateTime.from(now, loc);
+        if (tzNow.timeZoneOffset == offset) {
+          tz.setLocalLocation(loc);
+          return;
+        }
       }
+    } catch (_) {
+      // Fall back to UTC below.
     }
-    tz.setLocalLocation(match ?? tz.UTC);
+    tz.setLocalLocation(tz.UTC);
   }
 
   Future<void> scheduleDailyReminder({int hour = 20, int minute = 0}) async {
-    final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-    if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    await _plugin.zonedSchedule(
-      _dailyReminderId,
-      'Daily spending check-in',
-      'Take 20 seconds to log today\'s spending in Spendly.',
-      scheduled,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'daily_reminder_channel',
-          'Daily reminders',
-          channelDescription: 'Daily app reminder notifications',
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-  }
-
-  Future<void> cancelDailyReminder() {
-    return _plugin.cancel(_dailyReminderId);
-  }
-
-  Future<void> showBudgetAlert(double overBy) async {
-    await _plugin.show(
-      _budgetAlertId,
-      'Budget exceeded',
-      'You are over budget by ${Formatters.currency(overBy)} this month.',
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'budget_alert_channel',
-          'Budget alerts',
-          channelDescription: 'Budget threshold notifications',
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-      ),
-    );
-  }
-
-  Future<void> cancelRecurringReminder(String ruleId) {
-    return _plugin.cancel(_recurringNotificationId(ruleId));
-  }
-
-  Future<void> syncRecurringReminders(List<RecurringRuleEntity> rules) async {
-    final now = tz.TZDateTime.now(tz.local);
-    for (final rule in rules) {
-      final nid = _recurringNotificationId(rule.id);
-      if (rule.isDeleted || !rule.isActive) {
-        await _plugin.cancel(nid);
-        continue;
-      }
-
-      final due = rule.nextDueDate;
+    try {
+      if (!_initialized) await initialize();
+      if (!_initialized) return;
+      final now = tz.TZDateTime.now(tz.local);
       var scheduled = tz.TZDateTime(
         tz.local,
-        due.year,
-        due.month,
-        due.day,
-        9,
-        0,
+        now.year,
+        now.month,
+        now.day,
+        hour,
+        minute,
       );
-
-      // If 9am on due day has already passed, don't schedule a stale alert.
       if (scheduled.isBefore(now)) {
-        await _plugin.cancel(nid);
-        continue;
+        scheduled = scheduled.add(const Duration(days: 1));
       }
-
-      final title = 'Recurring due: ${rule.title}';
-      final body =
-          '${Formatters.currency(rule.amount)} is due today. Tap to review your recurring payments.';
-
       await _plugin.zonedSchedule(
-        nid,
-        title,
-        body,
+        _dailyReminderId,
+        'Daily spending check-in',
+        'Take 20 seconds to log today\'s spending in Spendly.',
         scheduled,
         const NotificationDetails(
           android: AndroidNotificationDetails(
-            'recurring_due_channel',
-            'Recurring reminders',
-            channelDescription: 'Reminders for upcoming recurring payments',
+            'daily_reminder_channel',
+            'Daily reminders',
+            channelDescription: 'Daily app reminder notifications',
             importance: Importance.high,
             priority: Priority.high,
           ),
@@ -152,7 +88,101 @@ class LocalNotificationService {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
       );
+    } catch (_) {
+      // Ignore scheduling failures (permission/device restrictions).
+    }
+  }
+
+  Future<void> cancelDailyReminder() async {
+    try {
+      await _plugin.cancel(_dailyReminderId);
+    } catch (_) {}
+  }
+
+  Future<void> showBudgetAlert(double overBy) async {
+    try {
+      if (!_initialized) await initialize();
+      if (!_initialized) return;
+      await _plugin.show(
+        _budgetAlertId,
+        'Budget exceeded',
+        'You are over budget by ${Formatters.currency(overBy)} this month.',
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'budget_alert_channel',
+            'Budget alerts',
+            channelDescription: 'Budget threshold notifications',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+      );
+    } catch (_) {
+      // Ignore notification failures.
+    }
+  }
+
+  Future<void> cancelRecurringReminder(String ruleId) async {
+    try {
+      await _plugin.cancel(_recurringNotificationId(ruleId));
+    } catch (_) {}
+  }
+
+  Future<void> syncRecurringReminders(List<RecurringRuleEntity> rules) async {
+    try {
+      if (!_initialized) await initialize();
+      if (!_initialized) return;
+      final now = tz.TZDateTime.now(tz.local);
+      for (final rule in rules) {
+        final nid = _recurringNotificationId(rule.id);
+        if (rule.isDeleted || !rule.isActive) {
+          await _plugin.cancel(nid);
+          continue;
+        }
+
+        final due = rule.nextDueDate;
+        var scheduled = tz.TZDateTime(
+          tz.local,
+          due.year,
+          due.month,
+          due.day,
+          9,
+          0,
+        );
+
+        // If 9am on due day has already passed, don't schedule a stale alert.
+        if (scheduled.isBefore(now)) {
+          await _plugin.cancel(nid);
+          continue;
+        }
+
+        final title = 'Recurring due: ${rule.title}';
+        final body =
+            '${Formatters.currency(rule.amount)} is due today. Tap to review your recurring payments.';
+
+        await _plugin.zonedSchedule(
+          nid,
+          title,
+          body,
+          scheduled,
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'recurring_due_channel',
+              'Recurring reminders',
+              channelDescription: 'Reminders for upcoming recurring payments',
+              importance: Importance.high,
+              priority: Priority.high,
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+    } catch (_) {
+      // Ignore scheduling failures.
     }
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.3] - 2026-12-30
+
+### Fixed
+
+- **Local notifications**: Fixed daily reminders not firing by setting the device local timezone (previously defaulted to UTC) and adding required Android scheduled-notification receivers/boot permission. Added startup reschedule so enabled reminders/budget/recurring notifications are restored reliably.
+- **Notification stability**: Notification scheduling is now best-effort (no app crash on permission/device restriction), uses inexact scheduling for reliable delivery, and avoids redundant reschedules on unrelated settings changes.
+
 ## [2.1.2] - 2026-12-26
 
 ### Improvements
