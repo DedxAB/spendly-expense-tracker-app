@@ -248,10 +248,6 @@ class _AddExpenseSheetState extends ConsumerState<AddExpenseSheet> {
     showAppToast(
       context,
       widget.existing == null ? 'Transaction added' : 'Transaction updated',
-      actionLabel: widget.existing == null ? 'Undo' : null,
-      onAction: widget.existing == null
-          ? () => transactionActions.softDelete(entity.id)
-          : null,
     );
   }
 

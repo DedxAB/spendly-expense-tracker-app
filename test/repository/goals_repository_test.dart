@@ -161,6 +161,45 @@ void main() {
     );
   });
 
+  test(
+    'future-dated goal and emergency contributions count in their month',
+    () async {
+      final actions = container.read(goalsActionsProvider);
+      final now = DateTime.now();
+      final nextMonth = DateTime(now.year, now.month + 1, 1);
+
+      await actions.addGoal(
+        title: 'Trip',
+        category: 'Travel',
+        targetAmount: 50000,
+        initialSaved: 0,
+        targetDate: now.add(const Duration(days: 365)),
+        monthlyContribution: 0,
+      );
+      final goal = (await db.watchActiveGoals().first).single;
+      await actions.addToGoal(goal.id, 3000, effectiveDate: nextMonth);
+
+      await actions.addEmergencyFund(
+        title: 'Emergency',
+        targetAmount: 10000,
+        initialSaved: 0,
+        monthlyExpense: 1000,
+      );
+      final fund = (await db.watchEmergencyGoalFunds().first).single;
+      await actions.addToEmergencyFund(
+        1500,
+        fundId: fund.id,
+        effectiveDate: nextMonth,
+      );
+
+      expect(await db.watchMonthlyGoalAllocation(now).first, 0);
+      expect(
+        await db.watchMonthlyGoalAllocation(nextMonth).first,
+        closeTo(4500, 0.001),
+      );
+    },
+  );
+
   test('home available to spend uses net goal allocation', () async {
     final now = DateTime.now();
     final ms = DateTime(now.year, now.month, 10, 12).millisecondsSinceEpoch;

@@ -202,18 +202,10 @@ class _TransactionsPageState extends ConsumerState<TransactionsPage> {
                           );
                         },
                         onDismissed: (_) {
-                          final transactionId = tx.id;
                           ref
                               .read(transactionActionsProvider)
-                              .softDelete(transactionId);
-                          showAppToast(
-                            context,
-                            'Transaction deleted',
-                            actionLabel: 'Undo',
-                            onAction: () => ref
-                                .read(transactionActionsProvider)
-                                .restore(transactionId),
-                          );
+                              .softDelete(tx.id);
+                          showAppToast(context, 'Transaction deleted');
                         },
                         background: Container(
                           alignment: Alignment.centerLeft,

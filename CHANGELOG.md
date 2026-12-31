@@ -2,10 +2,17 @@
 
 ## [2.1.3] - 2026-12-30
 
+### Improvements
+
+- **Notification diagnostics**: Notifications screen shows system permission status with Allow/Refresh and a “Send test” action to verify delivery.
+- **In-app toast**: Revamped toast into a full-width top notification bar with dark/light styling and status icon, without close or Undo actions.
+- **Future goal contributions**: Goal and emergency fund additions can be dated to a future month and count toward that month's allocation.
+
 ### Fixed
 
-- **Local notifications**: Fixed daily reminders not firing by setting the device local timezone (previously defaulted to UTC) and adding required Android scheduled-notification receivers/boot permission. Added startup reschedule so enabled reminders/budget/recurring notifications are restored reliably.
-- **Notification stability**: Notification scheduling is now best-effort (no app crash on permission/device restriction), uses inexact scheduling for reliable delivery, and avoids redundant reschedules on unrelated settings changes.
+- **Local notifications**: Fixed daily reminders not firing by using the device's true IANA timezone (previously defaulted to UTC / offset guessing) and adding required Android scheduled-notification receivers/boot permission. Added startup reschedule so enabled reminders/budget/recurring notifications are restored reliably.
+- **Precise reminders without battery exemptions**: Scheduled reminders now request Android's "Alarms & reminders" exact-alarm access and use exact scheduling when allowed (falling back to inexact), so reminders fire on time even while battery optimization stays on.
+- **Notification stability**: Notification scheduling is now best-effort (no app crash on permission/device restriction), and avoids redundant reschedules on unrelated settings changes.
 
 ## [2.1.2] - 2026-12-26
 

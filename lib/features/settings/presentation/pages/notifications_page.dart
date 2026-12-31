@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:spendly/core/notifications/local_notification_service.dart';
 import 'package:spendly/core/theme/app_design_tokens.dart';
 import 'package:spendly/core/theme/app_icons.dart';
 import 'package:spendly/core/utils/formatters.dart';
@@ -8,6 +9,7 @@ import 'package:spendly/core/widgets/app_card.dart';
 import 'package:spendly/core/widgets/app_header.dart';
 import 'package:spendly/core/widgets/app_icon_badge.dart';
 import 'package:spendly/core/widgets/amount_mask.dart';
+import 'package:spendly/core/widgets/app_toast.dart';
 import 'package:spendly/features/home/presentation/providers/home_provider.dart';
 import 'package:spendly/features/settings/presentation/providers/settings_provider.dart';
 
@@ -19,13 +21,85 @@ String _formatReminderTime(int hour, int minute) {
   return '$h:$m $period';
 }
 
-class NotificationsPage extends ConsumerWidget {
+class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends ConsumerState<NotificationsPage> {
+  bool? _permissionGranted;
+  bool? _exactAlarmGranted;
+  bool _checkingPermission = false;
+  bool _sendingTest = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshPermission();
+  }
+
+  Future<void> _refreshPermission() async {
+    if (_checkingPermission) return;
+    setState(() => _checkingPermission = true);
+    final service = ref.read(localNotificationServiceProvider);
+    await service.initialize();
+    final enabled = await service.areNotificationsEnabled();
+    final exact = await service.canScheduleExactAlarms();
+    if (!mounted) return;
+    setState(() {
+      _permissionGranted = enabled;
+      _exactAlarmGranted = exact;
+      _checkingPermission = false;
+    });
+  }
+
+  Future<void> _requestPermission() async {
+    final service = ref.read(localNotificationServiceProvider);
+    await service.initialize();
+    await service.requestPermission();
+    if (!await service.canScheduleExactAlarms()) {
+      await service.requestExactAlarmPermission();
+    }
+    await _refreshPermission();
+  }
+
+  Future<void> _sendTestNotification() async {
+    if (_sendingTest) return;
+    setState(() => _sendingTest = true);
+    final service = ref.read(localNotificationServiceProvider);
+    final ok = await service.showTestNotification();
+    await _refreshPermission();
+    if (!mounted) return;
+    setState(() => _sendingTest = false);
+    showAppToast(
+      context,
+      ok
+          ? 'Test notification sent. Check notification shade.'
+          : 'Could not send test notification. Check permission/settings.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final summary = ref.watch(dashboardSummaryProvider).valueOrNull;
     final settings = ref.watch(settingsStreamProvider).valueOrNull;
+
+    final permissionLabel = _checkingPermission
+        ? 'Checking...'
+        : (_permissionGranted == true
+              ? (_exactAlarmGranted == true ? 'Allowed' : 'Partial')
+              : _permissionGranted == false
+              ? 'Not allowed'
+              : 'Unknown');
+    final permissionColor = _permissionGranted == true
+        ? (_exactAlarmGranted == true
+              ? const Color(0xFF3DD07B)
+              : AppColors.gold)
+        : _permissionGranted == false
+        ? AppColors.expense
+        : context.textSecondary;
 
     return Scaffold(
       backgroundColor: context.background,
@@ -42,14 +116,56 @@ class NotificationsPage extends ConsumerWidget {
           AppSpacing.md,
         ),
         children: [
-          Text(
-            'Stay informed about your finances.',
-            style: TextStyle(
-              color: context.textSecondary,
-              fontSize: AppFontSizes.bodyLarge,
+          _NotificationCard(
+            icon: AppIcons.bell,
+            title: 'System notification permission',
+            message: _permissionGranted == true
+                ? (_exactAlarmGranted == true
+                      ? 'Notifications and precise alarms are allowed.'
+                      : 'Notifications allowed. Tap Allow / Refresh and enable “Alarms & reminders” so reminders fire on time even with battery optimization on.')
+                : 'Allow notifications so daily reminders and alerts can appear.',
+            color: permissionColor,
+            trailing: _StatusBadge(
+              label: permissionLabel,
+              color: permissionColor,
             ),
           ),
-          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _checkingPermission ? null : _requestPermission,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 42),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    textStyle: const TextStyle(
+                      fontSize: AppFontSizes.label,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: const Text('Allow / Refresh'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _sendingTest ? null : _sendTestNotification,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 42),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                    textStyle: const TextStyle(
+                      fontSize: AppFontSizes.label,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: Text(_sendingTest ? 'Sending...' : 'Send test'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           if (summary != null && summary.remainingBudget < 0)
             _NotificationCard(
               icon: AppIcons.budget,
@@ -141,7 +257,7 @@ class _NotificationCard extends StatelessWidget {
                             child: Text(
                               title,
                               style: TextStyle(
-                                fontSize: AppFontSizes.bodyLarge,
+                                fontSize: AppFontSizes.body,
                                 fontWeight: FontWeight.w600,
                                 color: context.textPrimary,
                               ),
