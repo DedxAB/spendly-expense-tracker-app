@@ -30,6 +30,7 @@ class NotificationsPage extends ConsumerStatefulWidget {
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   bool? _permissionGranted;
+  bool? _exactAlarmGranted;
   bool _checkingPermission = false;
   bool _sendingTest = false;
 
@@ -45,9 +46,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final service = ref.read(localNotificationServiceProvider);
     await service.initialize();
     final enabled = await service.areNotificationsEnabled();
+    final exact = await service.canScheduleExactAlarms();
     if (!mounted) return;
     setState(() {
       _permissionGranted = enabled;
+      _exactAlarmGranted = exact;
       _checkingPermission = false;
     });
   }
@@ -56,6 +59,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final service = ref.read(localNotificationServiceProvider);
     await service.initialize();
     await service.requestPermission();
+    if (!await service.canScheduleExactAlarms()) {
+      await service.requestExactAlarmPermission();
+    }
     await _refreshPermission();
   }
 
@@ -83,12 +89,14 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final permissionLabel = _checkingPermission
         ? 'Checking...'
         : (_permissionGranted == true
-              ? 'Allowed'
+              ? (_exactAlarmGranted == true ? 'Allowed' : 'Partial')
               : _permissionGranted == false
               ? 'Not allowed'
               : 'Unknown');
     final permissionColor = _permissionGranted == true
-        ? const Color(0xFF3DD07B)
+        ? (_exactAlarmGranted == true
+              ? const Color(0xFF3DD07B)
+              : AppColors.gold)
         : _permissionGranted == false
         ? AppColors.expense
         : context.textSecondary;
@@ -112,7 +120,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             icon: AppIcons.bell,
             title: 'System notification permission',
             message: _permissionGranted == true
-                ? 'Notifications are allowed. Reminders can be delivered.'
+                ? (_exactAlarmGranted == true
+                      ? 'Notifications and precise alarms are allowed.'
+                      : 'Notifications allowed. Tap Allow / Refresh and enable “Alarms & reminders” so reminders fire on time even with battery optimization on.')
                 : 'Allow notifications so daily reminders and alerts can appear.',
             color: permissionColor,
             trailing: _StatusBadge(

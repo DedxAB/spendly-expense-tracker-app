@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spendly/core/utils/formatters.dart';
@@ -13,6 +14,7 @@ class LocalNotificationService {
   static const int _dailyReminderId = 9001;
   static const int _budgetAlertId = 9002;
   static const int _recurringIdBase = 81000;
+  static const MethodChannel _systemChannel = MethodChannel('spendly/system');
 
   static int _recurringNotificationId(String ruleId) =>
       _recurringIdBase + (ruleId.hashCode & 0x7fffffff) % 10000;
@@ -21,7 +23,7 @@ class LocalNotificationService {
     if (_initialized) return;
     try {
       tz.initializeTimeZones();
-      _configureLocalTimeZone();
+      await _configureLocalTimeZone();
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
       const settings = InitializationSettings(android: android);
       await _plugin.initialize(settings);
@@ -30,6 +32,39 @@ class LocalNotificationService {
     } catch (_) {
       // Never crash app startup because notifications failed to init.
     }
+  }
+
+  Future<bool> canScheduleExactAlarms() async {
+    try {
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (androidPlugin == null) return true;
+      return await androidPlugin.canScheduleExactNotifications() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> requestExactAlarmPermission() async {
+    try {
+      final androidPlugin = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (androidPlugin == null) return true;
+      return await androidPlugin.requestExactAlarmsPermission() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<AndroidScheduleMode> _scheduleMode() async {
+    final exact = await canScheduleExactAlarms();
+    return exact
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
   Future<bool?> areNotificationsEnabled() async {
@@ -105,9 +140,22 @@ class LocalNotificationService {
     }
   }
 
-  void _configureLocalTimeZone() {
+  Future<void> _configureLocalTimeZone() async {
     // tz.initializeTimeZones() does not set tz.local; default is UTC which
     // makes scheduled notifications fire at the wrong time.
+    // Prefer the device's real IANA timezone id (handles DST correctly).
+    try {
+      final id = await _systemChannel.invokeMethod<String>('getTimezoneId');
+      if (id != null && id.isNotEmpty) {
+        final location = tz.timeZoneDatabase.locations[id];
+        if (location != null) {
+          tz.setLocalLocation(location);
+          return;
+        }
+      }
+    } catch (_) {
+      // Fall through to offset matching below.
+    }
     final now = DateTime.now();
     final offset = now.timeZoneOffset;
     try {
@@ -154,7 +202,7 @@ class LocalNotificationService {
             priority: Priority.high,
           ),
         ),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: await _scheduleMode(),
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
@@ -245,7 +293,7 @@ class LocalNotificationService {
               priority: Priority.high,
             ),
           ),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: await _scheduleMode(),
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
         );

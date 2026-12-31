@@ -480,6 +480,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       context,
       title: 'Add funds to ${goal.title}',
       showMonth: true,
+      allowFutureMonth: true,
       monthEffect: 'Reduces your available to spend for',
     );
     if (result == null) return;
@@ -512,6 +513,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
       title: 'Add to emergency fund',
       confirmText: 'Add',
       showMonth: true,
+      allowFutureMonth: true,
       monthEffect: 'Reduces your available to spend for',
     );
     if (result == null) return;
@@ -887,6 +889,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
     String confirmText = 'Add',
     String? hint,
     bool showMonth = false,
+    bool allowFutureMonth = false,
     String? monthEffect,
   }) async {
     return showDialog<({double amount, String? note, DateTime? month})>(
@@ -897,6 +900,7 @@ class _GoalsPageState extends ConsumerState<GoalsPage> {
         confirmText: confirmText,
         hint: hint,
         showMonth: showMonth,
+        allowFutureMonth: allowFutureMonth,
         monthEffect: monthEffect,
       ),
     );
@@ -3154,6 +3158,7 @@ class _AmountWithNoteDialog extends StatefulWidget {
     required this.confirmText,
     this.hint,
     this.showMonth = false,
+    this.allowFutureMonth = false,
     this.monthEffect,
   });
 
@@ -3161,6 +3166,7 @@ class _AmountWithNoteDialog extends StatefulWidget {
   final String confirmText;
   final String? hint;
   final bool showMonth;
+  final bool allowFutureMonth;
   final String? monthEffect;
 
   @override
@@ -3199,11 +3205,14 @@ class _AmountWithNoteDialogState extends State<_AmountWithNoteDialog> {
 
   Future<void> _pickMonth() async {
     final now = DateTime.now();
+    final lastDate = widget.allowFutureMonth
+        ? DateTime(now.year + 10, now.month + 1, 0)
+        : DateTime(now.year, now.month + 1, 0);
     final picked = await showDatePicker(
       context: context,
       initialDate: _month,
       firstDate: DateTime(AppConstants.earliestYear),
-      lastDate: DateTime(now.year, now.month + 1, 0),
+      lastDate: lastDate,
       helpText: 'Select a month',
     );
     if (picked != null) {

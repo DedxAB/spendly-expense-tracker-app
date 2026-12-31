@@ -409,6 +409,15 @@ class SettingsPage extends ConsumerWidget {
                 color: const Color(0xFF5A9FDB),
                 value: dailyReminder,
                 onChanged: (value) async {
+                  if (value) {
+                    final notifications = ref.read(
+                      localNotificationServiceProvider,
+                    );
+                    await notifications.initialize();
+                    if (!await notifications.canScheduleExactAlarms()) {
+                      await notifications.requestExactAlarmPermission();
+                    }
+                  }
                   await ref
                       .read(settingsRepositoryProvider)
                       .setNotificationPreferences(
@@ -435,14 +444,19 @@ class SettingsPage extends ConsumerWidget {
                 color: const Color(0xFF5A9FDB),
                 value: recurringReminders,
                 onChanged: (value) async {
-                  await ref
-                      .read(settingsRepositoryProvider)
-                      .setRecurringRemindersEnabled(value);
-                  ref.invalidate(recurringRemindersEnabledProvider);
                   final notifications = ref.read(
                     localNotificationServiceProvider,
                   );
                   await notifications.initialize();
+                  if (value) {
+                    if (!await notifications.canScheduleExactAlarms()) {
+                      await notifications.requestExactAlarmPermission();
+                    }
+                  }
+                  await ref
+                      .read(settingsRepositoryProvider)
+                      .setRecurringRemindersEnabled(value);
+                  ref.invalidate(recurringRemindersEnabledProvider);
                   final rules =
                       ref.read(recurringRulesProvider).valueOrNull ?? [];
                   if (value) {
@@ -741,6 +755,9 @@ class SettingsPage extends ConsumerWidget {
     final notifications = ref.read(localNotificationServiceProvider);
     await notifications.initialize();
     if (settings?.dailyReminderEnabled ?? false) {
+      if (!await notifications.canScheduleExactAlarms()) {
+        await notifications.requestExactAlarmPermission();
+      }
       await notifications.scheduleDailyReminder(
         hour: picked.hour,
         minute: picked.minute,

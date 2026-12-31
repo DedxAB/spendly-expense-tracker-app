@@ -8,8 +8,6 @@ void showAppToast(
   String message, {
   AppToastStyle style = AppToastStyle.normal,
   Duration duration = const Duration(seconds: 3),
-  String? actionLabel,
-  VoidCallback? onAction,
 }) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
@@ -25,8 +23,6 @@ void showAppToast(
         if (entry.mounted) entry.remove();
       },
       duration: duration,
-      actionLabel: actionLabel,
-      onAction: onAction,
     ),
   );
 
@@ -39,8 +35,6 @@ class _TopToast extends StatefulWidget {
   final bool isDark;
   final VoidCallback onDismiss;
   final Duration duration;
-  final String? actionLabel;
-  final VoidCallback? onAction;
 
   const _TopToast({
     required this.message,
@@ -48,8 +42,6 @@ class _TopToast extends StatefulWidget {
     required this.isDark,
     required this.onDismiss,
     required this.duration,
-    this.actionLabel,
-    this.onAction,
   });
 
   @override
@@ -113,9 +105,6 @@ class _TopToastState extends State<_TopToast>
     final text = widget.isDark
         ? const Color(0xFFF2F2F2)
         : const Color(0xFF17181A);
-    final sub = widget.isDark
-        ? const Color(0xFFB8BCC2)
-        : const Color(0xFF5C6168);
     final border = widget.isDark
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.black.withValues(alpha: 0.06);
@@ -124,8 +113,10 @@ class _TopToastState extends State<_TopToast>
       alignment: Alignment.topCenter,
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 10, right: 16, left: 16),
+        left: false,
+        right: false,
+        child: SizedBox(
+          width: double.infinity,
           child: SlideTransition(
             position: _slide,
             child: FadeTransition(
@@ -133,11 +124,9 @@ class _TopToastState extends State<_TopToast>
               child: Material(
                 color: Colors.transparent,
                 child: Container(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                   decoration: BoxDecoration(
                     color: bg,
-                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: border),
                     boxShadow: [
                       BoxShadow(
@@ -150,8 +139,6 @@ class _TopToastState extends State<_TopToast>
                     ],
                   ),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 30,
@@ -164,56 +151,17 @@ class _TopToastState extends State<_TopToast>
                         ),
                         child: Icon(icon, size: 17, color: accent),
                       ),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.message,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: text,
-                                  fontSize: AppFontSizes.label,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.3,
-                                ),
-                              ),
-                              if (widget.actionLabel != null) ...[
-                                const SizedBox(height: 6),
-                                GestureDetector(
-                                  onTap: () {
-                                    widget.onAction?.call();
-                                    _dismiss();
-                                  },
-                                  child: Text(
-                                    widget.actionLabel!,
-                                    style: TextStyle(
-                                      color: accent,
-                                      fontSize: AppFontSizes.caption,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      GestureDetector(
-                        onTap: _dismiss,
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.all(2),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 16,
-                            color: sub,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          widget.message,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: text,
+                            fontSize: AppFontSizes.label,
+                            fontWeight: FontWeight.w600,
+                            height: 1.3,
                           ),
                         ),
                       ),
